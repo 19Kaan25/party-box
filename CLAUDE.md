@@ -23,6 +23,18 @@ React SPA + Supabase, deutschsprachige UI. Ausführliche Analyse:
 >
 > Vermessene, bewusst offen gelassene Punkte: [docs/known-issues.md](docs/known-issues.md).
 
+## Offene Todos
+
+- **Pantomime als eigenes Spiel** (bisher nur als Aufgabenart in Activity).
+- **Jeopardy/Quizduell-Spiel**, ungefähr nach dem Vorbild des YouTubers Schmobin.
+- **Codenames verbessern.**
+- **Sprücheklopfer verbessern.**
+- **Tabu und Activity: Mehrfach-Meldung des Verbotenen abschalten/entschärfen.**
+  Problem: Jemand drückt „Tabu", die nächste Karte erscheint schon, und ein
+  anderer drückt sofort ebenfalls „Tabu" — er meinte aber noch das Wort davor
+  (Wahrscheinlich: Funktion, dass mehrere dasselbe Verbotene melden können,
+  ausmachen. Entscheidung offen, s. Buzz-Logik in Tabu: `turn.buzz.{nr}`.)
+
 ## Identität: es gibt genau zwei Namen
 
 Häufigste Verwechslung beim Arbeiten an diesem Code.
