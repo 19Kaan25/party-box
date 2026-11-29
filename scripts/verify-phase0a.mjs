@@ -111,8 +111,8 @@ async function main() {
   check('create_lobby erfolgreich', created.ok, errToken(created));
   const lobbyId = created.data?.lobby_id;
   const code = created.data?.code;
-  check('Code hat 6 Zeichen aus dem Alphabet ohne I/O/0/1',
-    typeof code === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(code), `Code: ${code}`);
+  check('Code hat 4 Zeichen aus dem Alphabet ohne I/O/0/1',
+    typeof code === 'string' && /^[A-HJ-NP-Z2-9]{4}$/.test(code), `Code: ${code}`);
 
   // -------------------------------------------------------------------
   console.log('\n3. Race-Test: zwei parallele join_lobby mit demselben Namen');

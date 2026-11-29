@@ -155,7 +155,7 @@ create trigger on_auth_user_created
 ```sql
 create table public.lobbies (
   id                 uuid primary key default gen_random_uuid(),
-  code               text not null unique check (code ~ '^[A-Z2-9]{6}$'),
+  code               text not null unique check (code ~ '^[A-Z2-9]{4}([A-Z2-9]{2})?$'),  -- neu 4 Zeichen, alte 6-stellige bleiben gültig
   host_id            uuid not null references public.profiles(id),
   host_claimed_at    timestamptz not null default now(),   -- Cooldown für claim_host
   status             lobby_status not null default 'waiting',

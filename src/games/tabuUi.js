@@ -2,11 +2,12 @@
 // react-refresh (eine .jsx-Datei darf nur Komponenten exportieren).
 import ACTIVITY_TABU from '../constants/activityTabu.json';
 import TABU_CARDS from '../constants/tabuCards.json';
-import { CATEGORY_NAMES as ACTIVITY_CATEGORY_NAMES } from './activityUi';
+import { CATEGORY_NAMES as ACTIVITY_CATEGORY_NAMES, knownCategories } from './activityUi';
 import { MIN_TEAM_PLAYERS } from './tabuLogic';
 
-/** Die drei Activity-Kategorien plus sechs nur für Tabu. */
-export const CARDS = { ...ACTIVITY_TABU, ...TABU_CARDS };
+/** Die Activity-Kategorien plus sechs nur für Tabu; gleiche Schlüssel (sport_spiele) werden verkettet, nicht überschrieben. */
+export const CARDS = { ...ACTIVITY_TABU };
+for (const [c, list] of Object.entries(TABU_CARDS)) CARDS[c] = [...(CARDS[c] || []), ...list];
 export const CATEGORY_NAMES = {
     ...ACTIVITY_CATEGORY_NAMES,
     film_musik: 'Film, Serien & Musik',
@@ -17,9 +18,9 @@ export const CATEGORY_NAMES = {
     koerper_gefuehle: 'Mensch & Gefühle',
 };
 
-/** Eigenes Gedächtnis, Grenze unter den 576 Karten, damit alte irgendwann wiederkommen. */
+/** Eigenes Gedächtnis, Grenze unter den 780 Karten, damit alte irgendwann wiederkommen. */
 export const SEEN_KEY = 'tabu-seen-v1';
-export const SEEN_LIMIT = 450;
+export const SEEN_LIMIT = 600;
 
 /**
  * Kartenpool einer Partie. Reihenfolge fest nach CATEGORY_NAMES, damit jedes
@@ -43,7 +44,7 @@ export function effectiveSetup(setup = {}, playerCount) {
         rounds: setup.rounds ?? 2,
         tabuShown: setup.tabuShown ?? 5,
         difficulties: setup.difficulties ?? [3, 4, 5],
-        categories: setup.categories ?? Object.keys(CATEGORY_NAMES),
+        categories: knownCategories(setup.categories, CATEGORY_NAMES),
         skips: setup.skips ?? -1,          // -1 = unbegrenzt, 0 = aus, sonst pro Zug
         skipPenalty: setup.skipPenalty ?? 0,
         tabuPenalty: setup.tabuPenalty ?? -1,

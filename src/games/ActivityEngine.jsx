@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { doc, updateDoc } from '../lib/firestoreBridge';
-import { serverNowMs } from '../lib/supabase';
+import { serverNowMs, supabase } from '../lib/supabase';
 import {
     Eye, Check, X, Flag, SkipForward, Play, HelpCircle, Gavel, Trophy, Crown, ArrowRight, Hourglass, AlertTriangle, ShieldAlert,
 } from 'lucide-react';
@@ -64,6 +64,18 @@ const RESULT_LABEL = {
     aufgegeben: 'Nicht erraten',
     abgebrochen: 'Abgebrochen',
 };
+
+/**
+ * Wort-Statistik für die spätere Umstufung (scripts/activity-word-stats.mjs):
+ * ein Ereignis pro gezeigtem Begriff. Wirft nie — die Partie läuft auch ohne.
+ */
+function logWord(lobbyCode, t, word, outcome, ms, limitMs) {
+    if (!word || !t?.type || !t.difficulty) return;
+    supabase.rpc('log_activity_word', {
+        p_lobby_code: lobbyCode, p_type: t.type, p_word: word, p_difficulty: t.difficulty,
+        p_outcome: outcome, p_ms: Math.round(ms), p_limit_ms: limitMs, p_open: !!t.open,
+    }).then(() => {}, () => {});
+}
 
 const poolFor = (type, d, cats) => cats.flatMap((c) => (DATA[type]?.[c] || []).filter((x) => x.difficulty === d));
 
@@ -319,6 +331,12 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
             'gameState.appliedN': t.n,
             'gameState.turn.stage': 'REVEAL',
         });
+        // shortcut: Zeit wird erst beim Verrechnen gemessen (Host-Latenz, meist < 1 s), nicht beim Klick auf „Erraten".
+        if (result.kind !== 'abgebrochen') {
+            const limitMs = (cfg.seconds || 60) * 1000;
+            const elapsed = limitMs - (t.stage === 'PAUSED' ? t.remainingMs : currentRemaining());
+            logWord(lobbyCode, t, word, result.kind, elapsed - (t.cardFromMs || 0), limitMs);
+        }
     };
 
     const finish = (kind, winner = null) => {
@@ -355,8 +373,12 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         const { index, deck } = drawFromDeck(gameState.decks?.[key], pool.length, Math.random, (i) => seen.has(pool[i].word));
         // Der Timer läuft beim Tausch bewusst weiter.
         rememberWord(card?.word);
+        const limitMs = (cfg.seconds || 60) * 1000;
+        const elapsed = limitMs - currentRemaining();
+        logWord(lobbyCode, turn, card?.word, 'tausch', elapsed - (turn.cardFromMs || 0), limitMs);
         write({
             'gameState.turn.card': index,
+            'gameState.turn.cardFromMs': elapsed,   // ab hier läuft die Zeit des neuen Begriffs
             [`gameState.decks.${key}`]: deck,
             ...(perTurn
                 ? { 'gameState.turn.skipsUsed': (turn.skipsUsed || 0) + 1 }

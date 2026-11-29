@@ -27,8 +27,6 @@ React SPA + Supabase, deutschsprachige UI. Ausführliche Analyse:
 
 - **Pantomime als eigenes Spiel** (bisher nur als Aufgabenart in Activity).
 - **Jeopardy/Quizduell-Spiel**, ungefähr nach dem Vorbild des YouTubers Schmobin.
-- **Activity: Schwierigkeitsstufen der Karten sind nicht gut** (`difficulty: 3|4|5`
-  in `src/constants/activity*.json` überprüfen/neu einstufen).
 - **Imposter verbessern:**
   - Kategorien durchsehen und prüfen, ob ein Hilfswort (Hinweis für den
     Imposter) möglich ist.
@@ -191,7 +189,7 @@ src/
                               WerBinIch, Imposter, Sprücheklopfer, Activity, Tabu (je 400–900 Zeilen)
   games/Activity*.jsx, activityLogic.js, activityUi.js  Activity: Brett, Zeichenfläche, Setup, Panels, reine Logik
   games/Tabu*.jsx, tabuLogic.js, tabuUi.js  Tabu: Engine, Setup, reine Logik, Kartenpool/Standards
-  constants/tabuCards.json    Tabu-eigene Karten (6 Kategorien à 60), plus activityTabu.json
+  constants/tabuCards.json    Tabu-eigene Karten (6 Kategorien à 60), plus activityTabu.json (8 Kategorien)
   games/ImposterSingleDevice.jsx  Imposter auf EINEM Handy (pass the phone)
   games/WerwolfSingleDevice.jsx   Werwolf auf EINEM Handy (Erzähler-Dashboard)
   components/RosterPanel.jsx      Mitspielerliste der Einzelgerät-Modi (Drag, Gäste)
@@ -293,9 +291,23 @@ die reine Logik prüft `node scripts/verify-activity-logic.mjs`.
 - **Timer:** `startAt`/`endsAt` in Serverzeit (`serverNowMs()`), Pause speichert die
   Restzeit, nicht die Endzeit.
 - **Karten:** `src/constants/activity{Tabu,Malen,Pantomime}.json`, oberste Ebene =
-  Kategorie-Schlüssel, Einträge `{ word, difficulty: 3|4|5, forbidden?: [5 Wörter] }`.
+  Kategorie-Schlüssel (8 einzelne: `zuhause`, `essen`, `berufe`, `unterwegs`, `tiere`, `natur`,
+  `sport_spiele`, `freizeit`), Einträge `{ word, difficulty: 3|4|5, forbidden?: [5 Wörter] }`.
   Im `gameState` liegen nur Stapel-Indizes, nie Karten. Neue Karten mit
   `node scripts/validate-activity-cards.mjs` prüfen.
+- **Schwierigkeit:** Maßstab ist der [Leitfaden](docs/activity-karten-leitfaden.md) (schwer
+  darzustellen, nie schwer zu wissen). Eingestuft wird blind und **relativ je Darstellungsart**
+  (leichteste 35 % = 3, schwerste 30 % = 5), nicht per Quote — die frühere Pflichtquote 30/30/30
+  hatte zum Auffüllen verleitet, und die 5er waren oft nach Sekunden erraten. Der Validator
+  verlangt nur noch mindestens 10 pro Kategorie und Stufe. Gespeicherte Kategorien alter Lobbys
+  filtert `knownCategories()` ([activityUi.js](src/games/activityUi.js)).
+- **Wort-Statistik aus echten Partien:** Jeder gezeigte Begriff landet als Ereignis in
+  `activity_word_events` (erraten / Zeit / nicht erraten / Regelverstoß / Tausch, plus Sichtzeit in ms),
+  über `log_activity_word()` — nur Lobby-Mitglieder, ohne `user_id`, kein SELECT für Clients.
+  Das Ergebnis schreibt der **Host** beim Verrechnen (einmal dank `appliedN`), einen Tausch der
+  **Darsteller**; `turn.cardFromMs` merkt, ab wann der aktuelle Begriff sichtbar war. Auswerten
+  und umstufen: `node scripts/activity-word-stats.mjs [--apply] [--min=5]` (relativ je
+  Darstellungsart wie die Ersteinstufung, meldet zusätzlich oft getauschte Begriffe).
 - **Keine Wiederholung über Partien hinweg:** Jeder Stapel wird pro Partie frisch gemischt;
   damit nicht dieselben Begriffe wiederkommen, merkt sich jedes Gerät gesehene Begriffe
   (localStorage `activity-seen-v1`, letzte 600), und der ziehende Darsteller überspringt sie,
@@ -321,8 +333,9 @@ Klassisches Tabu: pro Zug so viele Karten wie möglich, Gegner buzzern. Teams od
   tragen `gameState.phase` (nicht optimistisch).
 - **Spielende nur am Ende eines Umlaufs** (jede Seite gleich viele Züge). „Rundenzahl"
   zählt Umläufe = Runden × größte Teamgröße.
-- **Karten:** `activityTabu.json` (3 Kategorien, von Activity mitbenutzt) + `tabuCards.json`
-  (6 Tabu-eigene). Pool = `poolFor(cfg)`, feste Kategorie-Reihenfolge, damit alle Geräte
+- **Karten:** `activityTabu.json` (8 Kategorien, von Activity mitbenutzt) + `tabuCards.json`
+  (6 Tabu-eigene). `sport_spiele` gibt es in beiden — `CARDS` in [tabuUi.js](src/games/tabuUi.js)
+  verkettet gleiche Schlüssel, statt sie zu überschreiben (Anzeige in Tabu: „Sport & Spiele“). Pool = `poolFor(cfg)`, feste Kategorie-Reihenfolge, damit alle Geräte
   dieselben Stapel-Indizes auflösen. Neue Karten mit `node scripts/validate-activity-cards.mjs`
   prüfen; bei `tabuCards.json` sollen die naheliegendsten Tabu-Wörter vorn stehen
   (Einstellung „3 Tabu-Wörter" zeigt die ersten drei).

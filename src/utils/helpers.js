@@ -1,8 +1,6 @@
 // generateLobbyCode() ist mit Phase 0b entfallen: Codes vergibt jetzt
-// public.gen_lobby_code() in der Datenbank, sechsstellig aus [A-Z2-9].
-// Die alte Fassung erzeugte vier Zeichen inklusive 0/1 und passte nicht
-// mehr zur Pruefung `code ~ '^[A-Z2-9]{6}$'`. Sie wurde nirgends mehr
-// aufgerufen und ist deshalb entfernt statt angepasst.
+// public.gen_lobby_code() in der Datenbank, vierstellig aus [A-Z2-9]
+// ohne I/O/0/1.
 
 export const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split('');
 

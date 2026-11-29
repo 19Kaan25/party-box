@@ -19,17 +19,33 @@ export const TEAM_INFO = {
 };
 
 export const CATEGORY_NAMES = {
-    alltag: 'Alltag & Essen',
-    tiere_natur: 'Tiere & Natur',
-    freizeit_kultur: 'Freizeit & Kultur',
+    zuhause: 'Zuhause',
+    essen: 'Essen',
+    berufe: 'Berufe',
+    unterwegs: 'Unterwegs',
+    tiere: 'Tiere',
+    natur: 'Natur & Wetter',
+    sport_spiele: 'Sport',          // gleicher Schlüssel wie in Tabu, dort zusammengeführt
+    freizeit: 'Freizeit & Feste',
 };
+
+/**
+ * Gespeicherte Auswahl auf bekannte Kategorien beschränken — alte Lobbys tragen noch
+ * Schlüssel wie `alltag`, deren Pool leer wäre. Bleibt davon nichts übrig, gelten alle.
+ * Eine bewusst leere Auswahl bleibt leer (das Setup blockiert dann den Start).
+ */
+export function knownCategories(saved, names = CATEGORY_NAMES) {
+    if (!saved) return Object.keys(names);
+    const known = saved.filter((c) => c in names);
+    return known.length || !saved.length ? known : Object.keys(names);
+}
 
 /** Effektive Einstellungen inkl. Standardwerte (hängen teils am Drei-Spieler-Modus). */
 export function effectiveSetup(setup = {}, three) {
     return {
         teamCount: setup.teamCount ?? 2,
         teams: setup.teams || {},
-        categories: setup.categories ?? Object.keys(CATEGORY_NAMES),
+        categories: knownCategories(setup.categories),
         watcher: setup.watcher ?? (three ? 'ONE_PLAYER' : 'OPPONENTS'),
         skips: setup.skips ?? 2,
         skipScope: setup.skipScope ?? 'GAME',   // 'GAME' = pro Team & Partie, 'TURN' = pro Zug

@@ -5,12 +5,15 @@
 // Exit-Code 1 bei jedem Fehler, damit es sich als Gate eignet.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
-const CATS = ['alltag', 'tiere_natur', 'freizeit_kultur'];
+const CATS = ['zuhause', 'essen', 'berufe', 'unterwegs', 'tiere', 'natur', 'sport_spiele', 'freizeit'];
+// Keine Pflichtquote pro Stufe (die hat früher zum Auffüllen verleitet), nur ein Mindestbestand.
+// Leitfaden für die Einstufung: docs/activity-karten-leitfaden.md
+const MIN_PER_LEVEL = 10;
 const TABU_CATS = ['film_musik', 'sport_spiele', 'wissen', 'welt_reisen', 'technik', 'koerper_gefuehle'];
 const FILES = [
-    { file: 'src/constants/activityTabu.json', perLevel: 24, tabu: true },
-    { file: 'src/constants/activityMalen.json', perLevel: 30, tabu: false },
-    { file: 'src/constants/activityPantomime.json', perLevel: 30, tabu: false },
+    { file: 'src/constants/activityTabu.json', tabu: true },
+    { file: 'src/constants/activityMalen.json', tabu: false },
+    { file: 'src/constants/activityPantomime.json', tabu: false },
 ];
 
 const errors = [];
@@ -54,7 +57,7 @@ function checkFile(file, data, cats, perLevel, tabu, seen = new Set()) {
         if (!Array.isArray(list)) { errors.push(`${file}: Kategorie ${cat} fehlt`); continue; }
         for (const level of [3, 4, 5]) {
             const n = list.filter((c) => c.difficulty === level).length;
-            if (n !== perLevel) errors.push(`${file} ${cat}: Stufe ${level} hat ${n} statt ${perLevel}`);
+            if (n < perLevel) errors.push(`${file} ${cat}: Stufe ${level} hat ${n}, mindestens ${perLevel} nötig`);
         }
         for (const card of list) {
             const where = `${file} ${cat} „${card.word}"`;
@@ -71,13 +74,13 @@ function checkFile(file, data, cats, perLevel, tabu, seen = new Set()) {
 }
 
 let tabuSeen;
-for (const { file, perLevel, tabu } of FILES) {
+for (const { file, tabu } of FILES) {
     let data;
     try { data = read(file); } catch (e) {
         errors.push(`${file}: nicht lesbar (${e.message})`);
         continue;
     }
-    const seen = checkFile(file, data, CATS, perLevel, tabu);
+    const seen = checkFile(file, data, CATS, MIN_PER_LEVEL, tabu);
     if (tabu) tabuSeen = seen;
 }
 
@@ -93,7 +96,7 @@ try {
             if (name.endsWith('.json')) Object.assign(tabuData, read(`${partsDir}/${name}`));
         }
     } else tabuData = read(tabuFile);
-    checkFile(tabuFile, tabuData, tabuCats, 20, true, new Set(tabuSeen));
+    checkFile(tabuFile, tabuData, tabuCats, MIN_PER_LEVEL, true, new Set(tabuSeen));
 } catch (e) {
     errors.push(`${tabuFile}: nicht lesbar (${e.message})`);
 }

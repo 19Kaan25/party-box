@@ -163,7 +163,7 @@ async function main() {
         if (error) throw new Error(`create_lobby: ${error.message}`);
         lobbyId = lob.lobby_id;
         lobbyCode = lob.code;
-        check('13 Lobby-Code ist sechsstellig', /^[A-Z2-9]{6}$/.test(lobbyCode), lobbyCode);
+        check('13 Lobby-Code ist vierstellig', /^[A-Z2-9]{4}$/.test(lobbyCode), lobbyCode);
 
         await A.client.rpc('touch_presence', { p_lobby: lobbyId });
         const { data: bView } = await B.client.rpc('list_friends');

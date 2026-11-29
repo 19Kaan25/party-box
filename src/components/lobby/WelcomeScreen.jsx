@@ -75,15 +75,12 @@ export default function WelcomeScreen({
                             }}
                             className="flex gap-2"
                         >
-                            {/* maxLength 6 passend zu `code ~ '^[A-Z2-9]{6}$'` im
-                                Schema. Stand bis hierher auf 4 (Firestore-Erbe) --
-                                damit war ein Beitritt ueber die Oberflaeche
-                                schlicht unmoeglich. */}
+                            {/* maxLength 4 passend zu public.gen_lobby_code(). */}
                             <input
                                 name="code"
                                 type="text"
-                                placeholder="z. B. K7RM2P"
-                                maxLength={6}
+                                placeholder="z. B. K7RM"
+                                maxLength={4}
                                 className="w-2/3 uppercase bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-pink-500 transition-all"
                             />
                             <button

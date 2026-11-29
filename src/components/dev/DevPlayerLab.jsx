@@ -56,8 +56,8 @@ export default function DevPlayerLab() {
 
     const moveAllPlayers = () => {
         const code = lobbyCode.toUpperCase().trim();
-        if (!/^[A-Z0-9]{6}$/.test(code)) {
-            setJoinResults({ error: 'Bitte gib einen gültigen sechsstelligen Lobby-Code ein.' });
+        if (!/^[A-Z0-9]{4}$/.test(code)) {
+            setJoinResults({ error: 'Bitte gib einen gültigen vierstelligen Lobby-Code ein.' });
             return;
         }
 
@@ -168,7 +168,7 @@ export default function DevPlayerLab() {
                             <input
                                 type="text"
                                 value={lobbyCode}
-                                maxLength={6}
+                                maxLength={4}
                                 onChange={(event) => setLobbyCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
                                 onKeyDown={(event) => { if (event.key === 'Enter') moveAllPlayers(); }}
                                 placeholder="Lobby-Code"

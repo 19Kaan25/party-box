@@ -1,0 +1,111 @@
+# Activity: Leitfaden für Begriffe und Schwierigkeitsstufen
+
+Gilt für `src/constants/activity{Malen,Pantomime,Tabu}.json`. Wer neue Begriffe erzeugt oder
+bewertet, liest diese Datei zuerst. Erzeugen und Einstufen sind getrennte Schritte: Wer einen
+Begriff vorschlägt, legt nicht selbst die Stufe fest.
+
+## Der Maßstab ist die erwartete Ratezeit
+
+Die Stufe richtet sich danach, wie lange eine gemischte Freundesgruppe mit einem
+durchschnittlichen Darsteller braucht, um den Begriff zu erraten. Der Darsteller ist nicht besonders
+begabt, aber er gibt sich Mühe. Gezählt wird ab dem Moment, in dem er loslegt.
+
+| Stufe | Ratezeit | Typisch |
+|---|---|---|
+| **3** | unter 15 s | Ein Bild, eine Geste oder ein Satz reicht, und der erste Tipp sitzt meist. |
+| **4** | 15–35 s | Braucht eine Kombination oder einen Umweg. Die ersten Tipps landen daneben, aber in der richtigen Ecke. |
+| **5** | 35–60 s und mehr | Es gibt kein direktes Bild und keine typische Geste. Der Darsteller muss den Begriff zerlegen, Teilbegriffe zeigen oder eine kreative Brücke bauen. Ein guter Darsteller schafft es in 60 s. |
+
+**Wie daraus die Stufe in den Dateien wird:** Drei unabhängige Bewerter schätzen die Ratezeit, ohne die
+vorgesehene Stufe zu kennen. Die Sekunden selbst sind dabei schlecht kalibriert, denn Modelle schätzen kaum über 35 s.
+Brauchbar ist aber ihre Rangfolge. Deshalb wird **relativ je Darstellungsart** eingestuft, nach dem Mittelwert der
+drei Schätzungen: Die leichtesten 35 % werden Stufe 3, die schwersten 30 % Stufe 5. Fehlen einer Kategorie dann
+Begriffe für eine Stufe, rücken die Grenzfälle aus Stufe 4 nach. Die Tabelle oben bleibt der Maßstab für die
+Vorstellung beim Erzeugen und Bewerten.
+
+**Länge ist kein Maßstab.** „Polizist bei Kontrolle“ ist nicht schwerer als „Polizist“, denn das
+Erkennbare ist sofort da, und der Rest kommt von allein. Eine Wortgruppe darf nur eine höhere Stufe
+bekommen, wenn ihr Kern selbst schwer darzustellen ist.
+
+## Fairness-Regel (gilt für alle Stufen)
+
+- **Bekanntheit:** Mindestens 90 % einer gemischten deutschen Freundesgruppe (18–60 Jahre)
+  kennen den Begriff und würden ihn selbst benutzen. Schwer heißt *schwer darzustellen*, nicht
+  *schwer zu wissen*.
+- **Raus müssen:** seltene Tiere (Quokka, Okapi, Wiedehopf, Kormoran, Axolotl), Fachwörter
+  (Stalaktit, Souffleur, Vernissage), Eigennamen und Marken, regionale Wörter sowie Begriffe, die es
+  in mehreren gleich plausiblen Formen gibt, ohne dass eine davon eindeutig ist.
+- **Eindeutig ratbar:** Wenn jemand das Gezeigte richtig verstanden hat, sollte er auf genau dieses
+  Wort kommen und nicht auf ein gleichwertiges Synonym. „Sofa“ und „Couch“ sind beide in Ordnung,
+  das klärt die Runde selbst. „Gesellschaftsspiel“ und „Brettspiel“ dagegen sind ein Streitfall.
+- **Höchstens drei Wörter** (das prüft der Validator), Substantive oder einfache Tätigkeiten
+  („Zähneputzen“).
+
+## Kriterien je Darstellungsart
+
+### Zeichnen (`activityMalen.json`)
+
+- **3:** ein Gegenstand oder Tier mit unverwechselbarer Form, das man in drei Strichen erkennt.
+  *Gut:* Brille, Regenschirm, Schneemann, Fisch, Sonne. *Falsch als 3:* Wiedehopf (unbekannt),
+  Krähe (sieht aus wie jeder Vogel, also eher 4), Briefumschlag (gut, aber nicht falsch).
+- **4:** ein Gegenstand, der Kontext oder ein Detail braucht, ein Ort, oder eine kurze Szene mit
+  klarem Kern.
+  *Gut:* Leuchtturm, Tankstelle, Fallschirm, Bahnhof, Igel. *Falsch als 4:* Haus, Auto (zu leicht),
+  Sternschnuppe (eher 3, die Form ist eindeutig).
+- **5:** ein Zustand, Gefühl, Zeitpunkt oder Vorgang ohne feste Form, oder ein Begriff, den man nur
+  über zwei oder drei Teilbilder erschließt.
+  *Gut:* Heimweh, Mittagspause, Gerücht, Ausverkauf, Muskelkater, Feierabend, Erkältung, Urlaubsende.
+  *Falsch als 5:* Nashorn, Schildkröte, Geburtstagstorte (alle sofort erkennbar, also 3–4),
+  Spaghetti mit Soße (Länge macht keine 5).
+
+### Pantomime (`activityPantomime.json`)
+
+- **3:** eine Tätigkeit oder ein Tier mit einer einzigen, allgemein bekannten Geste.
+  *Gut:* Zähneputzen, Schwimmen, Affe, Telefonieren, Boxen. *Falsch als 3:* Krebs, Gans
+  (keine eindeutige Geste, eher 4).
+- **4:** eine Tätigkeit oder ein Beruf, der eine kurze Abfolge braucht, oder ein Tier, das nur über
+  ein Merkmal erkennbar ist.
+  *Gut:* Reifen wechseln, Pilot, Flamingo, Zwiebeln schneiden, Torwart. *Falsch als 4:* Kochen
+  (zu leicht), Steuererklärung (das ist eine 5).
+- **5:** Dinge, Orte oder abstrakte Begriffe ohne typische Bewegung. Der Darsteller muss umschreiben,
+  etwa durch eine Geschichte, eine Reaktion oder das Zerlegen des Begriffs.
+  *Gut:* Sonnenfinsternis, Pfandflasche, Ferien, Steuererklärung, Funkloch, Langeweile,
+  Wohnungsbesichtigung, Ebbe und Flut. *Falsch als 5:* Pilot, Delfin, Stier, Müllmann, Torwart,
+  Bodybuilder (eine klare Geste reicht, also 3–4).
+
+### Erklären (`activityTabu.json`, mit 5 Tabu-Wörtern)
+
+Die Tabu-Wörter gehören zur Schwierigkeit: Zu bewerten ist die Karte so, wie sie mit genau diesen
+fünf verbotenen Wörtern gespielt wird.
+
+- **3:** ein Alltagsbegriff, der sich trotz der Tabu-Wörter mit einem anderen Merkmal sofort eingrenzen
+  lässt. *Gut:* Seife, Wecker, Kerze, Popcorn, Trampolin.
+- **4:** ein Begriff, bei dem die naheliegenden Merkmale verboten sind, sodass ein Umweg nötig ist, oder
+  einer mit nahen Verwechslungskandidaten. *Gut:* Kleiderbügel, Fundbüro, Pfandflasche, Schiedsrichter.
+- **5:** alltagsbekannt, aber abstrakt, oder die Tabu-Wörter nehmen fast jeden direkten Weg weg.
+  *Gut:* Vorfreude, Gewissen, Ausrede, Gerücht, Trinkgeld, Gänsehaut, Lampenfieber.
+  *Falsch als 5:* Quokka, Okapi, Souffleur, Vernissage (unbekannt, das verstößt gegen die Fairness-Regel),
+  Bügeleisen, Fernbedienung, Hängematte (leicht, also 3).
+
+## Kategorien
+
+Jede Kategorie ist eine einzige, klar abgegrenzte Sache. Gilt der Begriff für zwei Kategorien, kommt er in
+die, an die man beim Raten zuerst denkt.
+
+| Schlüssel | Anzeige | Inhalt |
+|---|---|---|
+| `zuhause` | Zuhause | Möbel, Haushalt, Bad, Garten, Tätigkeiten daheim |
+| `essen` | Essen | Lebensmittel, Gerichte, Getränke, Kochen, Küchengeräte |
+| `berufe` | Berufe | Berufe und typische Arbeitssituationen |
+| `unterwegs` | Unterwegs | Verkehr, Fahrzeuge, Reisen, Orte in der Stadt, Behörden, Einkaufen |
+| `tiere` | Tiere | nur Tiere und Tierverhalten |
+| `natur` | Natur & Wetter | Pflanzen, Landschaft, Wetter, Himmel, Jahreszeiten |
+| `sport_spiele` | Sport | Sportarten, Sportgeräte, Spiele (in Tabu mit „Sport & Spiele“ zusammengelegt) |
+| `freizeit` | Freizeit & Feste | Hobbys, Musik, Film, Feste, Feiertage, Ausgehen, Gefühle und Zustände im Alltag |
+
+## Mengen
+
+Es gibt **keine Pflichtquote** pro Stufe. Pro Kategorie, Darstellungsart und Stufe müssen mindestens
+10 Begriffe vorhanden sein, damit eine Partie mit einer einzelnen gewählten Kategorie nicht ausgeht. Mehr ist
+gut, solange jeder Begriff die Fairness-Regel erfüllt. Fehlt etwas, werden gezielt Begriffe für diese Lücke
+erzeugt, anstatt Begriffe auf eine andere Stufe zu verschieben.
