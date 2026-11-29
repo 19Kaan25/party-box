@@ -19,7 +19,10 @@ import { shuffleArray } from '../utils/helpers';
 
 export default function ImposterEngine({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby }) {
     const { gameState, players, id: lobbyCode, customImposterWords = [], usedImposterWords = [] } = lobby;
-    const [showRole, setShowRole] = useState(false);
+    // An die Runde gebunden: bei „Neue Runde“ direkt aus dem Ergebnis wäre die Rolle sonst schon aufgedeckt.
+    const [shownFor, setShownFor] = useState(null);
+    const showRole = shownFor === lobby.gameState.startTime;
+    const setShowRole = (show) => setShownFor(show ? lobby.gameState.startTime : null);
 
     if (gameState.settings?.mode === 'SINGLE' || gameState.phase === 'SINGLE_RUNNING') {
         return (
@@ -548,13 +551,33 @@ export default function ImposterEngine({ lobby, user, isHost, db, updateLobbySta
                         )}
                     </div>
 
-                    {isHost && (
-                        <button
-                            onClick={() => updateLobbyStatus('LOBBY_WAITING', null, { gameState: {} })}
-                            className="bg-white text-slate-900 font-bold px-8 py-3 rounded-xl hover:bg-slate-200 transition-all"
-                        >
-                            Zurück zur Lobby
-                        </button>
+                    {isHost ? (
+                        <div className="max-w-md mx-auto">
+                            <button
+                                onClick={startGame}
+                                disabled={players.length < 3}
+                                className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-40 disabled:pointer-events-none text-white font-bold py-4 rounded-2xl shadow-lg transition-all active:scale-95"
+                            >
+                                Nächste Runde
+                            </button>
+                            {players.length < 3 && (
+                                <p className="text-xs text-slate-500 mt-2">Für eine neue Runde braucht ihr mindestens 3 Spieler.</p>
+                            )}
+                            <button
+                                onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'IMPOSTER', { 'gameState.phase': 'SETUP' })}
+                                className="w-full mt-3 bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 rounded-2xl transition-all active:scale-95"
+                            >
+                                Einstellungen ändern
+                            </button>
+                            <button
+                                onClick={() => updateLobbyStatus('LOBBY_WAITING', null, { gameState: {} })}
+                                className="w-full mt-3 text-slate-400 hover:text-white text-sm py-2 transition-colors"
+                            >
+                                Spiel beenden
+                            </button>
+                        </div>
+                    ) : (
+                        <p className="text-sm text-slate-500">Der Host startet die nächste Runde.</p>
                     )}
                 </div>
             </div>

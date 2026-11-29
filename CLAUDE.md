@@ -27,6 +27,11 @@ React SPA + Supabase, deutschsprachige UI. Ausführliche Analyse:
 
 - **Pantomime als eigenes Spiel** (bisher nur als Aufgabenart in Activity).
 - **Jeopardy/Quizduell-Spiel**, ungefähr nach dem Vorbild des YouTubers Schmobin.
+- **Activity: Schwierigkeitsstufen der Karten sind nicht gut** (`difficulty: 3|4|5`
+  in `src/constants/activity*.json` überprüfen/neu einstufen).
+- **Imposter verbessern:**
+  - Kategorien durchsehen und prüfen, ob ein Hilfswort (Hinweis für den
+    Imposter) möglich ist.
 - **Codenames verbessern.**
 - **Sprücheklopfer verbessern.**
 - **Tabu und Activity: Mehrfach-Meldung des Verbotenen abschalten/entschärfen.**
