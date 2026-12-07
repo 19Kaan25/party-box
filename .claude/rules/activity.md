@@ -1,0 +1,58 @@
+---
+paths:
+  - "src/games/Activity*"
+  - "src/constants/activity*.json"
+  - "scripts/*activity*"
+---
+
+## Activity
+
+Zeichnen / Pantomime / Erklären im Team, Figur zieht über ein Brett aus 3/4/6
+Bereichen à 8 Feldern. Feldart = `typeAt(position)`, im festen Wechsel.
+Regelwerte stehen als Konstanten oben in [activityLogic.js](../../src/games/activityLogic.js)
+(offene Runde 6 / 4 / 2 aus einer **Sekundärquelle**, Drei-Spieler-Malus, `WATCHER_BONUS`) —
+die reine Logik prüft `node scripts/verify-activity-logic.mjs`.
+
+- **Zeichnen läuft per Broadcast, nicht über `gameState`**
+  ([ActivityCanvas.jsx](../../src/games/ActivityCanvas.jsx), Kanal `activity:{code}`): jeder
+  Patch löste bei allen einen Refetch aus. Striche alle 100 ms gebündelt, Koordinaten 0–1
+  auf fester 3:4-Fläche. Wer neu lädt, fragt mit `need` nach, der Darsteller antwortet mit
+  `full`. Lädt der Darsteller selbst neu, ist die Zeichnung weg (akzeptiert).
+  Feste interne Auflösung 750×1000 auf jedem Gerät (CSS skaliert) — sonst liefe der
+  Füll-Eimer je nach Gerät unterschiedlich aus. Füllungen sind Einträge `{f:1, p:[Punkt]}`
+  in derselben Strichliste, Radierer = weißer Strich, Rückgängig zeichnet alles neu.
+- **Begriff erst nach „Los" + Countdown sichtbar**, Tauschen auch erst dann (Zeit läuft
+  weiter) — sonst ließe sich vorab das leichteste Wort heraussuchen. Tausch-Budget
+  `cfg.skipScope`: `'GAME'` pro Team (`skipsLeft`), `'TURN'` pro Zug (`turn.skipsUsed`).
+- **Ein Ergebnisfeld, ein Verrechner:** Erraten/Zeit/Regelverstoß/Aufgeben/Abbruch schreiben
+  nur `turn.result` mit Versuchsnummer `n`; nur der Host verrechnet es, genau einmal
+  (`appliedN`), und verwirft Ergebnisse mit falscher Nummer. Zeitablauf dürfen Host **und**
+  Darsteller auslösen.
+- **Gemeinsame Momente** (Los, Auflösung, nächster Versuch) schreiben zusätzlich
+  `gameState.phase: 'PLAYING'` mit — nur damit `isSyncedMoment` sie nicht optimistisch zeigt.
+- **Timer:** `startAt`/`endsAt` in Serverzeit (`serverNowMs()`), Pause speichert die
+  Restzeit, nicht die Endzeit.
+- **Karten:** `src/constants/activity{Tabu,Malen,Pantomime}.json`, oberste Ebene =
+  Kategorie-Schlüssel (8 einzelne: `zuhause`, `essen`, `berufe`, `unterwegs`, `tiere`, `natur`,
+  `sport_spiele`, `freizeit`), Einträge `{ word, difficulty: 3|4|5, forbidden?: [5 Wörter] }`.
+  Im `gameState` liegen nur Stapel-Indizes, nie Karten. Neue Karten mit
+  `node scripts/validate-activity-cards.mjs` prüfen.
+- **Schwierigkeit:** Maßstab ist der [Leitfaden](../../docs/activity-karten-leitfaden.md) (schwer
+  darzustellen, nie schwer zu wissen). Eingestuft wird blind und **relativ je Darstellungsart**
+  (leichteste 35 % = 3, schwerste 30 % = 5), nicht per Quote — die frühere Pflichtquote 30/30/30
+  hatte zum Auffüllen verleitet, und die 5er waren oft nach Sekunden erraten. Der Validator
+  verlangt nur noch mindestens 10 pro Kategorie und Stufe. Gespeicherte Kategorien alter Lobbys
+  filtert `knownCategories()` ([activityUi.js](../../src/games/activityUi.js)).
+- **Wort-Statistik aus echten Partien:** Jeder gezeigte Begriff landet als Ereignis in
+  `activity_word_events` (erraten / Zeit / nicht erraten / Regelverstoß / Tausch, plus Sichtzeit in ms),
+  über `log_activity_word()` — nur Lobby-Mitglieder, ohne `user_id`, kein SELECT für Clients.
+  Das Ergebnis schreibt der **Host** beim Verrechnen (einmal dank `appliedN`), einen Tausch der
+  **Darsteller**; `turn.cardFromMs` merkt, ab wann der aktuelle Begriff sichtbar war. Auswerten
+  und umstufen: `node scripts/activity-word-stats.mjs [--apply] [--min=5]` (relativ je
+  Darstellungsart wie die Ersteinstufung, meldet zusätzlich oft getauschte Begriffe).
+- **Keine Wiederholung über Partien hinweg:** Jeder Stapel wird pro Partie frisch gemischt;
+  damit nicht dieselben Begriffe wiederkommen, merkt sich jedes Gerät gesehene Begriffe
+  (localStorage `activity-seen-v1`, letzte 600), und der ziehende Darsteller überspringt sie,
+  solange Ungesehene übrig sind (`drawFromDeck(…, avoid)`).
+- **Startfeld:** Typ des Versuchs auf Position 0 zufällig (`typeFor`), sonst begann jede
+  Partie mit Zeichnen.
