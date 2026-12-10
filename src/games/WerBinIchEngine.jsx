@@ -48,6 +48,9 @@ export default function WerBinIchEngine({ lobby, user, isHost, db, updateLobbySt
 
     useEffect(() => {
         if (gameState.phase === 'SETUP' || gameState.phase === 'INPUT') {
+            // Eingaben beim Phasenwechsel leeren. Sauberer waere ein key am Formular;
+            // die Engine wird mit der Supabase-Phase 4 ohnehin neu geschrieben.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setNotes('');
             setInputOne('');
             setInputTwo('');

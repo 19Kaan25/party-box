@@ -44,4 +44,10 @@ export default defineConfig({
       devOptions: { enabled: false },
     }),
   ],
+  test: {
+    // jsdom statt Node: Komponenten-Tests brauchen DOM, window und localStorage.
+    environment: 'jsdom',
+    setupFiles: ['src/test/setup.js'],
+    include: ['src/**/*.test.{js,jsx,ts,tsx}'],
+  },
 })

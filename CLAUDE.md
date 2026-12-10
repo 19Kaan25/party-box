@@ -66,7 +66,7 @@ React 19 (`StrictMode`, JSX, kein TypeScript), Vite 8, Tailwind v4 via `@tailwin
 (keine `tailwind.config`/`postcss.config`), `lucide-react`, Supabase (Auth anonym + Email,
 Postgres, Realtime, Storage, pg_cron). State: vier Hooks (`useAuth`, `useLobby`, `usePresence`,
 `useFriends`) + Prop-Drilling, kein Redux/Context. Kein Router: `GameRouter` schaltet per
-`switch` auf `lobby.currentGame`. Keine Tests, kein CI.
+`switch` auf `lobby.currentGame`. Tests: Vitest + Testing Library (jsdom).
 
 Einstiege: `App.jsx` (orchestriert die Hooks), `components/GameRouter.jsx`,
 `games/*Engine.jsx` (8 Engines, je 400–900 Zeilen), `lib/supabase.js`, `hooks/`.
@@ -77,9 +77,11 @@ Node 24 + pnpm 12. **Zuerst `nvm use`** (liest `.nvmrc`); einmalig `corepack ena
 dann `pnpm install`. Kein npm mehr: `package-lock.json` gibt es nicht. Neues Paket mit
 Install-Skript: pnpm blockiert es, in `pnpm-workspace.yaml` unter `allowBuilds` freigeben.
 
-`pnpm dev` · `pnpm build` (nach `dist/`) · `pnpm preview` · `pnpm lint` (ESLint 9 Flat Config).
-Kein `npm test`; stattdessen Verifikationsskripte in `scripts/` (`verify-phase0*.sql` über
-`pnpm exec supabase db query --remote -f …`, `verify-*.mjs` über `node`).
+`pnpm dev` · `pnpm build` (nach `dist/`) · `pnpm preview` · `pnpm lint` (ESLint 9 Flat Config) ·
+`pnpm test` (Vitest, einmal) · `pnpm test:watch` · `pnpm check:cards` (Karten-JSON).
+`pnpm db:verify` führt die DB-Prüfskripte (`scripts/verify-*.sql` per psql im Container,
+`verify-phase0b/c.mjs` mit zwei echten Clients) gegen das **lokale** Supabase aus.
+Der erste Lauf direkt nach `db:start` kann an der Realtime-Prüfung scheitern (Kaltstart), dann wiederholen.
 
 **Entwickelt wird gegen ein lokales Supabase in Docker, nie gegen die Produktion.**
 Docker Desktop starten, dann `pnpm db:start` (alle Migrationen + `supabase/seed.sql`).
@@ -95,9 +97,25 @@ Die Supabase-CLI ohne Flag zielt auf den lokalen Stack. `--remote` (Produktion, 
 - Neue Migrationen zuerst lokal mit `pnpm db:reset` prüfen; `pnpm exec supabase db push --remote` wendet der Nutzer selbst an.
 - Lesen: `pnpm exec supabase db query --remote --read-only "…"` (ohne `--read-only` verlangt die CLI im Agent-Modus Bestätigung).
 
-> **Lint-Baseline:** 9 Probleme (7 Fehler, 2 Warnungen), alle vorbestehend in
-> `StadtLandFlussEngine.jsx` und `WerBinIchEngine.jsx`. Neue Arbeit muss diese Zahl
-> halten, nicht auf null bringen — die Engines werden in den Phasen 1–5 ohnehin neu geschrieben.
+## Vor jedem Commit: `pnpm verify`
+
+Lint, Tests, Kartenprüfung und Build in einem Befehl. Erst grün, dann committen.
+Lint hat 0 Fehler; die 2 Warnungen in `StadtLandFlussEngine.jsx` sind bekannt (fehlende
+Effect-Abhängigkeiten, die Engine wird in der Supabase-Phase 5 neu geschrieben). Neue Fehler sind nicht erlaubt.
+
+## Tests zuerst (TDD)
+
+Jeder Bugfix und jedes Feature beginnt mit einem Test, der **rot** ist: erst den Test
+schreiben, `pnpm test` laufen lassen und sehen, dass er aus dem richtigen Grund scheitert,
+dann den Code, bis er grün ist. Ein Test, der nie rot war, beweist nichts.
+
+- Testdatei **neben** dem Code: `foo.js` → `foo.test.js`, Komponenten `Foo.jsx` → `Foo.test.jsx`.
+- Reine Logik (`*Logic.js`, `lib/`, `utils/`) direkt testen. Komponenten bekommen Daten
+  und Callbacks als Props, Tests übergeben Fakes (`vi.fn()`), nie eine echte DB. Vorlage:
+  [GamePausedScreen.test.jsx](src/components/lobby/GamePausedScreen.test.jsx).
+- Spiellogik, die heute noch in einer Engine steckt, erst in eine `*Logic.js` herausziehen,
+  dann testen (so entstanden `tabuLogic.js` und `activityLogic.js`).
+- Zufall und Zeit kontrollieren: `vi.useFakeTimers()` / `vi.setSystemTime()`, Zufall als Parameter.
 
 ## Spiele
 
@@ -105,7 +123,7 @@ Pro Spiel gibt es eine Regel-Datei in `.claude/rules/`, die automatisch lädt, s
 du an den zugehörigen Dateien arbeitest: [activity](.claude/rules/activity.md),
 [tabu](.claude/rules/tabu.md), [spruecheklopfer](.claude/rules/spruecheklopfer.md),
 [single-device](.claude/rules/single-device.md) (Imposter/Werwolf auf einem Handy).
-Kartenvalidierung: `node scripts/validate-activity-cards.mjs`.
+Kartenvalidierung: `pnpm check:cards`.
 
 ## Konventionen
 
