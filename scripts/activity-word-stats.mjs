@@ -5,7 +5,7 @@
 //   Optionen: --min=5 (Mindestzahl Ereignisse je Begriff), --type=DRAW|MIME|EXPLAIN
 //
 // Datenquelle: public.activity_word_events (siehe Migration 20260812090000), gelesen über
-// `npx supabase db query --remote --read-only`. Ein Ereignis = ein gezeigter Begriff.
+// `pnpm exec supabase db query --remote --read-only`. Ein Ereignis = ein gezeigter Begriff.
 //
 // Schwere-Wert je Ereignis: erraten = verbrauchter Anteil der Zeit (0–1), Zeit um / nicht
 // erraten / getauscht = 1. Regelverstöße zählen nicht (Fehler des Darstellers, nicht des Worts).
@@ -32,7 +32,7 @@ function loadEvents() {
     try {
         out = execFileSync('npx', ['supabase', 'db', 'query', '--remote', '--read-only', '-o', 'json', SQL], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
     } catch {
-        console.error('\nAbfrage fehlgeschlagen (Meldung der CLI oben). Fehlt die Tabelle, zuerst die Migration einspielen: npx supabase db push --remote');
+        console.error('\nAbfrage fehlgeschlagen (Meldung der CLI oben). Fehlt die Tabelle, zuerst die Migration einspielen: pnpm exec supabase db push --remote');
         process.exit(1);
     }
     return JSON.parse(out.slice(out.indexOf('{'))).rows;

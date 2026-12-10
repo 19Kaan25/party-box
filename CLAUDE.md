@@ -51,7 +51,7 @@ Wichtigste Regel: `components/friends/Avatar.jsx` ist die **einzige** Stelle, di
 
 ## Supabase-Konfiguration
 
-`supabase/config.toml` ist die Quelle der Wahrheit, angewendet per `npx supabase config push`
+`supabase/config.toml` ist die Quelle der Wahrheit, angewendet per `pnpm exec supabase config push`
 — **nicht** übers Dashboard, sonst divergieren die Stände. Nicht optional:
 
 - `enable_anonymous_sign_ins = true` — jeder Besucher wird zuerst anonym angemeldet; `false` legt die App lahm.
@@ -73,23 +73,27 @@ Einstiege: `App.jsx` (orchestriert die Hooks), `components/GameRouter.jsx`,
 
 ## Befehle
 
-`npm run dev` · `npm run build` (nach `dist/`) · `npm run preview` · `npm run lint` (ESLint 9 Flat Config).
+Node 24 + pnpm 12. **Zuerst `nvm use`** (liest `.nvmrc`); einmalig `corepack enable pnpm`,
+dann `pnpm install`. Kein npm mehr: `package-lock.json` gibt es nicht. Neues Paket mit
+Install-Skript: pnpm blockiert es, in `pnpm-workspace.yaml` unter `allowBuilds` freigeben.
+
+`pnpm dev` · `pnpm build` (nach `dist/`) · `pnpm preview` · `pnpm lint` (ESLint 9 Flat Config).
 Kein `npm test`; stattdessen Verifikationsskripte in `scripts/` (`verify-phase0*.sql` über
-`npx supabase db query --remote -f …`, `verify-*.mjs` über `node`).
+`pnpm exec supabase db query --remote -f …`, `verify-*.mjs` über `node`).
 
 **Entwickelt wird gegen ein lokales Supabase in Docker, nie gegen die Produktion.**
-Docker Desktop starten, dann `npm run db:start` (alle Migrationen + `supabase/seed.sql`).
-`npm run dev` liest `.env.development` (lokale Standard-Schlüssel, committet) und zeigt damit
+Docker Desktop starten, dann `pnpm db:start` (alle Migrationen + `supabase/seed.sql`).
+`pnpm dev` liest `.env.development` (lokale Standard-Schlüssel, committet) und zeigt damit
 auf `127.0.0.1:54321`; `vite build` liest sie nicht und nimmt die Produktionswerte aus `.env.local`.
-`npm run db:reset` setzt die lokale DB auf Migrationen + Testdaten zurück
+`pnpm db:reset` setzt die lokale DB auf Migrationen + Testdaten zurück
 (Demo-Login `anna@partybox.local` / `partybox-demo`, befreundet mit `ben@…`).
-Mit Handys im WLAN: `npm run dev:lan`. Studio: http://127.0.0.1:54323, Mails: http://127.0.0.1:54324.
+Mit Handys im WLAN: `pnpm dev:lan`. Studio: http://127.0.0.1:54323, Mails: http://127.0.0.1:54324.
 
 Die Supabase-CLI ohne Flag zielt auf den lokalen Stack. `--remote` (Produktion, Projekt
 `wlgvwpkqtiymlpctgufb`) nur bewusst und nur lesend:
 
-- Neue Migrationen zuerst lokal mit `npm run db:reset` prüfen; `npx supabase db push --remote` wendet der Nutzer selbst an.
-- Lesen: `npx supabase db query --remote --read-only "…"` (ohne `--read-only` verlangt die CLI im Agent-Modus Bestätigung).
+- Neue Migrationen zuerst lokal mit `pnpm db:reset` prüfen; `pnpm exec supabase db push --remote` wendet der Nutzer selbst an.
+- Lesen: `pnpm exec supabase db query --remote --read-only "…"` (ohne `--read-only` verlangt die CLI im Agent-Modus Bestätigung).
 
 > **Lint-Baseline:** 9 Probleme (7 Fehler, 2 Warnungen), alle vorbestehend in
 > `StadtLandFlussEngine.jsx` und `WerBinIchEngine.jsx`. Neue Arbeit muss diese Zahl
@@ -154,7 +158,7 @@ Vercel (primär, automatisch bei Push auf `main`) und Firebase Hosting
 zusätzlich auf Firebase deployen** — sonst laufen die beiden Stände auseinander:
 
 ```bash
-npm run build && firebase deploy --only hosting --project party-box-45d2b
+pnpm build && firebase deploy --only hosting --project party-box-45d2b
 ```
 
 Firebase-CLI ist eingeloggt. Der lokale Build nimmt `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` aus `.env.local` —
