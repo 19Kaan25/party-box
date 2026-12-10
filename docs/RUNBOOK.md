@@ -38,8 +38,25 @@ Produktion nur lesend abfragen: `pnpm exec supabase db query --remote --read-onl
 - **Vercel:** automatisch bei Push auf `main`. Previews für jeden PR.
 - **Firebase Hosting:** nach jedem Merge mit Code-Änderung, manuell:
   `pnpm build && firebase deploy --only hosting --project party-box-45d2b`
-  (Workflow in `.github/workflows/`, sobald das Secret eingerichtet ist).
+  oder automatisch per Workflow, sobald er eingerichtet ist (unten).
 - `.env.local` muss dieselben `VITE_*`-Werte haben wie Vercel, sonst spielen die Deployments nicht zusammen.
+
+## Firebase-Deploy per GitHub Actions einrichten
+
+`.github/workflows/deploy-firebase.yml` liefert nach jedem Push auf `main` aus, ist aber inaktiv,
+bis diese drei Schritte erledigt sind:
+
+1. **Service-Account-Schlüssel:** `firebase init hosting:github` im Projektordner ausführen und das
+   Repo `19Kaan25/party-box` angeben. Das legt den Service-Account und das Secret
+   `FIREBASE_SERVICE_ACCOUNT_PARTY_BOX_45D2B` an. Die vorgeschlagenen Workflow-Dateien und
+   Änderungen an `firebase.json` **nicht** übernehmen (gibt es schon).
+2. **Build-Werte als Repo-Variablen** (GitHub → Settings → Secrets and variables → Actions → Reiter „Variables“): `VITE_SUPABASE_URL`,
+   `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY` (dieselben Werte wie bei Vercel) und
+   `VITE_API_BASE_URL` = Vercel-Produktions-URL ohne abschließenden Slash. Alle vier sind öffentlich
+   (landen ohnehin im Bundle), deshalb Variablen statt Secrets.
+3. **Einschalten:** Repo-Variable `FIREBASE_DEPLOY` = `true`. Erster Lauf: Actions → „Deploy Firebase Hosting“ → „Run workflow“.
+
+Danach entfällt der manuelle `firebase deploy`; der Abschnitt „Hosting“ in CLAUDE.md ist dann anzupassen.
 
 ## Konfiguration ändern
 
