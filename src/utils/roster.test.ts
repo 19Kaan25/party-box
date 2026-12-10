@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { newGuestKey, seedRoster } from './roster.js';
+import { newGuestKey, seedRoster } from './roster';
 
 describe('seedRoster', () => {
     test('gespeicherte Liste hat Vorrang, fehlende userId wird null (Gast)', () => {

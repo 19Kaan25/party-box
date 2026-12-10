@@ -49,5 +49,11 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['src/test/setup.js'],
     include: ['src/**/*.test.{js,jsx,ts,tsx}'],
+    // Tests sprechen nie mit einer echten Datenbank: ohne diese Werte zoege
+    // .env.local die Produktions-URL herein. Netzwerkaufrufe gibt es in Unit-Tests keine.
+    env: {
+      VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
+      VITE_SUPABASE_ANON_KEY: 'unit-test-key',
+    },
   },
 })

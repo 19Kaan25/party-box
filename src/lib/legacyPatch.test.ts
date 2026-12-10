@@ -1,13 +1,20 @@
 import { describe, expect, test } from 'vitest';
-import { applyLegacyPatch, isSyncedMoment } from './legacyPatch.js';
+import { applyLegacyPatch, isSyncedMoment, type LegacyPatch, type LobbyView } from './legacyPatch';
 
-const arrayUnion = (...values) => ({ __op: 'arrayUnion', values });
+const arrayUnion = (...values: unknown[]) => ({ __op: 'arrayUnion', values });
 
-const lobby = () => ({
+const player = (id: string, globalScore: number) => ({
+    id, name: id, isHost: false, globalScore, photoURL: null, username: null, discriminator: null,
+});
+
+const lobby = (): LobbyView => ({
+    id: 'K4ZP',
+    hostId: 'a',
+    customImposterWords: [],
     status: 'GAME_IN_PROGRESS',
     currentGame: 'IMPOSTER',
     settings: { rounds: 3, timer: 60 },
-    players: [{ id: 'a', globalScore: 5 }, { id: 'b', globalScore: 2 }],
+    players: [player('a', 5), player('b', 2)],
     usedImposterWords: ['Apfel'],
     gameState: { phase: 'VOTING', votes: { a: 'b' } },
 });
@@ -18,7 +25,7 @@ describe('isSyncedMoment: gemeinsame Momente werden nicht optimistisch gezeigt',
         [{ currentGame: 'TABU' }],
         [{ gameState: { phase: 'SETUP' } }],
         [{ 'gameState.phase': 'RESULT', 'gameState.votes.a': 'b' }],
-    ])('%j ist ein gemeinsamer Moment', (patch) => {
+    ] as LegacyPatch[][])('%j ist ein gemeinsamer Moment', (patch) => {
         expect(isSyncedMoment(patch)).toBe(true);
     });
 
@@ -69,7 +76,7 @@ describe('applyLegacyPatch', () => {
 
     test('players ändert nur globalScore und nie unter 0', () => {
         const next = applyLegacyPatch(lobby(), { players: [{ id: 'a', globalScore: -3, name: 'X' }, { id: 'zz', globalScore: 9 }] });
-        expect(next.players).toEqual([{ id: 'a', globalScore: 0 }, { id: 'b', globalScore: 2 }]);
+        expect(next.players).toEqual([player('a', 0), player('b', 2)]);
     });
 
     test('unbekannte Keys werden wie auf dem Server ignoriert', () => {

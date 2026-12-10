@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
+import type { Database } from './database.types';
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const url: string | undefined = import.meta.env.VITE_SUPABASE_URL;
+const anonKey: string | undefined = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 if (!url || !anonKey) {
     throw new Error(
@@ -25,7 +26,7 @@ export const SUPABASE_ANON_KEY = anonKey;
  * Ein eigener storageKey pro testSession trennt die Sitzungen, ohne das
  * Produktionsverhalten anzufassen.
  */
-function devAuthStorageKey() {
+function devAuthStorageKey(): string | null {
     if (!import.meta.env.DEV) return null;
 
     const session = new URLSearchParams(window.location.search).get('testSession');
@@ -37,7 +38,7 @@ const authStorageKey = devAuthStorageKey();
 
 // Singleton. Beide Werte sind per Design oeffentlich; die Absicherung leisten
 // die RLS-Policies, nicht die Geheimhaltung dieser Keys.
-export const supabase = createClient(url, anonKey, {
+export const supabase = createClient<Database>(url, anonKey, {
     auth: {
         persistSession: true,      // anonyme Session ueberlebt den Reload (Plan §7)
         autoRefreshToken: true,
@@ -57,17 +58,17 @@ export const supabase = createClient(url, anonKey, {
 // ---------------------------------------------------------------------
 let clockOffsetMs = 0;
 
-export function getClockOffsetMs() {
+export function getClockOffsetMs(): number {
     return clockOffsetMs;
 }
 
 /** Serverzeit in ms, korrigiert um den gemessenen Offset. */
-export function serverNowMs() {
+export function serverNowMs(): number {
     return Date.now() + clockOffsetMs;
 }
 
-export async function measureClockOffset(samples = 3) {
-    let best = null;
+export async function measureClockOffset(samples = 3): Promise<number> {
+    let best: { rtt: number; offset: number } | null = null;
 
     for (let i = 0; i < samples; i++) {
         const t0 = Date.now();

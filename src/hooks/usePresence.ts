@@ -1,5 +1,9 @@
 import { useEffect, useState, useRef } from 'react';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '../lib/supabase';
+
+/** Es reicht die ID; useAuth liefert mehr. */
+type UserRef = { id: string } | null | undefined;
 
 /**
  * Presence pro Lobby. Ersetzt das komplett fehlende Disconnect-Handling
@@ -41,21 +45,21 @@ const HEARTBEAT_MS = 45_000;
  * (Tab/App schliessen) -- ein Absturz bleibt weiterhin auf die 90-Sekunden-
  * Toleranz angewiesen.
  */
-export function usePresenceHeartbeat(user, lobbyId) {
+export function usePresenceHeartbeat(user: UserRef, lobbyId: string | null | undefined): void {
     useEffect(() => {
         if (!user?.id) return undefined;
 
         let stopped = false;
         const beat = () => {
             if (stopped) return;
-            supabase.rpc('touch_presence', { p_lobby: lobbyId ?? null }).then(({ error }) => {
+            supabase.rpc('touch_presence', { p_lobby: lobbyId ?? undefined }).then(({ error }) => {
                 if (error) console.warn('Heartbeat fehlgeschlagen:', error.message);
             });
         };
 
         // pagehide darf nicht auf ein Promise warten -- Token deshalb
         // synchron nachhalten statt bei Bedarf per getSession() zu holen.
-        let accessToken = null;
+        let accessToken: string | null = null;
         supabase.auth.getSession().then(({ data }) => {
             accessToken = data.session?.access_token ?? null;
         });
@@ -94,9 +98,13 @@ export function usePresenceHeartbeat(user, lobbyId) {
     }, [user?.id, lobbyId]);
 }
 
-export default function usePresence(lobbyCode, user, displayName) {
-    const [onlineIds, setOnlineIds] = useState(() => new Set());
-    const channelRef = useRef(null);
+export default function usePresence(
+    lobbyCode: string,
+    user: UserRef,
+    displayName: string | null | undefined,
+): Set<string> {
+    const [onlineIds, setOnlineIds] = useState<Set<string>>(() => new Set());
+    const channelRef = useRef<RealtimeChannel | null>(null);
 
     useEffect(() => {
         if (!lobbyCode || !user?.id) return undefined;

@@ -4,14 +4,14 @@
 
 export const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split('');
 
-export const getRandomLetter = () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+export const getRandomLetter = (): string => ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
 
 /**
  * "vor 3 Std." fuer die Freundesliste. Bewusst per Hand statt mit einer
  * Zusatzbibliothek: es sind vier Faelle, und Intl.RelativeTimeFormat
  * braeuchte trotzdem die Auswahl der passenden Einheit.
  */
-export const relativeTimeDe = (iso) => {
+export const relativeTimeDe = (iso: string | null | undefined): string => {
   if (!iso) return 'unbekannt';
   const diffMs = Date.now() - new Date(iso).getTime();
   if (Number.isNaN(diffMs)) return 'unbekannt';
@@ -28,8 +28,8 @@ export const relativeTimeDe = (iso) => {
   return 'vor längerer Zeit';
 };
 
-export const shuffleArray = (array) => {
-  let newArr = [...array];
+export const shuffleArray = <T>(array: readonly T[]): T[] => {
+  const newArr = [...array];
   for (let i = newArr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [newArr[i], newArr[j]] = [newArr[j], newArr[i]];

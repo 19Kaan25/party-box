@@ -62,7 +62,7 @@ Wichtigste Regel: `components/friends/Avatar.jsx` ist die **einzige** Stelle, di
 
 ## Stack
 
-React 19 (`StrictMode`, JSX, kein TypeScript), Vite 8, Tailwind v4 via `@tailwindcss/vite`
+React 19 (`StrictMode`), TypeScript schrittweise (s. u.), Vite 8, Tailwind v4 via `@tailwindcss/vite`
 (keine `tailwind.config`/`postcss.config`), `lucide-react`, Supabase (Auth anonym + Email,
 Postgres, Realtime, Storage, pg_cron). State: vier Hooks (`useAuth`, `useLobby`, `usePresence`,
 `useFriends`) + Prop-Drilling, kein Redux/Context. Kein Router: `GameRouter` schaltet per
@@ -124,6 +124,19 @@ du an den zugehörigen Dateien arbeitest: [activity](.claude/rules/activity.md),
 [tabu](.claude/rules/tabu.md), [spruecheklopfer](.claude/rules/spruecheklopfer.md),
 [single-device](.claude/rules/single-device.md) (Imposter/Werwolf auf einem Handy).
 Kartenvalidierung: `pnpm check:cards`.
+
+## TypeScript
+
+Schrittweise Umstellung, `strict`. TypeScript sind `lib/`, `hooks/`, `utils/` und alle neuen Dateien;
+Komponenten und Engines sind noch `.jsx` (`allowJs`, ungeprüft) und werden erst umgestellt, wenn sie
+ohnehin neu geschrieben werden (Engines: Supabase-Phasen 1–5). `pnpm typecheck` prüft, `pnpm verify` enthält es.
+
+- **Neue Dateien immer `.ts`/`.tsx`.** Kein `any`; bei freiem JSON `unknown` und gezielt prüfen.
+- **DB-Typen** kommen aus `src/lib/database.types.ts` (generiert, nie von Hand ändern). Nach jeder
+  neuen Migration: `pnpm db:reset && pnpm db:types` und die Datei mitcommitten. Der Client in
+  `lib/supabase.ts` ist damit typisiert: falsche Tabellen, Spalten oder RPC-Parameter fallen beim Typecheck auf.
+- Gemeinsame Typen: `LobbyView`/`LobbyPlayer`/`LegacyPatch` in `lib/legacyPatch.ts`, `AppUser`/`UserData`
+  in `hooks/useAuth.ts`.
 
 ## Konventionen
 

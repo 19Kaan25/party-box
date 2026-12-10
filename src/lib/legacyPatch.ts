@@ -21,9 +21,53 @@
  *  supabase/migrations/20260730220000_phase0b_legacy_bridge.sql
  * ===================================================================== */
 
+/** Ein Spieler in der Lobby-Ansicht (alte Firestore-Form). */
+export interface LobbyPlayer {
+    id: string;
+    name: string;
+    isHost: boolean;
+    globalScore: number;
+    photoURL: string | null;
+    /** Nur gesetzt bei Accounts mit Benutzernamen (Freundschaftsknopf). */
+    username: string | null;
+    discriminator: string | null;
+}
+
+/** Freier Spielzustand der Engines; jede Engine legt ihre eigenen Felder ab. */
+export type GameState = Record<string, unknown>;
+
+/** Was useLobby den Engines als `lobby` uebergibt. */
+export interface LobbyView {
+    /** Der Lobby-Code, nicht die UUID. */
+    id: string;
+    hostId: string;
+    status: string;
+    currentGame: string | null;
+    settings: Record<string, unknown>;
+    players: LobbyPlayer[];
+    usedImposterWords: unknown[];
+    customImposterWords: unknown[];
+    gameState: GameState;
+}
+
+/** Sentinel aus firestoreBridge.arrayUnion(). */
+export interface ArrayUnionOp {
+    __op: 'arrayUnion';
+    values: unknown[];
+}
+
+/** Schluessel: Feldname oder Punkt-Pfad ('gameState.turn.results.0'). */
+export type LegacyPatch = Record<string, unknown>;
+
+const isArrayUnion = (value: unknown): value is ArrayUnionOp =>
+    typeof value === 'object' && value !== null && (value as ArrayUnionOp).__op === 'arrayUnion';
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
 /** arrayUnion-Sentinel aufloesen, sonst der Wert selbst. */
-function resolveOp(current, value) {
-    if (value && value.__op === 'arrayUnion') {
+function resolveOp(current: unknown, value: unknown): unknown {
+    if (isArrayUnion(value)) {
         const base = Array.isArray(current) ? current : [];
         return [...new Set([...base, ...value.values])];
     }
@@ -31,9 +75,9 @@ function resolveOp(current, value) {
 }
 
 /** Unveraenderliches Setzen entlang eines Pfades; Zwischenobjekte entstehen. */
-function setDeep(target, path, value) {
+function setDeep(target: unknown, path: string[], value: unknown): Record<string, unknown> {
     const [head, ...rest] = path;
-    const base = (target && typeof target === 'object' && !Array.isArray(target)) ? target : {};
+    const base = isPlainObject(target) ? target : {};
     if (rest.length === 0) {
         return { ...base, [head]: resolveOp(base[head], value) };
     }
@@ -45,7 +89,7 @@ function setDeep(target, path, value) {
  * bewusst unoptimistisch: erst wenn der Server bestaetigt hat, sieht sie
  * jemand -- und dann alle ungefaehr gleichzeitig.
  */
-export function isSyncedMoment(patch) {
+export function isSyncedMoment(patch: LegacyPatch): boolean {
     return Object.keys(patch).some(
         (key) => key === 'status'
             || key === 'currentGame'
@@ -58,9 +102,9 @@ export function isSyncedMoment(patch) {
  * Wendet einen Patch auf das Kompatibilitaets-Objekt aus useLobby an.
  * Gleiche Semantik wie legacy_apply_patch, nur auf der alten Firestore-Form.
  */
-export function applyLegacyPatch(view, patch) {
+export function applyLegacyPatch<V extends LobbyView | null>(view: V, patch: LegacyPatch): V {
     if (!view) return view;
-    let next = view;
+    let next: LobbyView = view;
 
     // Kuerzere Keys zuerst -- 'gameState' muss vor 'gameState.x' laufen.
     // Serverseitig ergibt sich diese Reihenfolge aus jsonb_each.
@@ -68,13 +112,14 @@ export function applyLegacyPatch(view, patch) {
 
     for (const [key, value] of entries) {
         if (key === 'status') {
-            next = { ...next, status: value };
+            next = { ...next, status: value as string };
         } else if (key === 'currentGame') {
-            next = { ...next, currentGame: value };
+            next = { ...next, currentGame: value as string | null };
         } else if (key === 'settings') {
-            next = { ...next, settings: { ...next.settings, ...value } };
+            next = { ...next, settings: { ...next.settings, ...(value as Record<string, unknown>) } };
         } else if (key === 'players') {
-            const byId = new Map((value || []).map((p) => [p.id, p]));
+            const updates = (value || []) as { id: string; globalScore?: number | null }[];
+            const byId = new Map(updates.map((p) => [p.id, p]));
             next = {
                 ...next,
                 players: next.players.map((p) => {
@@ -85,9 +130,9 @@ export function applyLegacyPatch(view, patch) {
                 }),
             };
         } else if (key === 'usedImposterWords' || key === 'customImposterWords') {
-            next = { ...next, [key]: resolveOp(next[key], value) };
+            next = { ...next, [key]: resolveOp(next[key], value) as unknown[] };
         } else if (key === 'gameState') {
-            next = { ...next, gameState: resolveOp(next.gameState, value) };
+            next = { ...next, gameState: resolveOp(next.gameState, value) as GameState };
         } else if (key.startsWith('gameState.')) {
             next = { ...next, gameState: setDeep(next.gameState, key.slice(10).split('.'), value) };
         }
@@ -100,5 +145,5 @@ export function applyLegacyPatch(view, patch) {
         next = { ...next, gameState: {}, currentGame: null };
     }
 
-    return next;
+    return next as V;
 }
