@@ -12,7 +12,7 @@ Fluss hätte den spürbareren Nutzen: Rundenende zur selben Serverzeit).
 - Die Engines schreiben weiterhin **clientseitig** und ohne Geheimnis-Trennung — Absicht,
   Aufgabe der Phasen 1–5. Klartext-Geheimnisse sind im Freundeskreis akzeptiert, kein Blocker.
 - Übergangscode (verschwindet mit der ersten Spiele-Phase, beide mit `TRANSITIONAL`-Header):
-  `src/lib/firestoreBridge.js`, `legacy_apply_patch()` / `lobbies.legacy_state`.
+  `src/lib/firestoreBridge.ts`, `legacy_apply_patch()` / `lobbies.legacy_state`.
 - Pläne und Details: [docs/supabase-migration-plan.md](docs/supabase-migration-plan.md)
   (Schema, RLS, Phasen, `games.state` je Spiel in §4), [supabase/README.md](supabase/README.md),
   offene Punkte: [docs/known-issues.md](docs/known-issues.md).
@@ -39,7 +39,7 @@ Häufigste Verwechslung beim Arbeiten an diesem Code.
 | **Anzeigename / Nickname** | `lobby_members.display_name` | Spielerliste, alle Spiele | frei getippt vor dem Erstellen/Beitreten |
 
 `profiles.display_name` ist **kein dritter Name**, nur der zuletzt benutzte Nickname als
-Vorbelegung des Eingabefelds ([useLobby.js](src/hooks/useLobby.js): `typedName ?? userData?.name`).
+Vorbelegung des Eingabefelds ([useLobby.ts](src/hooks/useLobby.ts): `typedName ?? userData?.name`).
 
 Eindeutig ist das **Paar** Name + Code (`profiles_handle_unique`), der Name allein
 absichtlich nicht. Beide Namen max. **20 Zeichen**. Jede Änderung des Benutzernamens
@@ -69,7 +69,16 @@ Postgres, Realtime, Storage, pg_cron). State: vier Hooks (`useAuth`, `useLobby`,
 `switch` auf `lobby.currentGame`. Tests: Vitest + Testing Library (jsdom).
 
 Einstiege: `App.jsx` (orchestriert die Hooks), `components/GameRouter.jsx`,
-`games/*Engine.jsx` (8 Engines, je 400–900 Zeilen), `lib/supabase.js`, `hooks/`.
+`games/*Engine.jsx` (8 Engines, je 400–900 Zeilen), `lib/supabase.ts`, `hooks/`.
+
+## Doku
+
+Lagepläne: [docs/CODEMAPS/](docs/CODEMAPS/) (architecture, frontend, data, games), Entscheidungen:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), Ablauf einer Änderung: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md),
+Betrieb: [docs/RUNBOOK.md](docs/RUNBOOK.md).
+
+**Nach jedem Feature** die betroffene Codemap aktualisieren (neue Datei, Hook, Tabelle, RPC, Phase) und
+für den PR eine Datei in [docs/changes/](docs/changes/) anlegen. Eine veraltete Codemap ist schlimmer als keine.
 
 ## Befehle
 
@@ -155,9 +164,9 @@ ohnehin neu geschrieben werden (Engines: Supabase-Phasen 1–5). `pnpm typecheck
 ## Multiplayer-Modell
 
 - **Sync:** drei `postgres_changes`-Subscriptions (`lobbies`, `lobby_members`, `games`) auf einem
-  Kanal pro Lobby ([useLobby.js](src/hooks/useLobby.js)). Jedes Event löst einen Refetch des vollen
+  Kanal pro Lobby ([useLobby.ts](src/hooks/useLobby.ts)). Jedes Event löst einen Refetch des vollen
   Zustands aus (nicht den Payload verwenden); Refetches werden gebündelt.
-- **Optimistische Überlagerung:** Eigene Patches wendet [legacyPatch.js](src/lib/legacyPatch.js)
+- **Optimistische Überlagerung:** Eigene Patches wendet [legacyPatch.ts](src/lib/legacyPatch.ts)
   sofort lokal an, bis ein Refetch sie bestätigt. Ohne das ging bei zwei schnellen Klicks auf
   dieselbe Liste der erste verloren. Alle Patch-Operationen sind idempotent.
 - **Gemeinsame Momente sind ausgenommen** (`isSyncedMoment`): Patches mit `status`, `currentGame`,
@@ -166,7 +175,7 @@ ohnehin neu geschrieben werden (Engines: Supabase-Phasen 1–5). `pnpm typecheck
   einen dieser Keys schreiben.**
 - **Schreibzugriffe** laufen über RPCs bzw. `legacy_apply_patch`, nie über direkte Tabellen-Updates.
 - **Reconnect** über `lobby_members` (aktive Mitgliedschaft), **Presence** über öffentlichen Kanal
-  (`usePresence.js`) plus Herzschlag.
+  (`usePresence.ts`) plus Herzschlag.
 
 ## PWA und Push
 
@@ -198,8 +207,8 @@ muss dieselben Werte haben wie Vercel, sonst spielen die beiden Deployments nich
 ## Fallen
 
 - **Zwei getrennte Env-Variablensätze:** `VITE_*` (Client, wird zur **Build-Zeit** eingebacken; ohne sie wirft
-  [supabase.js](src/lib/supabase.js) und die App bleibt leer; nach Ändern Redeploy nötig) vs. ohne Präfix
+  [supabase.ts](src/lib/supabase.ts) und die App bleibt leer; nach Ändern Redeploy nötig) vs. ohne Präfix
   (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`; nur `api/*`, nie im Client). VAPID-Public-Key
   existiert zweimal (`VITE_VAPID_PUBLIC_KEY` und `VAPID_PUBLIC_KEY`, gleicher Wert). Siehe [.env.example](.env.example).
-- **Realtime holt verpasste Events nach einem Verbindungsabriss nicht nach.** `useLobby.js` refetcht deshalb bei jedem
-  `SUBSCRIBED`; `useFriends.js` hat diese Absicherung **noch nicht**.
+- **Realtime holt verpasste Events nach einem Verbindungsabriss nicht nach.** `useLobby.ts` refetcht deshalb bei jedem
+  `SUBSCRIBED`; `useFriends.ts` hat diese Absicherung **noch nicht**.

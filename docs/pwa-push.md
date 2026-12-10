@@ -36,7 +36,7 @@ eine Lobby-Einladung an einen Freund, der laut `list_friends()` gerade nicht
 online ist.
 
 - **Opt-in pro Nutzer**, unabhängig vom Einladen: Reiter „Profil" im
-  Profil-Modal, `usePushNotifications.js` (Berechtigung + Abo, zeigt selbst
+  Profil-Modal, `usePushNotifications.ts` (Berechtigung + Abo, zeigt selbst
   nichts an) speichert das Abo über `save_push_subscription()`. Ohne
   `VITE_VAPID_PUBLIC_KEY` bleibt `supported` `false`, kein Fehler — die
   Einladung fällt dann einfach auf den normalen „Einladungen"-Reiter zurück.
@@ -48,7 +48,7 @@ online ist.
   [FriendsPanel.jsx](../src/components/friends/FriendsPanel.jsx) statt eines
   sofortigen `inviteToLobby()`-Aufrufs eine kleine Box mit Standardtext oder
   freiem Feld. Absenden legt zuerst ganz normal die `lobby_invites`-Zeile an,
-  danach ruft [sendInvitePush.js](../src/lib/sendInvitePush.js)
+  danach ruft [sendInvitePush.ts](../src/lib/sendInvitePush.ts)
   `/api/send-invite-push` auf — schlägt der Push-Versand fehl, bleibt die
   Einladung trotzdem gültig, `sendInvitePush()` wirft deshalb nie.
 - **Der Versand läuft ausschließlich über Vercel** (`api/send-invite-push.js`,

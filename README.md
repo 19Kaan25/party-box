@@ -52,19 +52,10 @@ blockieren sie keine laufenden Wartebedingungen oder Abstimmungen. „Zum
 Hauptmenü“ verlässt die Lobby vollständig und übergibt die Spielleitung bei
 Bedarf automatisch an den nächsten Spieler.
 
-## Vite-Hinweise
+## Doku
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- [docs/CODEMAPS/](docs/CODEMAPS/): wo was liegt (Architektur, Frontend, Daten, Spiele)
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): warum es so gebaut ist
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): Ablauf einer Änderung (TDD, `pnpm verify`, PR)
+- [docs/RUNBOOK.md](docs/RUNBOOK.md): lokale DB, Migrationen, Ausrollen, Störungen
+- [docs/known-issues.md](docs/known-issues.md): bekannte Probleme
