@@ -77,13 +77,18 @@ Einstiege: `App.jsx` (orchestriert die Hooks), `components/GameRouter.jsx`,
 Kein `npm test`; stattdessen Verifikationsskripte in `scripts/` (`verify-phase0*.sql` über
 `npx supabase db query --remote -f …`, `verify-*.mjs` über `node`).
 
-Das Supabase-Projekt `wlgvwpkqtiymlpctgufb` wird direkt angesprochen, **kein Emulator:
-lokale Entwicklung schreibt in die Produktions-DB.**
+**Entwickelt wird gegen ein lokales Supabase in Docker, nie gegen die Produktion.**
+Docker Desktop starten, dann `npm run db:start` (alle Migrationen + `supabase/seed.sql`).
+`npm run dev` liest `.env.development` (lokale Standard-Schlüssel, committet) und zeigt damit
+auf `127.0.0.1:54321`; `vite build` liest sie nicht und nimmt die Produktionswerte aus `.env.local`.
+`npm run db:reset` setzt die lokale DB auf Migrationen + Testdaten zurück
+(Demo-Login `anna@partybox.local` / `partybox-demo`, befreundet mit `ben@…`).
+Mit Handys im WLAN: `npm run dev:lan`. Studio: http://127.0.0.1:54323, Mails: http://127.0.0.1:54324.
 
-**Supabase-CLI immer mit `--remote`:** ohne Flag zielt sie auf einen lokalen Stack
-(`127.0.0.1:54322`) und bricht mit `ECONNREFUSED` ab. `--linked` ist veraltet.
+Die Supabase-CLI ohne Flag zielt auf den lokalen Stack. `--remote` (Produktion, Projekt
+`wlgvwpkqtiymlpctgufb`) nur bewusst und nur lesend:
 
-- Neue Migrationen (`npx supabase db push --remote`) wendet der Nutzer selbst an.
+- Neue Migrationen zuerst lokal mit `npm run db:reset` prüfen; `npx supabase db push --remote` wendet der Nutzer selbst an.
 - Lesen: `npx supabase db query --remote --read-only "…"` (ohne `--read-only` verlangt die CLI im Agent-Modus Bestätigung).
 
 > **Lint-Baseline:** 9 Probleme (7 Fehler, 2 Warnungen), alle vorbestehend in
