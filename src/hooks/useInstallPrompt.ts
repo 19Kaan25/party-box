@@ -13,8 +13,16 @@ import { useCallback, useEffect, useState } from 'react';
  * Home-Bildschirm". Die beiden Faelle sehen darum voellig unterschiedlich aus.
  */
 
+/** Chromes Installations-Event; steht nicht in den DOM-Typen, weil es kein Standard ist. */
+interface BeforeInstallPromptEvent extends Event {
+    prompt(): Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+export type Platform = 'ios' | 'android' | 'other';
+
 /** Erkennt iOS, Android oder "sonstiges". */
-function detectPlatform() {
+function detectPlatform(): Platform {
     if (typeof navigator === 'undefined') return 'other';
     const ua = navigator.userAgent || '';
 
@@ -28,12 +36,13 @@ function detectPlatform() {
 }
 
 /** Laeuft die App bereits als installierte App statt im Browser-Tab? */
-function detectStandalone() {
+function detectStandalone(): boolean {
     if (typeof window === 'undefined') return false;
     // Zwei Wege noetig: Chrome/Android kennt display-mode, das aeltere
     // Safari auf iOS setzt stattdessen navigator.standalone.
     return window.matchMedia?.('(display-mode: standalone)').matches === true
-        || window.navigator.standalone === true;
+        // navigator.standalone gibt es nur in Safari, deshalb nicht in den DOM-Typen.
+        || (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 
 export default function useInstallPrompt() {
@@ -41,14 +50,14 @@ export default function useInstallPrompt() {
     const [platform] = useState(detectPlatform);
     // Das Event-Objekt selbst ist der Schluessel zum Dialog: prompt() laesst
     // sich nur darauf aufrufen, und nur einmal.
-    const [deferredPrompt, setDeferredPrompt] = useState(null);
+    const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
     useEffect(() => {
-        const onBeforeInstallPrompt = (event) => {
+        const onBeforeInstallPrompt = (event: Event) => {
             // Ohne preventDefault zeigt Chrome je nach Version seinen eigenen
             // Mini-Infobalken -- dann haetten wir zwei Hinweise nebeneinander.
             event.preventDefault();
-            setDeferredPrompt(event);
+            setDeferredPrompt(event as BeforeInstallPromptEvent);
         };
 
         // Nach der Installation ist das Event verbraucht; der Hinweis muss weg,
@@ -65,7 +74,7 @@ export default function useInstallPrompt() {
         // beim ersten Rendern fest; die Umschaltung greift nur, wenn jemand
         // die laufende Seite installiert.
         const media = window.matchMedia?.('(display-mode: standalone)');
-        const onDisplayModeChange = (event) => setIsStandalone(event.matches);
+        const onDisplayModeChange = (event: MediaQueryListEvent) => setIsStandalone(event.matches);
         // Optionaler Aufruf: aeltere Safari-Versionen kennen an einer
         // MediaQueryList nur das abgekuendigte addListener().
         media?.addEventListener?.('change', onDisplayModeChange);
@@ -81,7 +90,7 @@ export default function useInstallPrompt() {
      * Oeffnet den nativen Installationsdialog. Liefert true, wenn der Nutzer
      * zugestimmt hat. Nur aus einer echten Nutzergeste heraus aufrufen.
      */
-    const promptInstall = useCallback(async () => {
+    const promptInstall = useCallback(async (): Promise<boolean> => {
         if (!deferredPrompt) return false;
         try {
             deferredPrompt.prompt();

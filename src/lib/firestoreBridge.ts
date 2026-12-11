@@ -22,12 +22,15 @@
  * ===================================================================== */
 
 import { supabase } from './supabase';
+import type { Json } from './database.types';
+import type { ArrayUnionOp, LegacyPatch } from './legacyPatch';
 
 // Vom Lobby-Hook gepflegt: der Shim kennt nur den Lobby-Code aus
 // doc(db, 'lobbies', code) und braucht die UUID fuer die RPC.
-let activeLobby = { id: null, code: null };
+interface ActiveLobby { id: string | null; code: string | null }
+let activeLobby: ActiveLobby = { id: null, code: null };
 
-export function setActiveLobby(lobby) {
+export function setActiveLobby(lobby: { id: string; code: string } | null): void {
     activeLobby = lobby ? { id: lobby.id, code: lobby.code } : { id: null, code: null };
 }
 
@@ -36,9 +39,12 @@ export function setActiveLobby(lobby) {
  * ihn optimistisch anzeigen. Rueckgabe ist eine settle(ok)-Funktion, die nach
  * der Antwort aufgerufen wird. Siehe src/lib/legacyPatch.js.
  */
-let patchObserver = null;
+/** Gibt settle(ok) zurueck, das nach der Server-Antwort aufgerufen wird. */
+export type PatchObserver = (patch: LegacyPatch) => (ok: boolean) => void;
 
-export function setPatchObserver(fn) {
+let patchObserver: PatchObserver | null = null;
+
+export function setPatchObserver(fn: PatchObserver | null): void {
     patchObserver = fn;
 }
 
@@ -46,7 +52,9 @@ export function setPatchObserver(fn) {
 export const db = { __bridge: true };
 
 /** Signatur-kompatibel zu Firestores doc(db, collection, id). */
-export function doc(_db, collection, id) {
+export interface DocRef { collection: string; id: string }
+
+export function doc(_db: unknown, collection: string, id: string): DocRef {
     return { collection, id };
 }
 
@@ -56,7 +64,7 @@ export function doc(_db, collection, id) {
  * aufgeloest -- als reiner JSON-Wert laesst sich die Operation nicht
  * ausdruecken.
  */
-export function arrayUnion(...values) {
+export function arrayUnion(...values: unknown[]): ArrayUnionOp {
     return { __op: 'arrayUnion', values };
 }
 
@@ -65,7 +73,7 @@ export function arrayUnion(...values) {
  * Reicht den Patch unveraendert an legacy_apply_patch weiter, das ihn auf
  * lobbies / lobby_members / games verteilt.
  */
-export async function updateDoc(ref, patch) {
+export async function updateDoc(ref: DocRef | null | undefined, patch: LegacyPatch): Promise<void> {
     if (!ref || ref.collection !== 'lobbies') {
         throw new Error(`firestoreBridge: unerwartete Collection "${ref?.collection}"`);
     }
@@ -77,7 +85,8 @@ export async function updateDoc(ref, patch) {
     const settle = patchObserver ? patchObserver(patch) : null;
     const { error } = await supabase.rpc('legacy_apply_patch', {
         p_lobby: activeLobby.id,
-        p_patch: patch,
+        // Patch-Werte sind JSON (arrayUnion wird als Objekt serialisiert).
+        p_patch: patch as Json,
     });
     settle?.(!error);
     if (error) throw error;

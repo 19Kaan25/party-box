@@ -1,0 +1,76 @@
+# Runbook
+
+Wiederkehrende Abläufe. Voraussetzung immer: `nvm use`.
+
+## Lokale Entwicklung
+
+| Ziel | Befehl |
+|---|---|
+| Supabase starten (Docker) | `pnpm db:start` |
+| DB auf Migrationen + Testdaten zurücksetzen | `pnpm db:reset` |
+| DB-Typen neu erzeugen | `pnpm db:types` |
+| App starten | `pnpm dev` (zeigt dank `.env.development` auf `127.0.0.1:54321`) |
+| Mit Handys im WLAN | `pnpm dev:lan` |
+| Mehrere Spieler in einem Fenster | `pnpm dev`, dann `http://localhost:5173/?devLab=1` |
+| Studio / Mails | http://127.0.0.1:54323 / http://127.0.0.1:54324 |
+| Supabase stoppen | `pnpm db:stop` |
+
+## Prüfen
+
+| Befehl | Was |
+|---|---|
+| `pnpm verify` | lint, typecheck, test, check:cards, build. Pflicht vor jedem Commit |
+| `pnpm db:verify` | SQL-Prüfskripte + zwei echte Clients, nur gegen lokal. Erster Lauf nach `db:start` kann an Realtime scheitern (Kaltstart): wiederholen |
+| `pnpm test:watch` | Tests im Beobachtungsmodus |
+| `pnpm test:e2e` | Mehrspieler-E2E (Playwright) gegen das lokale Supabase; startet selbst einen Dev-Server auf Port 5180. Einmalig vorher: `pnpm exec playwright install chromium`. Jeder Spieler ist eine anonyme Anmeldung, lokal sind 30 pro Stunde erlaubt |
+
+## Neue Migration
+
+1. Datei `supabase/migrations/YYYYMMDDHHMMSS_beschreibung.sql` anlegen.
+2. `pnpm db:reset` (wendet alles neu an) und `pnpm db:verify`.
+3. `pnpm db:types`, Typen mitcommitten.
+4. Nach dem Merge wendet **der Projektinhaber** sie auf Produktion an:
+   `pnpm exec supabase db push --remote`. Claude macht das nie.
+
+Produktion nur lesend abfragen: `pnpm exec supabase db query --remote --read-only "…"`.
+
+## Ausrollen
+
+- **Vercel:** automatisch bei Push auf `main`. Previews für jeden PR.
+- **Firebase Hosting:** nach jedem Merge mit Code-Änderung, manuell:
+  `pnpm build && firebase deploy --only hosting --project party-box-45d2b`
+  oder automatisch per Workflow, sobald er eingerichtet ist (unten).
+- `.env.local` muss dieselben `VITE_*`-Werte haben wie Vercel, sonst spielen die Deployments nicht zusammen.
+
+## Firebase-Deploy per GitHub Actions einrichten
+
+`.github/workflows/deploy-firebase.yml` liefert nach jedem Push auf `main` aus, ist aber inaktiv,
+bis diese drei Schritte erledigt sind:
+
+1. **Service-Account-Schlüssel:** `firebase init hosting:github` im Projektordner ausführen und das
+   Repo `19Kaan25/party-box` angeben. Das legt den Service-Account und das Secret
+   `FIREBASE_SERVICE_ACCOUNT_PARTY_BOX_45D2B` an. Die vorgeschlagenen Workflow-Dateien und
+   Änderungen an `firebase.json` **nicht** übernehmen (gibt es schon).
+2. **Build-Werte als Repo-Variablen** (GitHub → Settings → Secrets and variables → Actions → Reiter „Variables“): `VITE_SUPABASE_URL`,
+   `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY` (dieselben Werte wie bei Vercel) und
+   `VITE_API_BASE_URL` = Vercel-Produktions-URL ohne abschließenden Slash. Alle vier sind öffentlich
+   (landen ohnehin im Bundle), deshalb Variablen statt Secrets.
+3. **Einschalten:** Repo-Variable `FIREBASE_DEPLOY` = `true`. Erster Lauf: Actions → „Deploy Firebase Hosting“ → „Run workflow“.
+
+Danach entfällt der manuelle `firebase deploy`; der Abschnitt „Hosting“ in CLAUDE.md ist dann anzupassen.
+
+## Konfiguration ändern
+
+Supabase-Auth-Einstellungen nur in `supabase/config.toml`, dann `pnpm exec supabase config push`.
+Nicht im Dashboard (sonst divergieren die Stände). `enable_anonymous_sign_ins = true` und
+`enable_confirmations = false` sind Pflicht.
+
+## Störungen
+
+| Symptom | Ursache / Abhilfe |
+|---|---|
+| App bleibt leer | `VITE_SUPABASE_*` fehlen zur Build-Zeit → Env setzen, neu bauen |
+| Nach Abriss fehlen Änderungen | Realtime holt nichts nach; `useLobby` refetcht bei `SUBSCRIBED`, `useFriends` noch nicht |
+| Startbildschirm-App zeigt alten Stand | [known-issues.md](known-issues.md) §6–8 |
+| Supabase-Projekt pausiert | Keep-Alive-Cron prüfen (Vercel → Cron Jobs), Projekt im Dashboard fortsetzen |
+| Port 54321 belegt | anderes Supabase-Projekt läuft: `pnpm exec supabase stop --project-id <id>` |

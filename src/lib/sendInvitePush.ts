@@ -14,7 +14,13 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
  * "Einladungen"-Reiter des Empfaengers auf, sobald er die App oeffnet.
  * Deshalb wirft diese Funktion nie, sie meldet nur Erfolg/Misserfolg.
  */
-export async function sendInvitePush({ toUserId, lobbyCode, message }) {
+export interface InvitePush {
+    toUserId: string;
+    lobbyCode: string;
+    message?: string;
+}
+
+export async function sendInvitePush({ toUserId, lobbyCode, message }: InvitePush): Promise<boolean> {
     try {
         const { data } = await supabase.auth.getSession();
         const token = data.session?.access_token;

@@ -84,7 +84,7 @@ beschreiben Dinge, die beim Durchspielen sonst untergehen.
   zieht, ggf. Rückschicken → nächstes Team. Regelverstöße meldet je nach
   Einstellung der Aufpasser bzw. jeder Gegner (Verfahren in 2a).
 - **Timer:** gemeinsamer Startzeitpunkt im `gameState`, Restzeit pro Client
-  mit `measureClockOffset()` aus [supabase.js](../src/lib/supabase.js)
+  mit `measureClockOffset()` aus [supabase.ts](../src/lib/supabase.ts)
   berechnet — schau, wie `ImposterEngine.jsx` das löst, und mach es
   genauso. Das Ablaufen auslösen darf Host **und** Darsteller (idempotent,
   Ref-Riegel wie in den anderen Engines), damit ein hängender Host das Spiel
@@ -94,7 +94,7 @@ beschreiben Dinge, die beim Durchspielen sonst untergehen.
   anderen **live mitläuft**. Dafür **nicht** `gameState` verwenden — jeder
   Patch löst bei allen einen Refetch aus. Stattdessen ein ephemerer
   Supabase-Realtime-**Broadcast**-Kanal pro Lobby (Muster: wie
-  [usePresence.js](../src/hooks/usePresence.js) einen Kanal nutzt), Striche
+  [usePresence.ts](../src/hooks/usePresence.ts) einen Kanal nutzt), Striche
   gebündelt (~100 ms), Koordinaten auf 0–1 normiert, damit verschiedene
   Bildschirmgrößen passen. Keine Pointer-Bibliothek installieren — reine
   Pointer-Events + Canvas, wie `AvatarCropModal.jsx`. Die Regel „keine
@@ -476,7 +476,7 @@ Orientiere dich an allem, was `SPRUECHE_KLOPFER` / `sprueche_klopfer` tut:
 - [gameSetup.js](../src/constants/gameSetup.js): `createInitialGameState` und
   — falls Teams/Einstellungen den Neustart überleben sollen —
   `createRestartGameState`.
-- [useLobby.js](../src/hooks/useLobby.js): `GAME_KEY_TO_OLD`.
+- [useLobby.ts](../src/hooks/useLobby.ts): `GAME_KEY_TO_OLD`.
 - **Zwei neue Migrationen**, in genau dieser Aufteilung (Begründung steht im
   Kopf von `20260805090000_game_key_sprueche_klopfer.sql`):
   1. `alter type public.game_key add value if not exists 'activity';`
@@ -492,7 +492,7 @@ Orientiere dich an allem, was `SPRUECHE_KLOPFER` / `sprueche_klopfer` tut:
 - Docs: kurzer Abschnitt „Activity" in [CLAUDE.md](../CLAUDE.md) (nur das
   Nicht-Offensichtliche: Broadcast statt `gameState` fürs Zeichnen, Konstanten
   der offenen Runde, Datenschema) und die Spielliste in
-  `docs/codebase-overview.md`.
+  `docs/CODEMAPS/games.md`.
 - Lint-Baseline halten (siehe CLAUDE.md), keine neuen Pakete.
 
 ## 5. Subagenten

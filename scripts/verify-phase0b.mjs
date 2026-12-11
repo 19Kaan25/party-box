@@ -17,15 +17,15 @@
  *
  * Aufruf:
  *   node scripts/verify-phase0b.mjs
- * (liest .env.local)
+ * (liest .env.development, also das lokale Supabase)
  */
 
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
 
-// .env.local einlesen (kein dotenv als Dependency nötig)
+// .env.development einlesen (lokales Supabase, nie die Produktion); (kein dotenv als Dependency nötig)
 const env = Object.fromEntries(
-    readFileSync(new URL('../.env.local', import.meta.url), 'utf8')
+    readFileSync(new URL('../.env.development', import.meta.url), 'utf8')
         .split('\n').filter((l) => l.includes('=') && !l.startsWith('#'))
         .map((l) => { const i = l.indexOf('='); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; })
 );
@@ -33,7 +33,7 @@ const env = Object.fromEntries(
 const URL_BASE = env.VITE_SUPABASE_URL;
 const ANON_KEY = env.VITE_SUPABASE_ANON_KEY;
 if (!URL_BASE || !ANON_KEY) {
-    console.error('VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY fehlen in .env.local');
+    console.error('VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY fehlen in .env.development');
     process.exit(1);
 }
 

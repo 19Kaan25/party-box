@@ -1,0 +1,161 @@
+# Codemap: Spiele
+
+Stand: 11.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arbeiten an den Dateien automatisch.
+
+## Gemeinsamer Rahmen
+
+- **Signatur:** `({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby })`, Activity und Tabu zusätzlich `onlineIds`.
+- **Auswahl:** `GameRouter.jsx` schaltet per `switch (lobby.currentGame)`; Start und Neustart über
+  `createInitialGameState` / `createRestartGameState` in `constants/gameSetup.js`.
+- **Schreiben:** über die Bridge (`updateDoc` mit Punkt-Pfaden, `arrayUnion`), Host-Autorität nur clientseitig.
+  Phasenwechsel immer über `gameState.phase` oder ein komplettes `gameState` (gemeinsamer Moment, s. CLAUDE.md).
+- **Rendern:** `if (gameState.phase === 'X') return (...)`, am Ende `return null`; alle Hooks ganz oben.
+- **Reine Logik** gehört in `*Logic.js` mit Test daneben (Vorbild: `tabuLogic.js`, `activityLogic.js`).
+- **Anzeige-Konstanten** in `*Ui.js`, weil `.jsx`-Dateien für react-refresh nur Komponenten exportieren dürfen.
+
+## Die acht Spiele
+
+| `currentGame` | Dateien | Min.* | Besonderheit | Regel-Datei |
+|---|---|---|---|---|
+| `STADT_LAND_FLUSS` | `StadtLandFlussEngine.jsx` | – | synchroner Timer über Server-Uhr, Abstimmung über Antworten | – |
+| `CODENAMES` | `CodenamesEngine.jsx`, Wörter in `constants/gameData.js` | – | Teams + Spymaster | – |
+| `WERWOLF` | `WerwolfEngine.jsx` (Weiche), `WerwolfSingleDevice.jsx` | – | Mehrgeräte oder ein Handy | [single-device](../../.claude/rules/single-device.md) |
+| `WER_BIN_ICH` | `WerBinIchEngine.jsx` | – | Wörter schreiben, Rangfolge beim Erraten | – |
+| `IMPOSTER` | `ImposterEngine.jsx` (Weiche), `ImposterSingleDevice.jsx`, `ImposterSetupPanels.jsx`, `imposterWords.js` | 3 / 2 mit einem Handy | Wortkategorien in `constants/gameData.js` | [single-device](../../.claude/rules/single-device.md) |
+| `SPRUECHE_KLOPFER` | `SpruecheklopferEngine.jsx`, `constants/bluffStatements.json` | 3 | anonym abstimmen, ohne Timer | [spruecheklopfer](../../.claude/rules/spruecheklopfer.md) |
+| `ACTIVITY` | `ActivityEngine.jsx`, `ActivityBoard/Canvas/Panels/Setup.jsx`, `activityLogic.js`, `activityUi.js`, `constants/activity*.json` | 3 | Zeichnung über Broadcast-Kanal, nicht im gameState | [activity](../../.claude/rules/activity.md) |
+| `TABU` | `TabuEngine.jsx`, `TabuSetup.jsx`, `tabuLogic.js`, `tabuUi.js`, `constants/tabuCards.json` + Activity-Tabu-Karten | 3 | Buzzern der Aufpasser | [tabu](../../.claude/rules/tabu.md) |
+
+\* „–“: keine Mindestzahl im Code erzwungen.
+
+Kartendecks prüft `pnpm check:cards` (in `pnpm verify` enthalten).
+
+## gameState je Spiel
+
+
+Alle Felder werden über Punktpfade geschrieben (`'gameState.phase'`), das Objekt selbst
+wird beim Spielstart aus `createInitialGameState()` in `constants/gameSetup.js` initialisiert.
+
+**Stadt Land Fluss** (`StadtLandFlussEngine.jsx`)
+Phasen: `SETUP → STARTING → PLAYING → SUBMITTING → REVIEW → (nextRound|FINAL_RESULTS)`
+```
+categories: string[]         maxRounds: number       timerLimit: number (30–240)
+currentRound: number         excludedLetters: string[]  letter: string
+startTimestamp: number       playingStartTime: number
+answers: { [uid]: { [kategorie]: string } }
+votes:   { [uid]: { [kategorie]: { reject: uid[], duplicate: uid[] } } }
+gameScores: { [uid]: number }
+```
+
+**Codenames** (`CodenamesEngine.jsx`)
+Phasen: `TEAM_SETUP → BOARD_SETUP → PLAYING → REVIEW`
+```
+teams: { red: uid[], blue: uid[] }      spymasters: { red: uid|null, blue: uid|null }
+board: [{ id, word, color: 'red'|'blue'|'neutral'|'black', isRevealed }] (25 Karten)
+turn: 'RED_SPYMASTER' | 'RED_OPERATIVE' | 'BLUE_...'
+currentClue: { word, count, guessesLeft } | null
+startingTeam, winner, customWords, pinnedWords
+```
+
+**Werwolf** (`WerwolfEngine.jsx`)
+Zwei Modi über `settings.mode`, `WerwolfEngine.jsx` ist die Weiche.
+
+*Mehrgeräte (`'MULTI'`)* — Phasen `SETUP → PLAYING → FINAL_RESULTS`
+```
+narrator: uid                dayNumber: number       isDay: bool
+playerState: { [uid]: { role, alive, inLove, deathReason } }
+recentDeaths: [{ id, reason }]
+witchState: { healUsed, poisonUsed }
+hunterShooting: uid | null   winningFaction: 'DORF'|'WERWOLFE'|'LIEBESPAAR'|'UNENTSCHIEDEN'|null
+```
+
+*Ein Handy (`'SINGLE'`, `WerwolfSingleDevice.jsx`)* — Phasen `SETUP → SINGLE_RUNNING`,
+Fortschritt daneben in `sd`:
+```
+sd: { step: 'SETUP'|'REVEAL'|'NARRATOR_HANDOFF'|'PLAY'|'RESULT',
+      roster: [{ key, name, userId }],  narratorKey,  roleCounts, rules,
+      revealIndex, revealStage,
+      game: { playerState: { [key]: { role, alive, inLove, deathReason } },
+              dayNumber, isDay, stepIndex, witchState, wolfVictim, poisonVictim,
+              healed, seerTarget, recentDeaths, pendingHunter, firstVictimKey, winner } }
+```
+Der Erzähler steht im `roster`, bekommt aber keinen `playerState`-Eintrag. Nach der
+letzten Rollenkarte verdeckt `NARRATOR_HANDOFF` das Dashboard, bis das Handy wieder beim
+Erzähler ist. Nachtschritte
+werden aus den lebenden Rollen berechnet (`buildNightSteps`), Liebespaar- und Jäger-Ketten
+löst `killPlayers` auf.
+
+**Wer bin ich?** (`WerBinIchEngine.jsx`)
+Phasen: `SETUP → INPUT → PLAYING → FINAL_RESULTS`
+```
+mode: 'POOL' | 'TARGETED'    assignments: { [schreiberUid]: zielUid } | null
+inputArray: [{ userId, words: string[] }]     (per arrayUnion befüllt)
+playerState: { [uid]: { word, guessed, rank } }
+nextRank: number             activeTurnId: uid
+guessHistory: [{ playerId, rank, previousActiveTurnId }]  (Host-Rückgängig-Stapel)
+```
+
+**Imposter** (`ImposterEngine.jsx`)
+Zwei Modi, umgeschaltet über `settings.mode`. `ImposterEngine.jsx` ist nur noch die
+Weiche; `'SINGLE'` rendert `ImposterSingleDevice.jsx`.
+
+*Mehrgeräte (`mode: 'MULTI'`, Voreinstellung)* — Phasen
+`SETUP → ROLE_REVEAL → DISCUSSION → VOTING → GUESS? → RESULT`
+```
+settings: { imposterCount: 1–Spielerzahl, timerDuration: 180, selectedCategories: string[],
+            mode: 'MULTI' | 'SINGLE', imposterHint: 'none' | 'category' }
+word: string | null          imposters: uid[]        votes: { [uid]: uid }
+starterId: uid               votedOutId: uid         summary: object
+```
+
+*Ein Handy (`mode: 'SINGLE'`)* — Phasen `SETUP → SINGLE_RUNNING`, der Rundenfortschritt
+liegt daneben in `sd`:
+```
+sd: { step: 'SETUP' | 'REVEAL' | 'ORDER' | 'VOTE' | 'GUESS' | 'RESULT',
+      roster: [{ key, name, userId }],   round: { word, categoryName, imposterKeys, startIndex },
+      revealIndex, revealStage, votedOutKey,
+      sessionUsed: string[], summary }
+```
+Der Host führt lokal (kein Roundtrip pro Kartendreher) und spiegelt jeden Schritt nach
+`sd`; beim Mounten wird der lokale State daraus vorbelegt, ein Reload setzt die Runde also
+fort. Nicht-Hosts rendern anhand von `phase === 'SINGLE_RUNNING'` einen "Spiel läuft…"-Schirm
+mit Statuszeile aus `sd.step`. Details im Kopfkommentar von `ImposterSingleDevice.jsx`.
+
+`settings.timerDuration` wird gesetzt, aber nirgends ausgewertet — es gibt in Imposter
+keinen laufenden Timer.
+
+**Activity** (`ActivityEngine.jsx`, nachgetragen 17.11.2026)
+Phasen: `SETUP → PLAYING → RESULTS`; ein Versuch liegt in `turn` mit eigenen Stufen
+`CHOOSE → READY → RUNNING (⇄ PAUSED) → REVEAL`.
+```
+setup: Rohwerte des Setups (überleben "Spiel neu starten")   cfg: effektive Werte der Partie
+three: bool (Drei-Spieler-Modus)   teams: { red|blue|green|yellow: uid[] }   order: teamKey[]
+goal: number (Felder + 1)   positions: { [team]: number }   skipsLeft: { [team]: number, -1 = ∞ } (nur cfg.skipScope 'GAME')
+decks: { [TYPE+Stufe]: { order: index[], ptr } }   actorCount / watchCount / teamWatchCount
+falseReports: { [uid]: number }   history: [≤20 Einträge]   appliedN: number   proposal: object|null
+turn: { n, team, actor, type, open, difficulty, card (Index), watchers, guesser, stage,
+        startAt, endsAt, remainingMs, hold, report, reporters, reportLog, result: { n, kind, winner },
+        skipsUsed (nur cfg.skipScope 'TURN': Budget cfg.skips pro Zug) }
+Der Begriff ist erst nach "Los" + Countdown sichtbar, Tauschen auch erst dann.
+```
+Die Zeichnung steht NICHT im gameState (Broadcast-Kanal `activity:{code}`).
+
+**Tabu** (`TabuEngine.jsx`, nachgetragen 18.11.2026)
+Phasen: `SETUP → PLAYING → RESULTS`; ein Zug liegt in `turn` mit den Stufen
+`READY → RUNNING (⇄ PAUSED) → REVIEW` (in REVIEW ggf. erst Klauen, dann Auswertungsliste).
+```
+setup / cfg wie Activity   solo: bool (Jeder gegen jeden)   members: { [Seite]: uid[] }   order: Seite[]
+  (Seite = Team-Schlüssel, bei solo die Spieler-ID — Wertung/Reihenfolge laufen für beide gleich)
+deck: index[] (Pool aus poolFor(cfg), einmal beim Start gemischt)   ptr: erst bei der Verbuchung weitergerückt
+scores: { [Seite]: number }   stats: { [uid]: erratene Karten als Erklärer }   cycle / cycles: Umlauf
+explainCount: { [Seite]: n }   watchCount: { [uid]: n }   appliedN: zuletzt verbuchter Zug
+turn: { n, side, explainer, watchers (sehen die Karte), stage, startAt, endsAt, remainingMs, hold,
+        results: { [nr]: { r: 'OK'|'SKIP'|'TABU'|null, g? (Ratender), by? (Buzzer), n } }  ← nur der Erklärer
+        buzz: { [nr]: { by, n } }   ← Aufpasser; der Erklärer übernimmt nur die aktuelle nr
+        shown (Erklärer) / hostShown (Host): Kartenzahl bei Zeitablauf, es zählt das Maximum
+        steal: { v: 'OK'|'MISS', n } | null, aborted }
+Jeder Wert im Zug trägt die Zugnummer n — verspätete Patches aus dem Vorzug werden ignoriert.
+```
+
+
+**Sprücheklopfer**: Phasen und Felder in [.claude/rules/spruecheklopfer.md](../../.claude/rules/spruecheklopfer.md).

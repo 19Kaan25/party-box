@@ -12,7 +12,7 @@ Fluss hätte den spürbareren Nutzen: Rundenende zur selben Serverzeit).
 - Die Engines schreiben weiterhin **clientseitig** und ohne Geheimnis-Trennung — Absicht,
   Aufgabe der Phasen 1–5. Klartext-Geheimnisse sind im Freundeskreis akzeptiert, kein Blocker.
 - Übergangscode (verschwindet mit der ersten Spiele-Phase, beide mit `TRANSITIONAL`-Header):
-  `src/lib/firestoreBridge.js`, `legacy_apply_patch()` / `lobbies.legacy_state`.
+  `src/lib/firestoreBridge.ts`, `legacy_apply_patch()` / `lobbies.legacy_state`.
 - Pläne und Details: [docs/supabase-migration-plan.md](docs/supabase-migration-plan.md)
   (Schema, RLS, Phasen, `games.state` je Spiel in §4), [supabase/README.md](supabase/README.md),
   offene Punkte: [docs/known-issues.md](docs/known-issues.md).
@@ -39,7 +39,7 @@ Häufigste Verwechslung beim Arbeiten an diesem Code.
 | **Anzeigename / Nickname** | `lobby_members.display_name` | Spielerliste, alle Spiele | frei getippt vor dem Erstellen/Beitreten |
 
 `profiles.display_name` ist **kein dritter Name**, nur der zuletzt benutzte Nickname als
-Vorbelegung des Eingabefelds ([useLobby.js](src/hooks/useLobby.js): `typedName ?? userData?.name`).
+Vorbelegung des Eingabefelds ([useLobby.ts](src/hooks/useLobby.ts): `typedName ?? userData?.name`).
 
 Eindeutig ist das **Paar** Name + Code (`profiles_handle_unique`), der Name allein
 absichtlich nicht. Beide Namen max. **20 Zeichen**. Jede Änderung des Benutzernamens
@@ -62,14 +62,23 @@ Wichtigste Regel: `components/friends/Avatar.jsx` ist die **einzige** Stelle, di
 
 ## Stack
 
-React 19 (`StrictMode`, JSX, kein TypeScript), Vite 8, Tailwind v4 via `@tailwindcss/vite`
+React 19 (`StrictMode`), TypeScript schrittweise (s. u.), Vite 8, Tailwind v4 via `@tailwindcss/vite`
 (keine `tailwind.config`/`postcss.config`), `lucide-react`, Supabase (Auth anonym + Email,
 Postgres, Realtime, Storage, pg_cron). State: vier Hooks (`useAuth`, `useLobby`, `usePresence`,
 `useFriends`) + Prop-Drilling, kein Redux/Context. Kein Router: `GameRouter` schaltet per
-`switch` auf `lobby.currentGame`. Keine Tests, kein CI.
+`switch` auf `lobby.currentGame`. Tests: Vitest + Testing Library (jsdom).
 
 Einstiege: `App.jsx` (orchestriert die Hooks), `components/GameRouter.jsx`,
-`games/*Engine.jsx` (8 Engines, je 400–900 Zeilen), `lib/supabase.js`, `hooks/`.
+`games/*Engine.jsx` (8 Engines, je 400–900 Zeilen), `lib/supabase.ts`, `hooks/`.
+
+## Doku
+
+Lagepläne: [docs/CODEMAPS/](docs/CODEMAPS/) (architecture, frontend, data, games), Entscheidungen:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), Ablauf einer Änderung: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md),
+Betrieb: [docs/RUNBOOK.md](docs/RUNBOOK.md).
+
+**Nach jedem Feature** die betroffene Codemap aktualisieren (neue Datei, Hook, Tabelle, RPC, Phase) und
+für den PR eine Datei in [docs/changes/](docs/changes/) anlegen. Eine veraltete Codemap ist schlimmer als keine.
 
 ## Befehle
 
@@ -77,9 +86,11 @@ Node 24 + pnpm 12. **Zuerst `nvm use`** (liest `.nvmrc`); einmalig `corepack ena
 dann `pnpm install`. Kein npm mehr: `package-lock.json` gibt es nicht. Neues Paket mit
 Install-Skript: pnpm blockiert es, in `pnpm-workspace.yaml` unter `allowBuilds` freigeben.
 
-`pnpm dev` · `pnpm build` (nach `dist/`) · `pnpm preview` · `pnpm lint` (ESLint 9 Flat Config).
-Kein `npm test`; stattdessen Verifikationsskripte in `scripts/` (`verify-phase0*.sql` über
-`pnpm exec supabase db query --remote -f …`, `verify-*.mjs` über `node`).
+`pnpm dev` · `pnpm build` (nach `dist/`) · `pnpm preview` · `pnpm lint` (ESLint 9 Flat Config) ·
+`pnpm test` (Vitest, einmal) · `pnpm test:watch` · `pnpm test:e2e` (Playwright, mehrere Spieler, braucht `pnpm db:start`) · `pnpm check:cards` (Karten-JSON).
+`pnpm db:verify` führt die DB-Prüfskripte (`scripts/verify-*.sql` per psql im Container,
+`verify-phase0b/c.mjs` mit zwei echten Clients) gegen das **lokale** Supabase aus.
+Der erste Lauf direkt nach `db:start` kann an der Realtime-Prüfung scheitern (Kaltstart), dann wiederholen.
 
 **Entwickelt wird gegen ein lokales Supabase in Docker, nie gegen die Produktion.**
 Docker Desktop starten, dann `pnpm db:start` (alle Migrationen + `supabase/seed.sql`).
@@ -95,9 +106,28 @@ Die Supabase-CLI ohne Flag zielt auf den lokalen Stack. `--remote` (Produktion, 
 - Neue Migrationen zuerst lokal mit `pnpm db:reset` prüfen; `pnpm exec supabase db push --remote` wendet der Nutzer selbst an.
 - Lesen: `pnpm exec supabase db query --remote --read-only "…"` (ohne `--read-only` verlangt die CLI im Agent-Modus Bestätigung).
 
-> **Lint-Baseline:** 9 Probleme (7 Fehler, 2 Warnungen), alle vorbestehend in
-> `StadtLandFlussEngine.jsx` und `WerBinIchEngine.jsx`. Neue Arbeit muss diese Zahl
-> halten, nicht auf null bringen — die Engines werden in den Phasen 1–5 ohnehin neu geschrieben.
+## Vor jedem Commit: `pnpm verify`
+
+Lint, Tests, Kartenprüfung und Build in einem Befehl. Erst grün, dann committen.
+Lint hat 0 Fehler; die 2 Warnungen in `StadtLandFlussEngine.jsx` sind bekannt (fehlende
+Effect-Abhängigkeiten, die Engine wird in der Supabase-Phase 5 neu geschrieben). Neue Fehler sind nicht erlaubt.
+
+## Tests zuerst (TDD)
+
+Jeder Bugfix und jedes Feature beginnt mit einem Test, der **rot** ist: erst den Test
+schreiben, `pnpm test` laufen lassen und sehen, dass er aus dem richtigen Grund scheitert,
+dann den Code, bis er grün ist. Ein Test, der nie rot war, beweist nichts.
+
+- Testdatei **neben** dem Code: `foo.js` → `foo.test.js`, Komponenten `Foo.jsx` → `Foo.test.jsx`.
+- Reine Logik (`*Logic.js`, `lib/`, `utils/`) direkt testen. Komponenten bekommen Daten
+  und Callbacks als Props, Tests übergeben Fakes (`vi.fn()`), nie eine echte DB. Vorlage:
+  [GamePausedScreen.test.jsx](src/components/lobby/GamePausedScreen.test.jsx).
+- Spiellogik, die heute noch in einer Engine steckt, erst in eine `*Logic.js` herausziehen,
+  dann testen (so entstanden `tabuLogic.js` und `activityLogic.js`).
+- Zufall und Zeit kontrollieren: `vi.useFakeTimers()` / `vi.setSystemTime()`, Zufall als Parameter.
+- **Mehrspieler-Abläufe** (Lobby, Realtime, Phasenwechsel) testet Playwright in `e2e/`: ein Browser-Kontext
+  pro Spieler, gegen das lokale Supabase. Vorlage: [e2e/imposter.spec.ts](e2e/imposter.spec.ts). Auf
+  sichtbare Texte und Rollen prüfen, nie auf feste Wartezeiten.
 
 ## Spiele
 
@@ -105,7 +135,20 @@ Pro Spiel gibt es eine Regel-Datei in `.claude/rules/`, die automatisch lädt, s
 du an den zugehörigen Dateien arbeitest: [activity](.claude/rules/activity.md),
 [tabu](.claude/rules/tabu.md), [spruecheklopfer](.claude/rules/spruecheklopfer.md),
 [single-device](.claude/rules/single-device.md) (Imposter/Werwolf auf einem Handy).
-Kartenvalidierung: `node scripts/validate-activity-cards.mjs`.
+Kartenvalidierung: `pnpm check:cards`.
+
+## TypeScript
+
+Schrittweise Umstellung, `strict`. TypeScript sind `lib/`, `hooks/`, `utils/` und alle neuen Dateien;
+Komponenten und Engines sind noch `.jsx` (`allowJs`, ungeprüft) und werden erst umgestellt, wenn sie
+ohnehin neu geschrieben werden (Engines: Supabase-Phasen 1–5). `pnpm typecheck` prüft, `pnpm verify` enthält es.
+
+- **Neue Dateien immer `.ts`/`.tsx`.** Kein `any`; bei freiem JSON `unknown` und gezielt prüfen.
+- **DB-Typen** kommen aus `src/lib/database.types.ts` (generiert, nie von Hand ändern). Nach jeder
+  neuen Migration: `pnpm db:reset && pnpm db:types` und die Datei mitcommitten. Der Client in
+  `lib/supabase.ts` ist damit typisiert: falsche Tabellen, Spalten oder RPC-Parameter fallen beim Typecheck auf.
+- Gemeinsame Typen: `LobbyView`/`LobbyPlayer`/`LegacyPatch` in `lib/legacyPatch.ts`, `AppUser`/`UserData`
+  in `hooks/useAuth.ts`.
 
 ## Konventionen
 
@@ -124,9 +167,9 @@ Kartenvalidierung: `node scripts/validate-activity-cards.mjs`.
 ## Multiplayer-Modell
 
 - **Sync:** drei `postgres_changes`-Subscriptions (`lobbies`, `lobby_members`, `games`) auf einem
-  Kanal pro Lobby ([useLobby.js](src/hooks/useLobby.js)). Jedes Event löst einen Refetch des vollen
+  Kanal pro Lobby ([useLobby.ts](src/hooks/useLobby.ts)). Jedes Event löst einen Refetch des vollen
   Zustands aus (nicht den Payload verwenden); Refetches werden gebündelt.
-- **Optimistische Überlagerung:** Eigene Patches wendet [legacyPatch.js](src/lib/legacyPatch.js)
+- **Optimistische Überlagerung:** Eigene Patches wendet [legacyPatch.ts](src/lib/legacyPatch.ts)
   sofort lokal an, bis ein Refetch sie bestätigt. Ohne das ging bei zwei schnellen Klicks auf
   dieselbe Liste der erste verloren. Alle Patch-Operationen sind idempotent.
 - **Gemeinsame Momente sind ausgenommen** (`isSyncedMoment`): Patches mit `status`, `currentGame`,
@@ -135,7 +178,7 @@ Kartenvalidierung: `node scripts/validate-activity-cards.mjs`.
   einen dieser Keys schreiben.**
 - **Schreibzugriffe** laufen über RPCs bzw. `legacy_apply_patch`, nie über direkte Tabellen-Updates.
 - **Reconnect** über `lobby_members` (aktive Mitgliedschaft), **Presence** über öffentlichen Kanal
-  (`usePresence.js`) plus Herzschlag.
+  (`usePresence.ts`) plus Herzschlag.
 
 ## PWA und Push
 
@@ -167,8 +210,8 @@ muss dieselben Werte haben wie Vercel, sonst spielen die beiden Deployments nich
 ## Fallen
 
 - **Zwei getrennte Env-Variablensätze:** `VITE_*` (Client, wird zur **Build-Zeit** eingebacken; ohne sie wirft
-  [supabase.js](src/lib/supabase.js) und die App bleibt leer; nach Ändern Redeploy nötig) vs. ohne Präfix
+  [supabase.ts](src/lib/supabase.ts) und die App bleibt leer; nach Ändern Redeploy nötig) vs. ohne Präfix
   (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`; nur `api/*`, nie im Client). VAPID-Public-Key
   existiert zweimal (`VITE_VAPID_PUBLIC_KEY` und `VAPID_PUBLIC_KEY`, gleicher Wert). Siehe [.env.example](.env.example).
-- **Realtime holt verpasste Events nach einem Verbindungsabriss nicht nach.** `useLobby.js` refetcht deshalb bei jedem
-  `SUBSCRIBED`; `useFriends.js` hat diese Absicherung **noch nicht**.
+- **Realtime holt verpasste Events nach einem Verbindungsabriss nicht nach.** `useLobby.ts` refetcht deshalb bei jedem
+  `SUBSCRIBED`; `useFriends.ts` hat diese Absicherung **noch nicht**.

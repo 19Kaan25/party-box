@@ -24,7 +24,7 @@ zugeschnitten.
 **Löschen/Ändern räumt sauber auf, ohne eigenes Zutun:** Der Storage-Pfad ist
 immer `{user_id}/avatar.webp` (fest, nicht pro Upload versioniert). Ein neuer
 Upload läuft mit `upsert: true` — überschreibt exakt diese eine Datei, keine
-zweite entsteht. `removeAvatar()` in [useAuth.js](../src/hooks/useAuth.js)
+zweite entsteht. `removeAvatar()` in [useAuth.ts](../src/hooks/useAuth.ts)
 löscht die Datei aktiv aus dem Storage, erst danach wird `avatar_path` in der
 DB auf `null` gesetzt. Es gibt also nie mehrere Versionen oder verwaiste
 Dateien pro Nutzer.
@@ -50,10 +50,10 @@ aufzurufen würde den Cache-Buster verlieren). `url` gewinnt, wenn beides
   Reiter nur seine eigene Zahl (`ProfileModal.jsx`). `AuthMenu` öffnet beim Klick auf den
   Avatar-Badge gezielt den Reiter mit etwas Neuem (Freundschaftsanfragen vor Einladungen).
   Laufen serverseitig nach 24 h ab (`list_my_invites()` filtert, `purge-old-invites` räumt
-  stündlich auf) — rein clientseitiges Ausblenden reicht nicht, weil `useFriends.js` ohne
+  stündlich auf) — rein clientseitiges Ausblenden reicht nicht, weil `useFriends.ts` ohne
   ein DB-Ereignis oder offenes Panel nicht von selbst neu lädt. Rückmeldungen zu einer
   Lobby-Einladung (z. B. „bereits eingeladen") hängen **pro Ziel-Freund**
-  (`useFriends.js`: `inviteErrors`), nicht am geteilten `error`-State — sonst blieb die
+  (`useFriends.ts`: `inviteErrors`), nicht am geteilten `error`-State — sonst blieb die
   Meldung sichtbar, nachdem man den Freunde-Reiter längst verlassen hatte. Verschwindet
   nach 4 s von selbst. Eine unbeantwortete eigene Einladung blockiert nach 2 Minuten
   keinen erneuten Versuch mehr (`invite_friend_to_lobby`).

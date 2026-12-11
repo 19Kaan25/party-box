@@ -1,5 +1,24 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+
+/** Supabase-User plus die Firebase-Aliase, die Komponenten und Engines lesen. */
+export type AppUser = User & { uid: string; isAnonymous: boolean };
+
+/** Das eigene Profil in den alten Feldnamen (AuthMenu, ProfileModal, Engines). */
+export interface UserData {
+    id: string;
+    name: string;
+    username: string | null;
+    discriminator: string | null;
+    /** Kaan#1234, oder null solange kein Account besteht. */
+    handle: string | null;
+    avatarPath: string | null;
+    photoURL: string | null;
+}
+
+/** Was Supabase als Fehler liefert: AuthError, PostgrestError oder ein normaler Error. */
+export type ErrorLike = { code?: string; message?: string } | null | undefined;
 
 const AVATAR_BUCKET = 'avatars';
 
@@ -16,7 +35,7 @@ export const MAX_DISPLAY_NAME = 20;
  * Zeichenklassen-Anforderungen oder Rate-Limits, was in die Irre fuehrt.
  * Unbekanntes wird im Klartext durchgereicht statt umgedeutet.
  */
-function mapAuthError(err, kontext) {
+function mapAuthError(err: ErrorLike, kontext: string): string {
     const code = err?.code || '';
     const msg = err?.message || '';
 
@@ -57,7 +76,7 @@ function mapAuthError(err, kontext) {
  * pauschal auf P0001. Ein gemeinsamer switch(code) wuerde die Tokens
  * deshalb nie treffen.
  */
-function mapRpcError(err, fallback) {
+function mapRpcError(err: ErrorLike, fallback: string): string {
     const msg = err?.message || '';
     if (isStaleSession(err)) return 'Deine Sitzung war ungültig. Bitte lade die Seite neu.';
     if (msg.includes('USERNAME_INVALID')) {
@@ -73,7 +92,9 @@ function mapRpcError(err, fallback) {
 }
 
 /** Handle in der Form Kaan#1234, oder null solange kein Account besteht. */
-export function formatHandle(profile) {
+export function formatHandle(
+    profile: { username?: string | null; discriminator?: string | null } | null | undefined,
+): string | null {
     if (!profile?.username || !profile?.discriminator) return null;
     return `${profile.username}#${profile.discriminator}`;
 }
@@ -81,7 +102,7 @@ export function formatHandle(profile) {
 /** Erkennt die verwaiste Sitzung an beiden Symptomen: der Auth-Fehler
  *  user_not_found und die Fremdschluessel-Verletzung 23503, die entsteht,
  *  wenn RPCs auf die fehlende profiles-Zeile stossen. */
-export function isStaleSession(err) {
+export function isStaleSession(err: ErrorLike): boolean {
     return err?.code === 'user_not_found'
         || err?.code === '23503'
         || /sub claim in JWT does not exist/i.test(err?.message || '');
@@ -90,7 +111,7 @@ export function isStaleSession(err) {
 /** Storage-Pfad -> oeffentliche URL. Ohne Pfad null, damit die Komponenten
  *  ihren Initialen-Fallback zeigen (statt des nie existierenden
  *  /default-avatar.png, das bisher einen 404 pro Nutzer erzeugt hat). */
-export function avatarUrl(path, updatedAt) {
+export function avatarUrl(path: string | null | undefined, updatedAt?: string | null): string | null {
     if (!path) return null;
     const { data } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path);
     if (!data?.publicUrl) return null;
@@ -100,11 +121,11 @@ export function avatarUrl(path, updatedAt) {
 }
 
 export default function useAuth() {
-    const [user, setUser] = useState(null);
-    const [userData, setUserData] = useState(null);
+    const [user, setUser] = useState<AppUser | null>(null);
+    const [userData, setUserData] = useState<UserData | null>(null);
     const [loading, setLoading] = useState(true);
     const [authActionLoading, setAuthActionLoading] = useState(false);
-    const [error, setError] = useState(null);
+    const [error, setError] = useState<string | null>(null);
     // Wird true, wenn der Nutzer ueber einen Passwort-Reset-Link kommt.
     const [recoveryMode, setRecoveryMode] = useState(false);
     // Verhindert, dass sich Neuanmeldung und SIGNED_OUT-Handler gegenseitig
@@ -126,7 +147,7 @@ export default function useAuth() {
         }
     }, []);
 
-    const loadProfile = useCallback(async (uid) => {
+    const loadProfile = useCallback(async (uid: string): Promise<UserData | null> => {
         const { data, error: err } = await supabase
             .from('profiles')
             .select('id, display_name, username, discriminator, avatar_path, updated_at')
@@ -141,7 +162,7 @@ export default function useAuth() {
 
         // Alte Feldnamen beibehalten, damit AuthMenu/ProfileModal/Engines
         // unveraendert bleiben.
-        const mapped = {
+        const mapped: UserData = {
             id: data.id,
             name: data.display_name,
             username: data.username,
@@ -157,7 +178,7 @@ export default function useAuth() {
     useEffect(() => {
         let active = true;
 
-        const applySession = async (session) => {
+        const applySession = async (session: Session | null) => {
             if (!active) return;
             const currentUser = session?.user ?? null;
 
@@ -231,7 +252,7 @@ export default function useAuth() {
     // erhalten. Der Fake-E-Mail-Hack (<name>@partybox.local) entfaellt
     // ersatzlos, damit gibt es echtes Passwort-Reset.
     // -----------------------------------------------------------------
-    const registerWithEmail = async (email, password, username) => {
+    const registerWithEmail = async (email: string, password: string, username: string) => {
         setAuthActionLoading(true);
         setError(null);
         try {
@@ -258,32 +279,32 @@ export default function useAuth() {
                     + mapRpcError(nameErr, nameErr.message)
                     + ' Du kannst ihn im Profil nachtragen.');
             }
-            await loadProfile(user.id);
+            if (user) await loadProfile(user.id);
         } catch (err) {
-            setError(mapAuthError(err, 'Registrierung'));
+            setError(mapAuthError(err as ErrorLike, 'Registrierung'));
             // Verwaiste Sitzung: sofort eine frische anonyme holen, damit der
             // naechste Versuch durchgeht statt erneut zu scheitern.
-            if (isStaleSession(err)) await ensureAnonymous();
+            if (isStaleSession(err as ErrorLike)) await ensureAnonymous();
         } finally {
             setAuthActionLoading(false);
         }
     };
 
-    const loginWithEmail = async (email, password) => {
+    const loginWithEmail = async (email: string, password: string) => {
         setAuthActionLoading(true);
         setError(null);
         try {
             const { error: err } = await supabase.auth.signInWithPassword({ email, password });
             if (err) throw err;
         } catch (err) {
-            setError(mapAuthError(err, 'Anmeldung'));
-            if (isStaleSession(err)) await ensureAnonymous();
+            setError(mapAuthError(err as ErrorLike, 'Anmeldung'));
+            if (isStaleSession(err as ErrorLike)) await ensureAnonymous();
         } finally {
             setAuthActionLoading(false);
         }
     };
 
-    const requestPasswordReset = async (email) => {
+    const requestPasswordReset = async (email: string): Promise<boolean> => {
         setAuthActionLoading(true);
         setError(null);
         try {
@@ -293,14 +314,14 @@ export default function useAuth() {
             if (err) throw err;
             return true;
         } catch (err) {
-            setError(mapAuthError(err, 'Reset-Anforderung'));
+            setError(mapAuthError(err as ErrorLike, 'Reset-Anforderung'));
             return false;
         } finally {
             setAuthActionLoading(false);
         }
     };
 
-    const setNewPassword = async (password) => {
+    const setNewPassword = async (password: string): Promise<boolean> => {
         setAuthActionLoading(true);
         setError(null);
         try {
@@ -309,7 +330,7 @@ export default function useAuth() {
             setRecoveryMode(false);
             return true;
         } catch (err) {
-            setError(mapAuthError(err, 'Passwort-Änderung'));
+            setError(mapAuthError(err as ErrorLike, 'Passwort-Änderung'));
             return false;
         } finally {
             setAuthActionLoading(false);
@@ -317,9 +338,9 @@ export default function useAuth() {
     };
 
     /** newNickname und/oder newAvatarPath. Signatur wie bisher. */
-    const updateUserProfile = async (newNickname, newAvatarPath) => {
+    const updateUserProfile = async (newNickname: string | null, newAvatarPath: string | null) => {
         if (!user) return;
-        const updates = {};
+        const updates: { display_name?: string; avatar_path?: string } = {};
         if (newNickname) updates.display_name = newNickname.trim().slice(0, 20);
         if (newAvatarPath) updates.avatar_path = newAvatarPath;
         if (Object.keys(updates).length === 0) return;
@@ -342,7 +363,7 @@ export default function useAuth() {
      * weil null und '' beide falsy sind -- genau deshalb liess sich das Bild
      * bisher aendern, aber nicht entfernen.
      */
-    const removeAvatar = async () => {
+    const removeAvatar = async (): Promise<boolean> => {
         if (!user) return false;
         setAuthActionLoading(true);
         try {
@@ -360,7 +381,7 @@ export default function useAuth() {
             await loadProfile(user.id);
             return true;
         } catch (err) {
-            setError(mapRpcError(err, 'Bild konnte nicht entfernt werden.'));
+            setError(mapRpcError(err as ErrorLike, 'Bild konnte nicht entfernt werden.'));
             return false;
         } finally {
             setAuthActionLoading(false);
@@ -370,7 +391,7 @@ export default function useAuth() {
     /** Benutzername setzen oder aendern. Der #Code wird serverseitig neu
      *  gewuerfelt -- er ist nicht waehlbar (sonst koennte man sich gezielt an
      *  eine fremde Wunschkombination heranarbeiten). */
-    const setUsername = async (name) => {
+    const setUsername = async (name: string): Promise<boolean> => {
         if (!user) return false;
         setAuthActionLoading(true);
         setError(null);
@@ -380,8 +401,8 @@ export default function useAuth() {
             await loadProfile(user.id);
             return true;
         } catch (err) {
-            setError(mapRpcError(err, 'Benutzername konnte nicht gesetzt werden.'));
-            if (isStaleSession(err)) await ensureAnonymous();
+            setError(mapRpcError(err as ErrorLike, 'Benutzername konnte nicht gesetzt werden.'));
+            if (isStaleSession(err as ErrorLike)) await ensureAnonymous();
             return false;
         } finally {
             setAuthActionLoading(false);

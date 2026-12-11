@@ -95,7 +95,7 @@ wurde deshalb nicht einseitig umgesetzt.
 **Betroffen:** 51 Stellen in `src/games/` (alle fünf Engines).
 
 Supabase liefert `user.id`; die Engines lesen durchgängig `user.uid`. Damit
-das funktioniert, setzt [src/hooks/useAuth.js](../src/hooks/useAuth.js) bewusst
+das funktioniert, setzt [src/hooks/useAuth.ts](../src/hooks/useAuth.ts) bewusst
 einen Alias:
 
 ```js
@@ -103,7 +103,7 @@ einen Alias:
 ```
 
 **Status:** Absicht, kein Defekt — dieselbe Kompatibilitäts-Entscheidung wie
-`src/lib/firestoreBridge.js`. Ohne den Alias wäre `user.uid` überall
+`src/lib/firestoreBridge.ts`. Ohne den Alias wäre `user.uid` überall
 `undefined` und **jeder** Spieler-Vergleich still falsch (Imposter-Voting,
 Werwolf-Rollen, Codenames-Teams).
 
@@ -155,7 +155,7 @@ Zeitstempel, kein `NULL`). Bewusst per `fetch(..., {keepalive: true})` statt
 Promise auflöst, ein `keepalive`-Request übersteht genau das. Deckt den
 häufigsten Fall ab (aktives Schließen), **nicht** einen Absturz oder das
 Trennen der Internetverbindung — dafür bleibt die 90-Sekunden-Toleranz oben
-die einzige Absicherung. `usePresence.js`.
+die einzige Absicherung. `usePresence.ts`.
 
 ---
 

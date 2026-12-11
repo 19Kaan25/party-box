@@ -143,7 +143,7 @@ select public.send_friend_request('kaan', '5678');   -- A -> B
 do $$
 declare v_status text;
 begin
-  select f.status::text into v_status from public.friendships f;
+  select f.status::text into v_status from public.friendships f where f.user_low::text like '0c%';
   assert v_status = 'pending', '06a: pending erwartet, war: ' || coalesce(v_status, 'keine Zeile');
   insert into t_results (check_name, detail)
   values ('06a Anfrage A->B', 'eine Zeile, status = ' || v_status);
@@ -156,8 +156,8 @@ select public.send_friend_request('Kaan', '1234');   -- B -> A, also die Annahme
 do $$
 declare v_count int; v_status text;
 begin
-  select count(*) into v_count from public.friendships;
-  select f.status::text into v_status from public.friendships f;
+  select count(*) into v_count from public.friendships where user_low::text like '0c%';
+  select f.status::text into v_status from public.friendships f where f.user_low::text like '0c%';
   assert v_count = 1, '06b: genau eine Zeile erwartet, war: ' || v_count;
   assert v_status = 'accepted', '06b: accepted erwartet, war: ' || v_status;
   insert into t_results (check_name, detail)

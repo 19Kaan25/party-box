@@ -4,7 +4,7 @@ paths:
   - "src/games/Werwolf*"
   - "src/games/imposterWords.js"
   - "src/components/RosterPanel.jsx"
-  - "src/utils/roster.js"
+  - "src/utils/roster.ts"
 ---
 
 ## Einzelgerät-Modi: Imposter und Werwolf
@@ -30,7 +30,7 @@ genau dort weiter. `gameState.phase` (`'SETUP'` / `'SINGLE_RUNNING'`) trägt den
 Nicht-Host-Schirm und die jeweilige Modus-Weiche. Die `sd`-Form ist pro Spiel eigen —
 Imposter: `step, roster, round, revealIndex, revealStage, votedOutKey, guessed,
 sessionUsed, summary`; Werwolf: `step, roster, narratorKey, roleCounts, rules,
-revealIndex, revealStage, game` (Details: [docs/codebase-overview.md](../../docs/codebase-overview.md) §2.2).
+revealIndex, revealStage, game` (Details: [docs/CODEMAPS/games.md](../../docs/CODEMAPS/games.md) „gameState je Spiel“).
 
 Dass damit auch das Geheimwort bei allen Clients liegt, ist bewusst in Kauf genommen —
 genau wie im Mehrgeräte-Modus (siehe CLAUDE.md, „Stand der Supabase-Migration“: Klartext-Geheimnisse sind im

@@ -1,14 +1,17 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, type FormEvent } from 'react';
 import { supabase, measureClockOffset } from '../lib/supabase';
 import { setActiveLobby, setPatchObserver } from '../lib/firestoreBridge';
-import { applyLegacyPatch, isSyncedMoment } from '../lib/legacyPatch';
-import { avatarUrl, isStaleSession, MAX_DISPLAY_NAME } from './useAuth';
+import { applyLegacyPatch, isSyncedMoment, type GameState, type LegacyPatch, type LobbyView } from '../lib/legacyPatch';
+import type { Database, Json } from '../lib/database.types';
+import { avatarUrl, isStaleSession, MAX_DISPLAY_NAME, type AppUser, type ErrorLike, type UserData } from './useAuth';
 import usePresence, { usePresenceHeartbeat } from './usePresence';
 
 // Neues Schema <-> alte Firestore-Form. Die Engines und LobbyWaitingScreen
 // sprechen weiterhin die alten Bezeichner, deshalb wird hin- und
 // zurueckgemappt (TRANSITIONAL, faellt mit den Phasen 1-5 weg).
-const GAME_KEY_TO_OLD = {
+type GameKey = Database['public']['Enums']['game_key'];
+
+const GAME_KEY_TO_OLD: Record<GameKey, string> = {
     imposter: 'IMPOSTER',
     werwolf: 'WERWOLF',
     codenames: 'CODENAMES',
@@ -20,7 +23,7 @@ const GAME_KEY_TO_OLD = {
 };
 
 /** Vom Spielerlabor vorbelegter Nickname; ausserhalb des Dev-Modus wirkungslos. */
-function initialDevPlayerName() {
+function initialDevPlayerName(): string | null {
     if (!import.meta.env.DEV) return null;
 
     const params = new URLSearchParams(window.location.search);
@@ -31,7 +34,7 @@ function initialDevPlayerName() {
 }
 
 /** RPC-Fehler-Tokens -> die bestehenden deutschen Meldungen. */
-function mapRpcError(err) {
+function mapRpcError(err: ErrorLike): string {
     const msg = err?.message || '';
     // Verwaiste Sitzung: der JWT zeigt auf einen Nutzer, dessen profiles-Zeile
     // es nicht mehr gibt -- die RPC scheitert dann am Fremdschluessel (23503).
@@ -57,18 +60,61 @@ function mapRpcError(err) {
     return 'Da ist etwas schiefgelaufen. Bitte versuche es erneut.';
 }
 
-export default function useLobby(user, userData, updateUserProfile) {
-    const [lobbyRow, setLobbyRow] = useState(null);
-    const [members, setMembers] = useState([]);
-    const [gameRow, setGameRow] = useState(null);
-    const [mySecret, setMySecret] = useState(null);
+// Zeilen genau in der Form der select()-Aufrufe in fetchLobbyState.
+interface LobbyRow {
+    id: string;
+    code: string;
+    host_id: string;
+    status: Database['public']['Enums']['lobby_status'];
+    current_game: GameKey | null;
+    global_leaderboard: boolean;
+    closed_at: string | null;
+    legacy_state: Json;
+}
+interface MemberRow {
+    user_id: string;
+    display_name: string;
+    score: number;
+    joined_at: string;
+    profiles: { avatar_path: string | null; updated_at: string; username: string | null; discriminator: string | null } | null;
+}
+interface GameRow {
+    id: string;
+    game_key: GameKey;
+    phase: string;
+    state: Json;
+    phase_deadline: string | null;
+}
+interface PendingPatch {
+    id: number;
+    patch: LegacyPatch;
+    /** Wann der Server bestaetigt hat; null = Antwort steht noch aus. */
+    settledAt: number | null;
+}
+
+/** create_lobby/join_lobby liefern {lobby_id, code} als JSON. */
+const lobbyIdOf = (data: Json): string | null =>
+    (data as { lobby_id?: string } | null)?.lobby_id ?? null;
+
+/** legacy_state ist freies JSON; die Engines legen dort nur Wortlisten ab. */
+type LegacyState = { usedImposterWords?: unknown[]; customImposterWords?: unknown[] };
+
+export default function useLobby(
+    user: AppUser | null,
+    userData: UserData | null,
+    updateUserProfile: (name: string | null, avatarPath: string | null) => Promise<void>,
+) {
+    const [lobbyRow, setLobbyRow] = useState<LobbyRow | null>(null);
+    const [members, setMembers] = useState<MemberRow[]>([]);
+    const [gameRow, setGameRow] = useState<GameRow | null>(null);
+    const [mySecret, setMySecret] = useState<Json | null>(null);
     // Eigene Schreibvorgaenge, die noch nicht als Serverstand zurueck sind.
     // Sie liegen als Ueberlagerung ueber currentLobby, damit ein Klick sofort
     // sichtbar ist und der naechste Klick den eigenen vorherigen schon sieht.
-    const [pendingPatches, setPendingPatches] = useState([]);
+    const [pendingPatches, setPendingPatches] = useState<PendingPatch[]>([]);
     // null = der Nutzer hat noch nichts getippt -> Profilname gilt. Abgeleitet
     // statt per Effect gespiegelt, damit kein setState-im-Effect noetig ist.
-    const [typedName, setTypedName] = useState(initialDevPlayerName);
+    const [typedName, setTypedName] = useState<string | null>(initialDevPlayerName);
     const [errorMsg, setErrorMsg] = useState('');
 
     const playerName = typedName ?? userData?.name ?? '';
@@ -87,7 +133,7 @@ export default function useLobby(user, userData, updateUserProfile) {
     const patchSeq = useRef(0);
     // Von der Realtime-Subscription gesetzt, damit ein bestaetigter eigener
     // Patch das Nachladen selbst anstossen kann.
-    const refetchRef = useRef(null);
+    const refetchRef = useRef<(() => void) | null>(null);
 
     // Der Shim braucht die Lobby-UUID, kennt aber nur den Code.
     useEffect(() => {
@@ -102,13 +148,13 @@ export default function useLobby(user, userData, updateUserProfile) {
     // niemand eine neue Phase frueher sieht als der Rest -- siehe
     // isSyncedMoment() in legacyPatch.js.
     // -----------------------------------------------------------------
-    const trackPatch = useCallback((patch) => {
+    const trackPatch = useCallback((patch: LegacyPatch): ((ok: boolean) => void) => {
         if (isSyncedMoment(patch)) return () => {};
 
         const id = ++patchSeq.current;
         setPendingPatches((prev) => [...prev, { id, patch, settledAt: null }]);
 
-        return (ok) => {
+        return (ok: boolean) => {
             setPendingPatches((prev) => ok
                 // Zeitpunkt merken: ab jetzt liefert jeder frisch gestartete
                 // Refetch diesen Patch mit, die Ueberlagerung darf dann weg.
@@ -129,7 +175,7 @@ export default function useLobby(user, userData, updateUserProfile) {
     // -----------------------------------------------------------------
     // Zustand aus den drei Tabellen laden.
     // -----------------------------------------------------------------
-    const fetchLobbyState = useCallback(async (id) => {
+    const fetchLobbyState = useCallback(async (id: string | null): Promise<boolean> => {
         if (!id) return false;
         // Alles, was VOR diesem Zeitpunkt bestaetigt wurde, steckt im Ergebnis.
         const startedAt = Date.now();
@@ -178,7 +224,7 @@ export default function useLobby(user, userData, updateUserProfile) {
         return true;
     }, [user?.id]);
 
-    const clearLobby = useCallback((message) => {
+    const clearLobby = useCallback((message?: string) => {
         setLobbyRow(null);
         setMembers([]);
         setGameRow(null);
@@ -237,7 +283,7 @@ export default function useLobby(user, userData, updateUserProfile) {
             if (inFlight) { queued = true; return; }
 
             inFlight = true;
-            let ok;
+            let ok: boolean;
             try {
                 ok = await fetchLobbyState(lobbyId);
             } finally {
@@ -273,14 +319,14 @@ export default function useLobby(user, userData, updateUserProfile) {
     // Kompatibilitaets-Objekt in der alten Firestore-Form. Dadurch bleiben
     // alle fuenf Engines, LobbyWaitingScreen und GameHeader unveraendert.
     // -----------------------------------------------------------------
-    const serverLobby = useMemo(() => {
+    const serverLobby = useMemo((): LobbyView | null => {
         if (!lobbyRow) return null;
-        const legacy = lobbyRow.legacy_state || {};
+        const legacy = (lobbyRow.legacy_state || {}) as LegacyState;
         return {
             id: lobbyRow.code,
             hostId: lobbyRow.host_id,
             status: lobbyRow.status === 'in_progress' ? 'GAME_IN_PROGRESS' : 'LOBBY_WAITING',
-            currentGame: GAME_KEY_TO_OLD[lobbyRow.current_game] ?? null,
+            currentGame: lobbyRow.current_game ? GAME_KEY_TO_OLD[lobbyRow.current_game] : null,
             settings: { globalLeaderboard: lobbyRow.global_leaderboard },
             players: members.map((m) => ({
                 id: m.user_id,
@@ -295,7 +341,7 @@ export default function useLobby(user, userData, updateUserProfile) {
             })),
             usedImposterWords: legacy.usedImposterWords || [],
             customImposterWords: legacy.customImposterWords || [],
-            gameState: gameRow?.state || {},
+            gameState: (gameRow?.state || {}) as GameState,
         };
     }, [lobbyRow, members, gameRow]);
 
@@ -308,7 +354,7 @@ export default function useLobby(user, userData, updateUserProfile) {
     // -----------------------------------------------------------------
     // Aktionen: alle ueber RPCs statt Read-Modify-Write auf einem Array.
     // -----------------------------------------------------------------
-    const handleCreateLobby = async (e) => {
+    const handleCreateLobby = async (e?: FormEvent) => {
         e?.preventDefault?.();
         const name = playerName.trim();
         if (!user || !name) return setErrorMsg('Bitte gib einen Nickname ein.');
@@ -318,11 +364,11 @@ export default function useLobby(user, userData, updateUserProfile) {
 
         if (name !== userData?.name) await updateUserProfile(name, null);
         setErrorMsg('');
-        await fetchLobbyState(data.lobby_id);
+        await fetchLobbyState(lobbyIdOf(data));
         measureClockOffset();
     };
 
-    const handleJoinLobby = async (e, joinCode) => {
+    const handleJoinLobby = async (e: FormEvent | null | undefined, joinCode: string): Promise<boolean> => {
         e?.preventDefault?.();
         const name = playerName.trim();
         const code = (joinCode || '').toUpperCase().trim();
@@ -345,7 +391,7 @@ export default function useLobby(user, userData, updateUserProfile) {
         try {
             if (name !== userData?.name) await updateUserProfile(name, null);
             setErrorMsg('');
-            await fetchLobbyState(data.lobby_id);
+            await fetchLobbyState(lobbyIdOf(data));
             measureClockOffset();
             return true;
         } finally {
@@ -363,7 +409,7 @@ export default function useLobby(user, userData, updateUserProfile) {
         setErrorMsg('');
     };
 
-    const kickPlayer = async (targetId) => {
+    const kickPlayer = async (targetId: string) => {
         if (!lobbyId) return;
         if (!window.confirm('Möchtest du diesen Spieler wirklich rauswerfen?')) return;
         const { error } = await supabase.rpc('kick_member', {
@@ -372,7 +418,7 @@ export default function useLobby(user, userData, updateUserProfile) {
         if (error) setErrorMsg(mapRpcError(error));
     };
 
-    const promotePlayer = async (targetId) => {
+    const promotePlayer = async (targetId: string) => {
         if (!lobbyId) return;
         if (!window.confirm('Möchtest du diesen Spieler zum neuen Partyleiter ernennen?')) return;
         const { error } = await supabase.rpc('promote_host', {
@@ -395,16 +441,20 @@ export default function useLobby(user, userData, updateUserProfile) {
      *  damit GameHeader, LobbyWaitingScreen und die Engines gleich bleiben.
      *  status darf null sein -- dann bleibt der Lobby-Status unberuehrt und
      *  der Patch gilt als reine Einstellungsaenderung (siehe isSyncedMoment). */
-    const updateLobbyStatus = async (status, game = null, additionalData = {}) => {
+    const updateLobbyStatus = async (
+        status: string | null,
+        game: string | null = null,
+        additionalData: LegacyPatch = {},
+    ) => {
         if (!lobbyId) return;
-        const patch = {
+        const patch: LegacyPatch = {
             ...(status && { status }),
             ...(game && { currentGame: game }),
             ...additionalData,
         };
         const settle = trackPatch(patch);
         const { error } = await supabase.rpc('legacy_apply_patch', {
-            p_lobby: lobbyId, p_patch: patch,
+            p_lobby: lobbyId, p_patch: patch as Json,
         });
         settle(!error);
         if (error) setErrorMsg(mapRpcError(error));

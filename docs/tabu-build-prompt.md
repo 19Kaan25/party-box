@@ -140,7 +140,7 @@ Transaktionen; ein Patch auf denselben Pfad überschreibt. Vorgaben:
   abbrechen (wie in Activity), Punkte bis dahin bleiben.
 
 Die genaue Form von `gameState` entscheidest du; dokumentiere sie kurz in
-`docs/codebase-overview.md` §2.2.
+`docs/CODEMAPS/games.md` („gameState je Spiel“).
 
 ### 2e. Karten-Gedächtnis
 
@@ -230,7 +230,7 @@ Bridge-Schreibweise `TABU`, Datenbank `tabu`. Orientiere dich an allem, was
   `GAME_NAMES`-Eintrag.
 - [gameSetup.js](../src/constants/gameSetup.js): `createInitialGameState`,
   `createRestartGameState`.
-- [useLobby.js](../src/hooks/useLobby.js): `GAME_KEY_TO_OLD`.
+- [useLobby.ts](../src/hooks/useLobby.ts): `GAME_KEY_TO_OLD`.
 - **Zwei Migrationen**, Zeitstempel nach `20260809090100`:
   1. `alter type public.game_key add value if not exists 'tabu';` (eigene
      Datei, Begründung im Kopf von `20260809090000_game_key_activity.sql`)
@@ -243,7 +243,7 @@ Bridge-Schreibweise `TABU`, Datenbank `tabu`. Orientiere dich an allem, was
 - Docs: kurzer Abschnitt „Tabu" in [CLAUDE.md](../CLAUDE.md) (nur
   Nicht-Offensichtliches: Schreibrechte Erklärer/Aufpasser, Buzzer pro
   Kartennummer, Spielende nur am Umlaufende, Kartenquellen), Struktur-Liste
-  dort und Spielliste in `docs/codebase-overview.md`.
+  dort und Spielliste in `docs/CODEMAPS/games.md`.
 - Lint-Baseline halten, keine neuen Pakete.
 
 ## 5. Subagenten

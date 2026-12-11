@@ -1,7 +1,8 @@
 # PartyBox — Migrationsplan Firestore → Supabase
 
 Stand 30.07.2026. Grundlage ist die Bestandsaufnahme in
-[docs/codebase-overview.md](codebase-overview.md). Dieses Dokument ist der Entwurf, der vor
+`docs/codebase-overview.md` (am 11.12.2026 entfernt, im Git-Verlauf; „gameState je Spiel“
+steht jetzt in [CODEMAPS/games.md](CODEMAPS/games.md)). Dieses Dokument ist der Entwurf, der vor
 der Implementierung reviewt wird — es enthält **keinen** Anwendungscode und keine
 ausführbaren Migrationen.
 
@@ -169,7 +170,7 @@ create table public.lobbies (
 
 **Code 6 statt 4 Zeichen**, Alphabet ohne `I O 0 1` (32 Zeichen → 32⁶ ≈ 1,07 Mrd. statt
 1,68 Mio.). Zusammen mit `unique` + Retry auf `23505` verschwindet das Überschreiben
-fremder Lobbys ([useLobby.js:90-113](../src/hooks/useLobby.js)) vollständig.
+fremder Lobbys ([useLobby.ts:90-113](../src/hooks/useLobby.ts)) vollständig.
 
 `host_claimed_at` ist **kein** Heartbeat — es wird nur bei einer tatsächlichen Übernahme
 geschrieben und dient als Cooldown, damit sich zwei Spieler nicht gegenseitig den Host
@@ -203,10 +204,10 @@ Vier Probleme auf einmal erledigt:
 
 - **PK `(lobby_id, user_id)`** macht Doppelbeitritt strukturell unmöglich.
 - **Unique-Index auf den Namen** erzwingt „Name schon vergeben" in der DB statt im racy
-  Client-Check ([useLobby.js:147](../src/hooks/useLobby.js)).
+  Client-Check ([useLobby.ts:147](../src/hooks/useLobby.ts)).
 - **`left_at` statt Löschen** ersetzt die komplette `scoreHistory`-Map: die Zeile bleibt
   liegen, beim Rejoin wird `left_at` genullt und der Score ist einfach noch da. Der
-  Host-Effect in [useLobby.js:63-80](../src/hooks/useLobby.js) entfällt ersatzlos.
+  Host-Effect in [useLobby.ts:63-80](../src/hooks/useLobby.ts) entfällt ersatzlos.
 - **`one_active_per_user`** macht die Reconnect-Abfrage (§7) deterministisch und erzwingt
   die Invariante, die das heutige `users/{uid}.currentLobby` nur *annimmt*.
 
@@ -589,7 +590,7 @@ Wichtig für die Implementierung:
   `is_lobby_member(id)` — beide greifen bereits.
 - **Der Zeiger `users/{uid}.currentLobby` entfällt ersatzlos.** Heute ist er ein
   denormalisiertes Feld, das auf jedem Ausstiegspfad genullt werden muss
-  ([useLobby.js:28,45,53,193](../src/hooks/useLobby.js)) und trotzdem veralten kann. Neu
+  ([useLobby.ts:28,45,53,193](../src/hooks/useLobby.ts)) und trotzdem veralten kann. Neu
   wird die Zugehörigkeit aus der Mitgliedschaft selbst abgeleitet — die einzige Quelle der
   Wahrheit.
 - **`limit 1` ist sicher**, weil `lobby_members_one_active_per_user` (§4.3) garantiert, dass
@@ -640,10 +641,10 @@ implementiert.
 | `signInWithEmailAndPassword` | `signInWithPassword({ email, password })` |
 | Kein Passwort-Reset möglich | `resetPasswordForEmail()` |
 
-`useAuth.js:51-53` (`formatUsernameToEmail`) entfällt ersatzlos.
+`useAuth.ts:51-53` (`formatUsernameToEmail`) entfällt ersatzlos.
 
 Das Login-Formular wechselt von „Benutzername" auf „E-Mail"; `username` bleibt
-Anzeige-Handle. Der Registrierungs-Bug in [useAuth.js:59](../src/hooks/useAuth.js) (Body
+Anzeige-Handle. Der Registrierungs-Bug in [useAuth.ts:59](../src/hooks/useAuth.ts) (Body
 komplett in `if (user.isAnonymous)`, sonst passiert stillschweigend nichts) wird dabei mit
 erledigt.
 
@@ -770,7 +771,7 @@ Parallele Firestore-URL abschalten, Firebase-Projekt archivieren, `firebase` aus
 
 **Beim Review (jetzt):**
 - Das Schema deckt alle 5 Spiele ab — gegen die `gameState`-Beschreibungen in
-  [codebase-overview.md §2.2](codebase-overview.md) gegengelesen.
+  [CODEMAPS/games.md](CODEMAPS/games.md) „gameState je Spiel“ gegengelesen.
 - Die 5 Risiken in §11 sind akzeptiert oder anders entschieden.
 
 **Bei der Implementierung (ab Phase 0):**

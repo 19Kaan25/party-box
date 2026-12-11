@@ -11,7 +11,7 @@ Zeichnen / Pantomime / Erklären im Team, Figur zieht über ein Brett aus 3/4/6
 Bereichen à 8 Feldern. Feldart = `typeAt(position)`, im festen Wechsel.
 Regelwerte stehen als Konstanten oben in [activityLogic.js](../../src/games/activityLogic.js)
 (offene Runde 6 / 4 / 2 aus einer **Sekundärquelle**, Drei-Spieler-Malus, `WATCHER_BONUS`) —
-die reine Logik prüft `node scripts/verify-activity-logic.mjs`.
+die reine Logik prüft [activityLogic.test.js](../../src/games/activityLogic.test.js) (`pnpm test`).
 
 - **Zeichnen läuft per Broadcast, nicht über `gameState`**
   ([ActivityCanvas.jsx](../../src/games/ActivityCanvas.jsx), Kanal `activity:{code}`): jeder
@@ -36,7 +36,7 @@ die reine Logik prüft `node scripts/verify-activity-logic.mjs`.
   Kategorie-Schlüssel (8 einzelne: `zuhause`, `essen`, `berufe`, `unterwegs`, `tiere`, `natur`,
   `sport_spiele`, `freizeit`), Einträge `{ word, difficulty: 3|4|5, forbidden?: [5 Wörter] }`.
   Im `gameState` liegen nur Stapel-Indizes, nie Karten. Neue Karten mit
-  `node scripts/validate-activity-cards.mjs` prüfen.
+  `pnpm check:cards` prüfen.
 - **Schwierigkeit:** Maßstab ist der [Leitfaden](../../docs/activity-karten-leitfaden.md) (schwer
   darzustellen, nie schwer zu wissen). Eingestuft wird blind und **relativ je Darstellungsart**
   (leichteste 35 % = 3, schwerste 30 % = 5), nicht per Quote — die frühere Pflichtquote 30/30/30

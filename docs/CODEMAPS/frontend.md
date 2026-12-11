@@ -1,0 +1,46 @@
+# Codemap: Frontend
+
+Stand: 11.12.2026. Kein Router, kein Redux/Context: vier Hooks in `App.jsx`, Props nach unten.
+
+## Einstieg
+
+| Datei | Aufgabe |
+|---|---|
+| `src/main.jsx` | rendert `App`; im Dev-Server mit `?devLab=1` stattdessen das Entwicklungslabor |
+| `src/App.jsx` | ruft die Hooks auf, hält Profil-Dialog-Zustand, reicht alles an `GameRouter` |
+| `src/components/GameRouter.jsx` | ohne Lobby → `WelcomeScreen`; Lobby wartet → `LobbyWaitingScreen`; Spiel läuft → `switch (lobby.currentGame)` auf die Engine; Host weg → `GamePausedScreen` |
+| `src/components/GameHeader.jsx` | gemeinsamer Kopf über allen Engines (Spielmenü, Neustart, Verlassen) |
+
+## Hooks (`src/hooks/`, TypeScript)
+
+| Hook | Liefert | Hinweise |
+|---|---|---|
+| `useAuth.ts` | `user: AppUser` (Supabase-User + `uid`/`isAnonymous`), `userData: UserData`, Login/Registrierung/Passwort, `setUsername`, Avatar | meldet jeden Besucher anonym an; verwaiste Sitzung → `ensureAnonymous` |
+| `useLobby.ts` | `lobby: LobbyView`, `lobbyId`, `lobbyCode`, `isHost`, `onlineIds`, `handleCreateLobby`/`handleJoinLobby`/`leaveLobby`, `updateLobbyStatus`, `kickPlayer`, `promotePlayer` | ein Realtime-Kanal pro Lobby, Refetch bei jedem Event und bei `SUBSCRIBED`; optimistische Patches |
+| `useFriends.ts` | Freunde, Anfragen, Einladungen, Beitrittsanfragen, `badgeCount` | Realtime auf eigene Zeilen, Polling nur bei offenem Reiter. **Kein** Refetch bei `SUBSCRIBED` (bekannte Lücke) |
+| `usePresence.ts` | `Set` der Online-IDs; `usePresenceHeartbeat` schreibt `touch_presence` | öffentlicher Presence-Kanal |
+| `useInstallPrompt.ts` | Plattform, Standalone-Erkennung, `promptInstall` | für `InstallBanner` |
+| `usePushNotifications.ts` | Push-Abo anlegen/erneuern | Web Push (VAPID), s. [pwa-push.md](../pwa-push.md) |
+
+## Komponenten (`src/components/`)
+
+| Ordner/Datei | Inhalt |
+|---|---|
+| `lobby/` | `WelcomeScreen` (Nickname, erstellen/beitreten), `LobbyWaitingScreen` (Spielerliste, Spielekatalog), `GamePausedScreen` |
+| `auth/` | `AuthMenu` (oben rechts), `ProfileModal` (Reiter Profil/Freunde/Einladungen), `AvatarCropModal` |
+| `friends/` | **`Avatar.jsx` (einzige Stelle, die ein Profilbild rendert)**, `FriendsPanel`, `InvitesPanel`, `InviteToasts` |
+| `RosterPanel.jsx` | Mitspielerliste der Ein-Handy-Modi (Gäste ohne Account) |
+| `InstallBanner.jsx` | Hinweis „Zum Startbildschirm hinzufügen“ |
+| `dev/DevPlayerLab.jsx` | nur Dev: mehrere Spieler in iframes (`?testSession=spieler-N`), per `postMessage` in eine Lobby |
+
+## PWA
+
+- `src/sw.js`: `injectManifest`, precacht **nur** Build-Artefakte, behandelt `push`/`notificationclick`.
+- `public/manifest.json`, Icons nur über `node scripts/generate-icons.mjs`.
+- Regeln und Fallen: [CLAUDE.md](../../CLAUDE.md) „PWA und Push“, [known-issues.md](../known-issues.md) §6–8.
+
+## Konventionen
+
+Tailwind inline, dunkles `slate-900`-Theme, `rounded-3xl`, Gradient-Buttons, `lucide-react`-Icons.
+Destruktive Aktionen mit `window.confirm`. Komponenten-Tests: Props + `vi.fn()`, Vorlage
+`lobby/GamePausedScreen.test.jsx`.

@@ -11,7 +11,7 @@ Klassisches Tabu: pro Zug so viele Karten wie möglich, Gegner buzzern. Teams od
 „Jeder gegen jeden" (bei 3 Spielern fest). Baut auf Activity auf (Setup-Bausteine,
 `TEAM_INFO`, `shuffled`/`leastUsed`/`rankOf`, Gedächtnis-Helfer mit eigenem Schlüssel
 `tabu-seen-v1`); reine Logik in [tabuLogic.js](../../src/games/tabuLogic.js), geprüft von
-`node scripts/verify-tabu-logic.mjs`.
+[tabuLogic.test.js](../../src/games/tabuLogic.test.js) (`pnpm test`).
 
 - **Schreibrechte im Zug:** Kartenergebnisse `turn.results.{nr}` schreibt **nur der
   Erklärer**; die aktuelle Karte ist die erste `nr` ohne Ergebnis. Aufpasser schreiben
@@ -26,7 +26,7 @@ Klassisches Tabu: pro Zug so viele Karten wie möglich, Gegner buzzern. Teams od
 - **Karten:** `activityTabu.json` (8 Kategorien, von Activity mitbenutzt) + `tabuCards.json`
   (6 Tabu-eigene). `sport_spiele` gibt es in beiden — `CARDS` in [tabuUi.js](../../src/games/tabuUi.js)
   verkettet gleiche Schlüssel, statt sie zu überschreiben (Anzeige in Tabu: „Sport & Spiele“). Pool = `poolFor(cfg)`, feste Kategorie-Reihenfolge, damit alle Geräte
-  dieselben Stapel-Indizes auflösen. Neue Karten mit `node scripts/validate-activity-cards.mjs`
+  dieselben Stapel-Indizes auflösen. Neue Karten mit `pnpm check:cards`
   prüfen; bei `tabuCards.json` sollen die naheliegendsten Tabu-Wörter vorn stehen
   (Einstellung „3 Tabu-Wörter" zeigt die ersten drei).
 - **Jeder gegen jeden:** niemand außer dem Erklärer sieht die Karte (alle raten), buzzern

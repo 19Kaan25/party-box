@@ -73,6 +73,32 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
     }
   }, [gameState.phase, gameState.startTimestamp, isHost, lobbyCode, db]);
 
+  // Triggers end of round for everyone instantly
+  const triggerRoundEnd = async () => {
+    if (gameState.phase !== 'PLAYING') return;
+    const lobbyRef = doc(db, 'lobbies', lobbyCode);
+    await updateDoc(lobbyRef, {
+      'gameState.phase': 'SUBMITTING'
+    });
+  };
+
+  const endRound = async () => {
+    const lobbyRef = doc(db, 'lobbies', lobbyCode);
+    const initialVotes = {};
+    const categories = gameState.categories || [];
+    players.forEach(p => {
+      initialVotes[p.id] = {};
+      categories.forEach(cat => {
+        initialVotes[p.id][cat] = { reject: [], duplicate: [] };
+      });
+    });
+
+    await updateDoc(lobbyRef, {
+      'gameState.phase': 'REVIEW',
+      'gameState.votes': initialVotes
+    });
+  };
+
   // Synchronized Playing Timer
   const [timeLeft, setTimeLeft] = useState(gameState.timerLimit || 90);
   useEffect(() => {
@@ -125,6 +151,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
     if (!isHost) return;
     const available = randomCategories.filter(c => !setupCategories.includes(c));
     if (available.length === 0) return;
+    // eslint-disable-next-line react-hooks/purity -- nur im Klick-Handler, nicht beim Rendern
     updateSetup('categories', [...setupCategories, available[Math.floor(Math.random() * available.length)]]);
   };
 
@@ -159,6 +186,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
   const getValidLetter = (excluded) => {
     const available = ALPHABET.filter(l => !excluded.includes(l));
     if (available.length === 0) return 'A';
+    // eslint-disable-next-line react-hooks/purity -- nur im Klick-Handler, nicht beim Rendern
     return available[Math.floor(Math.random() * available.length)];
   };
 
@@ -183,6 +211,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
       'gameState.excludedLetters': excludedLetters,
       'gameState.letter': letter,
       'gameState.phase': 'STARTING',
+      // eslint-disable-next-line react-hooks/purity -- startGame/nextRound laufen nur per Klick, nicht beim Rendern
       'gameState.startTimestamp': Date.now() + 4000,
       'gameState.answers': {},
       'gameState.votes': {}
@@ -203,35 +232,10 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
       'gameState.currentRound': gameState.currentRound + 1,
       'gameState.letter': letter,
       'gameState.phase': 'STARTING',
+      // eslint-disable-next-line react-hooks/purity -- startGame/nextRound laufen nur per Klick, nicht beim Rendern
       'gameState.startTimestamp': Date.now() + 4000,
       'gameState.answers': {},
       'gameState.votes': {}
-    });
-  };
-
-  // Triggers end of round for everyone instantly
-  const triggerRoundEnd = async () => {
-    if (gameState.phase !== 'PLAYING') return;
-    const lobbyRef = doc(db, 'lobbies', lobbyCode);
-    await updateDoc(lobbyRef, {
-      'gameState.phase': 'SUBMITTING'
-    });
-  };
-
-  const endRound = async () => {
-    const lobbyRef = doc(db, 'lobbies', lobbyCode);
-    const initialVotes = {};
-    const categories = gameState.categories || [];
-    players.forEach(p => {
-      initialVotes[p.id] = {};
-      categories.forEach(cat => {
-        initialVotes[p.id][cat] = { reject: [], duplicate: [] };
-      });
-    });
-
-    await updateDoc(lobbyRef, {
-      'gameState.phase': 'REVIEW',
-      'gameState.votes': initialVotes
     });
   };
 

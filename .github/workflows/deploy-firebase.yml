@@ -1,0 +1,43 @@
+# Firebase Hosting nach jedem Push auf main, damit es nicht hinter Vercel zurückbleibt
+# (bisher manuell: pnpm build && firebase deploy …).
+#
+# Inaktiv, bis die Repo-Variable FIREBASE_DEPLOY = true gesetzt ist. Einrichtung: docs/RUNBOOK.md
+# „Firebase-Deploy per GitHub Actions einrichten“.
+name: Deploy Firebase Hosting
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-firebase
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.FIREBASE_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Erst prüfen, dann ausliefern: ein roter Stand geht nicht live.
+      - run: pnpm verify
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+          # Firebase hat kein /api: Push-Aufrufe gehen an die Vercel-Produktions-URL.
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PARTY_BOX_45D2B }}
+          projectId: party-box-45d2b
+          channelId: live

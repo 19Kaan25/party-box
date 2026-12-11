@@ -1,0 +1,62 @@
+# Prüft jeden Pull Request und jeden Push auf main. Das Repo ist öffentlich,
+# GitHub Actions kostet dafür nichts.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: pnpm verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6        # Version aus package.json "packageManager"
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # lint, typecheck, test, check:cards, build. Der Build braucht keine echten
+      # Supabase-Werte; ausgeliefert wird nur, was Vercel/Firebase selbst bauen.
+      - run: pnpm verify
+
+  database:
+    name: Migrationen, DB-Prüfungen, E2E (lokales Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Nur was die Prüfungen brauchen; Studio, Mailpit usw. sparen Zeit.
+      - run: pnpm exec supabase start -x studio,imgproxy,vector,logflare,supavisor,mailpit,edge-runtime
+      # Die generierten Typen müssen zum Schema der Migrationen passen.
+      - name: DB-Typen aktuell?
+        run: |
+          pnpm exec supabase gen types typescript --local > /tmp/database.types.ts
+          diff -u src/lib/database.types.ts /tmp/database.types.ts
+      # Erster Lauf nach dem Start kann an der Realtime-Prüfung scheitern (Kaltstart), daher ein Wiederholversuch.
+      - run: pnpm db:verify || (sleep 10 && pnpm db:verify)
+      # Mehrspieler-E2E gegen dasselbe lokale Supabase.
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
