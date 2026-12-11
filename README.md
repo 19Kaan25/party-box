@@ -29,8 +29,8 @@ bis zur Auswertung geändert werden kann. Bei Gleichstand entscheidet das Los
 unter den Höchstplatzierten. Ein rausgewählter Imposter darf das Wort einmal
 erraten, sofern es mindestens einen Unschuldigen gab.
 
-> Die lokale App verwendet die konfigurierte Supabase-Datenbank. Testlobbys und
-> anonyme Testspieler sind daher echte Datensätze.
+> `npm run dev` verwendet das lokale Supabase aus `npm run db:start` (Docker), nicht
+> die Produktions-Datenbank. Testlobbys und Testspieler landen nur auf deinem Mac.
 
 ## Navigation während eines Spiels
 
