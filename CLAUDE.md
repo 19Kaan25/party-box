@@ -29,6 +29,14 @@ Fluss hätte den spürbareren Nutzen: Rundenende zur selben Serverzeit).
   sofort ebenfalls „Tabu" — meinte aber noch das Wort davor. Wahrscheinlich: Funktion
   „mehrere melden dasselbe" ausmachen. Entscheidung offen, s. `turn.buzz.{nr}` in Tabu.
 
+### Infrastruktur (Stand 11.12.2026, nach dem Umbau PR #2–#9)
+
+- **Branch-Schutz für `main`** fehlt noch; Pflicht-Checks: `pnpm verify` und „Migrationen, DB-Prüfungen, E2E“.
+- **Firebase-Deploy-Workflow** ist vorbereitet, aber inaktiv, bis Secret und Variablen gesetzt sind
+  ([RUNBOOK](docs/RUNBOOK.md) „Firebase-Deploy per GitHub Actions einrichten“). Danach den Abschnitt „Hosting“ unten anpassen.
+- **E2E deckt nur Imposter ab** (`e2e/imposter.spec.ts`); die anderen 7 Spiele haben keinen Mehrspieler-Test.
+- Grund für das zweite Hosting (Firebase) in [ARCHITECTURE.md](docs/ARCHITECTURE.md) §7 nachtragen.
+
 ## Identität: es gibt genau zwei Namen
 
 Häufigste Verwechslung beim Arbeiten an diesem Code.
@@ -196,6 +204,8 @@ kein FCM. Alles Weitere (iOS-Einschränkung, Versandweg über Vercel, CORS, tote
 
 Vercel (primär, automatisch bei Push auf `main`) und Firebase Hosting
 (https://party-box-45d2b.web.app, **manuell**). Beide liefern nur `dist/` aus und zeigen auf **dasselbe** Supabase-Projekt.
+Zusätzlich baut eine **Netlify-Seite „party-box-by-kaan“** Previews für PRs gegen `main` (Herkunft undokumentiert).
+GitHub Actions (`.github/workflows/ci.yml`) prüft jeden PR; das Repo ist öffentlich, Actions also kostenlos.
 
 **Nach jedem `git push` auf `main`, der `dist/`-relevanten Code ändert (alles außer reinen Doku-/Migrations-Commits),
 zusätzlich auf Firebase deployen** — sonst laufen die beiden Stände auseinander:
@@ -208,6 +218,13 @@ Firebase-CLI ist eingeloggt. Der lokale Build nimmt `VITE_SUPABASE_URL`/`VITE_SU
 muss dieselben Werte haben wie Vercel, sonst spielen die beiden Deployments nicht mehr zusammen.
 
 ## Fallen
+
+- **Bewusste Versions-Pins, nicht „aktualisieren“:** `jsdom` 29 (30+ braucht Node ≥ 24.15, installiert ist 24.14),
+  `typescript` 6 (typescript-eslint unterstützt 7 noch nicht), `supabase`-CLI 3.5.0 (pnpm lehnt zu frische Pakete ab,
+  `minimumReleaseAge`). Bei einem Update `pnpm verify` und `pnpm db:verify` laufen lassen.
+- **Gestapelte PRs nie in einem Rutsch mergen:** Jeder Merge mit `--delete-branch` löscht das Ziel des nächsten PRs;
+  ohne Pause schließt GitHub die folgenden PRs, statt sie auf `main` umzustellen (so geschehen bei #4–#8, ersetzt durch #9).
+  Einzeln mergen, warten, bis der nächste PR `main` als Ziel zeigt. Merge-Art „Create a merge commit“, nicht Squash.
 
 - **Zwei getrennte Env-Variablensätze:** `VITE_*` (Client, wird zur **Build-Zeit** eingebacken; ohne sie wirft
   [supabase.ts](src/lib/supabase.ts) und die App bleibt leer; nach Ändern Redeploy nötig) vs. ohne Präfix

@@ -27,6 +27,8 @@ Login lokal: `anna@partybox.local` / `partybox-demo`. Weitere Abläufe: [RUNBOOK
    - neue Migration: `pnpm db:reset && pnpm db:types`, Typen mitcommitten.
 6. **Commit** auf Deutsch, Conventional Commits: `feat: …`, `fix: …`, `chore: …`, `docs: …`, `test: …`.
 7. **PR** gegen `main`. Die CI muss grün sein. Gemergt wird nur nach Durchsicht.
+   Bei gestapelten PRs (PR zielt auf den Branch eines anderen PRs) einzeln mergen und warten, bis GitHub den
+   nächsten auf `main` umgestellt hat; „Create a merge commit“, nicht Squash.
 
 ## Konventionen in Kürze
 
