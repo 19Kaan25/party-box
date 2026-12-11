@@ -58,6 +58,7 @@ Ausgeliefert wird nur `dist/`, von **Vercel** (automatisch bei Push auf `main`) 
 |---|---|---|
 | `pnpm verify` | lint, typecheck, test, check:cards, build | lokal vor jedem Commit, CI (Job `verify`) |
 | `pnpm db:verify` | SQL-Prüfskripte + zwei echte Clients gegen lokales Supabase | lokal, CI (Job `database`) |
+| `pnpm test:e2e` | Playwright, mehrere Spieler in getrennten Browser-Kontexten (`e2e/`) | lokal, CI (Job `database`) |
 
 CI: `.github/workflows/ci.yml` (Jobs `verify` und `database`, Letzterer prüft auch, ob
 `database.types.ts` zum Schema passt). Firebase-Deploy: `.github/workflows/deploy-firebase.yml`

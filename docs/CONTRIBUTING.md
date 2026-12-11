@@ -19,7 +19,8 @@ Login lokal: `anna@partybox.local` / `partybox-demo`. Weitere Abläufe: [RUNBOOK
 1. **Branch** von `main`: `feat/…`, `fix/…`, `chore/…`, `docs/…`, `test/…`. Nie direkt auf `main`.
 2. **Roter Test zuerst** (TDD): Test neben den Code, `pnpm test`, scheitert aus dem richtigen Grund.
 3. Code, bis der Test grün ist. Neue Dateien in TypeScript.
-4. **`pnpm verify`** grün (lint, typecheck, test, check:cards, build).
+4. **`pnpm verify`** grün (lint, typecheck, test, check:cards, build). Bei Änderungen an Lobby,
+   Realtime oder einem Spielablauf zusätzlich `pnpm test:e2e` (braucht `pnpm db:start`).
 5. **Doku mitziehen:**
    - betroffene [CODEMAPS](CODEMAPS/) aktualisieren (neue Datei, neuer Hook, neue Tabelle, neue Phase),
    - eine Datei in [changes/](changes/) für den PR anlegen,

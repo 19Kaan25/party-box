@@ -22,6 +22,7 @@ Wiederkehrende Abläufe. Voraussetzung immer: `nvm use`.
 | `pnpm verify` | lint, typecheck, test, check:cards, build. Pflicht vor jedem Commit |
 | `pnpm db:verify` | SQL-Prüfskripte + zwei echte Clients, nur gegen lokal. Erster Lauf nach `db:start` kann an Realtime scheitern (Kaltstart): wiederholen |
 | `pnpm test:watch` | Tests im Beobachtungsmodus |
+| `pnpm test:e2e` | Mehrspieler-E2E (Playwright) gegen das lokale Supabase; startet selbst einen Dev-Server auf Port 5180. Einmalig vorher: `pnpm exec playwright install chromium`. Jeder Spieler ist eine anonyme Anmeldung, lokal sind 30 pro Stunde erlaubt |
 
 ## Neue Migration
 

@@ -87,7 +87,7 @@ dann `pnpm install`. Kein npm mehr: `package-lock.json` gibt es nicht. Neues Pak
 Install-Skript: pnpm blockiert es, in `pnpm-workspace.yaml` unter `allowBuilds` freigeben.
 
 `pnpm dev` · `pnpm build` (nach `dist/`) · `pnpm preview` · `pnpm lint` (ESLint 9 Flat Config) ·
-`pnpm test` (Vitest, einmal) · `pnpm test:watch` · `pnpm check:cards` (Karten-JSON).
+`pnpm test` (Vitest, einmal) · `pnpm test:watch` · `pnpm test:e2e` (Playwright, mehrere Spieler, braucht `pnpm db:start`) · `pnpm check:cards` (Karten-JSON).
 `pnpm db:verify` führt die DB-Prüfskripte (`scripts/verify-*.sql` per psql im Container,
 `verify-phase0b/c.mjs` mit zwei echten Clients) gegen das **lokale** Supabase aus.
 Der erste Lauf direkt nach `db:start` kann an der Realtime-Prüfung scheitern (Kaltstart), dann wiederholen.
@@ -125,6 +125,9 @@ dann den Code, bis er grün ist. Ein Test, der nie rot war, beweist nichts.
 - Spiellogik, die heute noch in einer Engine steckt, erst in eine `*Logic.js` herausziehen,
   dann testen (so entstanden `tabuLogic.js` und `activityLogic.js`).
 - Zufall und Zeit kontrollieren: `vi.useFakeTimers()` / `vi.setSystemTime()`, Zufall als Parameter.
+- **Mehrspieler-Abläufe** (Lobby, Realtime, Phasenwechsel) testet Playwright in `e2e/`: ein Browser-Kontext
+  pro Spieler, gegen das lokale Supabase. Vorlage: [e2e/imposter.spec.ts](e2e/imposter.spec.ts). Auf
+  sichtbare Texte und Rollen prüfen, nie auf feste Wartezeiten.
 
 ## Spiele
 
