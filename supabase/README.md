@@ -127,20 +127,20 @@ Der CLI-Login braucht ein TTY und muss deshalb aus einem echten Terminal laufen,
 nicht aus dem Agent heraus — genauso wie beim ersten Mal:
 
 ```bash
-npx supabase login
+pnpm exec supabase login
 ```
 
 ```bash
-npx supabase link --project-ref <projekt-ref>
+pnpm exec supabase link --project-ref <projekt-ref>
 ```
 
 ```bash
-npx supabase db push --remote
+pnpm exec supabase db push --remote
 ```
 
 Ohne `--remote` zielt die aktuelle CLI auf einen lokalen Docker-Stack (127.0.0.1:54322), den
 dieses Projekt nicht nutzt — der Befehl scheitert dann mit `ECONNREFUSED`. Prüfen danach mit
-`npx supabase migration list --remote`.
+`pnpm exec supabase migration list --remote`.
 
 ## Verifizieren
 
@@ -154,7 +154,7 @@ allerletztes Statement aus; erwartet werden 16 lückenlose Zeilen `01`–`13`
 (`10a`–`10d` als Teilschritte).
 
 ```bash
-npx supabase db query --linked -f scripts/verify-phase0a.sql
+pnpm exec supabase db query --remote -f scripts/verify-phase0a.sql
 ```
 
 ```bash
@@ -171,7 +171,7 @@ nicht automatisch gelöscht — entweder manuell aufräumen oder den
 Vorher im Dashboard: **Authentication → Sign In / Providers → Anonymous** aktivieren.
 
 ```bash
-npx supabase db query --linked -f scripts/verify-purge-anonymous-users.sql
+pnpm exec supabase db query --remote -f scripts/verify-purge-anonymous-users.sql
 ```
 
 Läuft komplett in einer Transaktion mit `ROLLBACK` am Ende — anders als der
@@ -179,7 +179,7 @@ Node-E2E-Test bleibt hier nichts zum manuellen Aufräumen übrig, auch wenn
 die Funktion echte `DELETE`s ausführt (siehe Ergebnistabelle im Skript).
 
 ```bash
-npx supabase db query --linked -f scripts/verify-sentinel-profile-visibility.sql
+pnpm exec supabase db query --remote -f scripts/verify-sentinel-profile-visibility.sql
 ```
 
 Ebenfalls in einer Transaktion mit `ROLLBACK`, kein manuelles Aufräumen.

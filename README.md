@@ -1,5 +1,15 @@
 # PartyBox
 
+## Einrichten
+
+```bash
+nvm use                 # Node 24 aus .nvmrc
+corepack enable pnpm    # einmalig: pnpm 12 aus package.json
+pnpm install
+pnpm db:start           # lokales Supabase in Docker (Docker Desktop muss laufen)
+pnpm dev
+```
+
 ## Entwicklungs-Spielerlabor
 
 Der lokale Dev-Server kann zwei bis zehn voneinander getrennte PartyBox-Clients
@@ -7,10 +17,10 @@ gleichzeitig darstellen. Jeder Client besitzt eine eigene, über Reloads hinweg
 gespeicherte Supabase-Sitzung und verhält sich damit wie ein separates Handy.
 
 ```bash
-npm run dev
+pnpm dev
 ```
 ## Firebase-Seite deployen
-npm run build && firebase deploy --only hosting --project party-box-45d2b
+pnpm build && firebase deploy --only hosting --project party-box-45d2b
 
 Danach `http://localhost:5173/?devLab=1` öffnen. Spieler 1 erstellt die Lobby.
 Den angezeigten Code oben ins Labor eintragen und „Alle Spieler zur Lobby“
@@ -29,7 +39,7 @@ bis zur Auswertung geändert werden kann. Bei Gleichstand entscheidet das Los
 unter den Höchstplatzierten. Ein rausgewählter Imposter darf das Wort einmal
 erraten, sofern es mindestens einen Unschuldigen gab.
 
-> `npm run dev` verwendet das lokale Supabase aus `npm run db:start` (Docker), nicht
+> `pnpm dev` verwendet das lokale Supabase aus `pnpm db:start` (Docker), nicht
 > die Produktions-Datenbank. Testlobbys und Testspieler landen nur auf deinem Mac.
 
 ## Navigation während eines Spiels

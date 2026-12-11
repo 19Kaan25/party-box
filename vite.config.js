@@ -40,7 +40,7 @@ export default defineConfig({
       },
       // Im Dev-Server bleibt der Service Worker aus (Vite-Voreinstellung),
       // sonst kaeme HMR gegen den Precache nicht an. Zum Testen der
-      // Installierbarkeit UND von Push: npm run build && npm run preview.
+      // Installierbarkeit UND von Push: pnpm build && pnpm preview.
       devOptions: { enabled: false },
     }),
   ],
