@@ -19,15 +19,10 @@ Fluss hätte den spürbareren Nutzen: Rundenende zur selben Serverzeit).
 
 ## Offene Todos
 
-- **Pantomime als eigenes Spiel** (bisher nur als Aufgabenart in Activity).
-- **Jeopardy/Quizduell-Spiel**, ungefähr nach dem Vorbild des YouTubers Schmobin.
-- **Imposter verbessern:** Kategorien durchsehen, prüfen ob ein Hilfswort (Hinweis für den Imposter) möglich ist.
-- **Codenames verbessern.**
-- **Sprücheklopfer verbessern.**
-- **Tabu und Activity: Mehrfach-Meldung des Verbotenen abschalten/entschärfen.**
-  Problem: Jemand drückt „Tabu", die nächste Karte erscheint schon, ein anderer drückt
-  sofort ebenfalls „Tabu" — meinte aber noch das Wort davor. Wahrscheinlich: Funktion
-  „mehrere melden dasselbe" ausmachen. Entscheidung offen, s. `turn.buzz.{nr}` in Tabu.
+Bugs, Ideen und neue Spiele stehen als **GitHub Issues** (Templates in `.github/ISSUE_TEMPLATE/`,
+Labels pro Spiel): `gh issue list`. Neue Punkte dort anlegen, nicht hier.
+Aktuell: #11 Tabu/Activity Mehrfach-Meldung, #12 Sprücheklopfer neu (Fibbage-Prinzip),
+#13 Pantomime, #14 Jeopardy/Quizduell, #15 Imposter, #16 Codenames.
 
 ### Infrastruktur (Stand 11.12.2026, nach dem Umbau PR #2–#9)
 
