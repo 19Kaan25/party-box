@@ -1,0 +1,25 @@
+name: Bug
+description: Etwas funktioniert nicht wie gedacht
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: game
+    attributes:
+      label: Spiel / Bereich
+      options: [Imposter, Werwolf, Tabu, Activity, Codenames, Sprücheklopfer, Stadt Land Fluss, Wer bin ich, Lobby / Konto / Freunde, Sonstiges]
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Was ist passiert, und wie kommt man dahin?
+      description: Schritte, Spieleranzahl, Modus (Teams / jeder gegen jeden)
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: Was sollte stattdessen passieren?
+  - type: input
+    id: device
+    attributes:
+      label: Gerät und Browser
+      placeholder: iPhone, Safari / PWA
