@@ -677,7 +677,10 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
             {isHost ? (
                 <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
                   <button onClick={() => goTo(categories.length - 1)} className="bg-slate-700 hover:bg-slate-600 text-white px-6 py-3 rounded-xl font-medium flex items-center justify-center gap-1"><ChevronLeft size={18} /> Abstimmung</button>
-                  <button onClick={() => { if (window.confirm('Spiel wirklich abbrechen?')) updateLobbyStatus('LOBBY_WAITING', null, { gameState: {} }); }} className="bg-slate-700 hover:bg-slate-600 text-white px-6 py-3 rounded-xl font-medium">Spiel abbrechen</button>
+                  {/* In der letzten Runde ist das Spiel praktisch vorbei, Abbrechen ergibt dort keinen Sinn mehr */}
+                  {!isLastRound && (
+                    <button onClick={() => { if (window.confirm('Spiel wirklich abbrechen?')) updateLobbyStatus('LOBBY_WAITING', null, { gameState: {} }); }} className="bg-slate-700 hover:bg-slate-600 text-white px-6 py-3 rounded-xl font-medium">Spiel abbrechen</button>
+                  )}
                   {isLastRound ? (
                       <button onClick={showFinalResults} className="bg-green-600 hover:bg-green-500 text-white px-8 py-3 rounded-xl font-bold shadow-lg transition-all active:scale-95 text-lg">Zu den Endergebnissen</button>
                   ) : (

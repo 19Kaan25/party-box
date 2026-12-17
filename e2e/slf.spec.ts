@@ -84,6 +84,8 @@ test('Stadt Land Fluss im Teammodus: Ablehnung, Doppelt und Teamsumme', async ({
     }));
     expect(teamTotals[0] + teamTotals[1]).toBe(20);
 
+    // letzte Runde: kein „Spiel abbrechen“ mehr
+    await expect(host.getByRole('button', { name: 'Spiel abbrechen' })).toHaveCount(0);
     await host.getByRole('button', { name: 'Zu den Endergebnissen' }).click();
     for (const page of all) await expect(page.getByRole('heading', { name: 'Endergebnisse' })).toBeVisible();
 });
