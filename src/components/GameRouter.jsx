@@ -113,7 +113,7 @@ export default function GameRouter({ authLogic, lobbyLogic, friendsLogic, uiProp
 
     let engine;
     switch(currentLobby.currentGame) {
-        case 'STADT_LAND_FLUSS': engine = <StadtLandFlussEngine {...engineProps} />; break;
+        case 'STADT_LAND_FLUSS': engine = <StadtLandFlussEngine {...engineProps} onlineIds={lobbyLogic.onlineIds} />; break;
         case 'CODENAMES': engine = <CodenamesEngine {...engineProps} />; break;
         case 'WERWOLF': engine = <WerwolfEngine {...engineProps} />; break;
         case 'WER_BIN_ICH': engine = <WerBinIchEngine {...engineProps} />; break;

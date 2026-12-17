@@ -29,7 +29,7 @@ Aktuell: #11 Tabu/Activity Mehrfach-Meldung, #12 Sprücheklopfer neu (Fibbage-Pr
 - **Branch-Schutz für `main`** fehlt noch; Pflicht-Checks: `pnpm verify` und „Migrationen, DB-Prüfungen, E2E“.
 - **Firebase-Deploy-Workflow** ist vorbereitet, aber inaktiv, bis Secret und Variablen gesetzt sind
   ([RUNBOOK](docs/RUNBOOK.md) „Firebase-Deploy per GitHub Actions einrichten“). Danach den Abschnitt „Hosting“ unten anpassen.
-- **E2E deckt nur Imposter ab** (`e2e/imposter.spec.ts`); die anderen 7 Spiele haben keinen Mehrspieler-Test.
+- **E2E deckt nur Imposter und Stadt Land Fluss ab** (`e2e/imposter.spec.ts`, `e2e/slf.spec.ts`); die anderen 6 Spiele haben keinen Mehrspieler-Test.
 - Grund für das zweite Hosting (Firebase) in [ARCHITECTURE.md](docs/ARCHITECTURE.md) §7 nachtragen.
 
 ## Identität: es gibt genau zwei Namen
@@ -137,7 +137,8 @@ dann den Code, bis er grün ist. Ein Test, der nie rot war, beweist nichts.
 Pro Spiel gibt es eine Regel-Datei in `.claude/rules/`, die automatisch lädt, sobald
 du an den zugehörigen Dateien arbeitest: [activity](.claude/rules/activity.md),
 [tabu](.claude/rules/tabu.md), [spruecheklopfer](.claude/rules/spruecheklopfer.md),
-[single-device](.claude/rules/single-device.md) (Imposter/Werwolf auf einem Handy).
+[single-device](.claude/rules/single-device.md) (Imposter/Werwolf auf einem Handy),
+[slf](.claude/rules/slf.md) (Stadt Land Fluss: Wertung, Abstimmung, Teams).
 Kartenvalidierung: `pnpm check:cards`.
 
 ## TypeScript
