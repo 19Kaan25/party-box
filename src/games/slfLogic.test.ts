@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { normalize, matchesLetter, electorate, scoreRound, teamRound, placeNewcomers, pickLetter, type Votes } from './slfLogic';
+import { normalize, matchesLetter, deciders, scoreRound, teamRound, placeNewcomers, pickLetter, type Votes, type Referee } from './slfLogic';
 
 describe('pickLetter: kein Buchstabe doppelt in einer Partie', () => {
     test('nie ein schon gespielter oder ausgeschlossener Buchstabe', () => {
@@ -48,32 +48,35 @@ describe('matchesLetter: Anfangsbuchstabe', () => {
     });
 });
 
-describe('electorate: wer über eine Antwort abstimmt', () => {
+describe('deciders: wer über eine Antwort entscheidet', () => {
     const pool = ['a', 'b', 'c', 'd'];
-    test('Jeder gegen jeden: alle außer dem Betroffenen', () => {
-        expect(electorate(pool, ['a'], null)).toEqual(['b', 'c', 'd']);
+    test('Abstimmung: alle außer dem Verfasser, auch sein Team', () => {
+        expect(deciders(pool, ['a'], 'VOTE', 'h')).toEqual(['b', 'c', 'd']);
     });
-    test('Teams: das eigene Team stimmt nicht mit', () => {
-        const teams = { red: ['a', 'b'], blue: ['c', 'd'] };
-        expect(electorate(pool, ['red'], teams)).toEqual(['c', 'd']);
+    test('„Gleich wie“: beide Verfasser stimmen nicht mit', () => {
+        expect(deciders(pool, ['a', 'b'], 'VOTE', 'h')).toEqual(['c', 'd']);
     });
     test('sind alle betroffen, stimmen alle ab', () => {
-        const teams = { red: ['a', 'b'], blue: ['c', 'd'] };
-        expect(electorate(pool, ['red', 'blue'], teams)).toEqual(pool);
+        expect(deciders(['a', 'b'], ['a', 'b'], 'VOTE', 'h')).toEqual(['a', 'b']);
+    });
+    test('Host entscheidet: nur der Host, auch über die eigene Antwort', () => {
+        expect(deciders(pool, ['c'], 'HOST', 'a')).toEqual(['a']);
+        expect(deciders(pool, ['a'], 'HOST', 'a')).toEqual(['a']);
     });
 });
 
 const cats = ['Stadt'];
 const pool = ['a', 'b', 'c', 'd'];
 const cell = (r: ReturnType<typeof scoreRound>, id: string) => r.cells[id][0];
-const run = (answers: Record<string, string>, votes: Votes = {}, opts: { teams?: Record<string, string[]> | null; voters?: string[] } = {}) =>
+const run = (answers: Record<string, string>, votes: Votes = {}, opts: { referee?: Referee; voters?: string[] } = {}) =>
     scoreRound({
         categories: cats,
         letter: 'B',
         answers: Object.fromEntries(Object.entries(answers).map(([id, w]) => [id, { Stadt: w }])),
         votes,
         voters: opts.voters ?? pool,
-        teams: opts.teams ?? null,
+        referee: opts.referee ?? 'VOTE',
+        host: 'a',
     });
 
 describe('scoreRound: Grundpunkte', () => {
@@ -86,30 +89,46 @@ describe('scoreRound: Grundpunkte', () => {
     });
 });
 
-describe('scoreRound: Ungültig', () => {
-    test('Mehrheit der Stimmberechtigten (ohne Verfasser) lehnt ab', () => {
-        const votes: Votes = { a: { 0: { b: 'reject', c: 'reject' } } };
+describe('scoreRound: Ungültig (Abstimmung)', () => {
+    test('mehr als die Hälfte aller Anwesenden muss ablehnen; der Verfasser zählt als „bleibt“', () => {
+        // 4 Anwesende → 3 Ablehnungen nötig, und nur b, c, d dürfen
+        const votes: Votes = { a: { 0: { b: 'reject', c: 'reject', d: 'reject' } } };
         const r = run({ a: 'Bxyz', b: 'Bonn' }, votes);
-        expect(cell(r, 'a')).toMatchObject({ valid: false, points: 0, flip: 2, needed: 2 });
+        expect(cell(r, 'a')).toMatchObject({ valid: false, points: 0, flip: 3, needed: 3 });
         // Bonn ist jetzt die einzige gültige Antwort
         expect(r.total.b).toBe(20);
     });
-    test('Gleichstand reicht nicht: Antwort bleibt gültig', () => {
-        const votes: Votes = { a: { 0: { b: 'reject' } } };
-        expect(cell(run({ a: 'Berlin' }, votes, { voters: ['a', 'b', 'c'] }), 'a').valid).toBe(true);
+    test('2 von 4 reichen nicht', () => {
+        const votes: Votes = { a: { 0: { b: 'reject', c: 'reject' } } };
+        expect(cell(run({ a: 'Berlin' }, votes), 'a')).toMatchObject({ valid: true, flip: 2, needed: 3 });
     });
-    test('Stimme des Verfassers zählt nicht', () => {
+    test('die eigene Stimme des Verfassers zählt nicht', () => {
         const votes: Votes = { a: { 0: { a: 'reject', b: 'reject' } } };
         expect(cell(run({ a: 'Berlin' }, votes), 'a')).toMatchObject({ valid: true, flip: 1 });
     });
-    test('wer nicht anwesend ist, zählt nicht für die Mehrheit', () => {
+    test('wer nicht anwesend ist, zählt nicht; zu zweit reicht die eine andere Stimme', () => {
         const votes: Votes = { a: { 0: { b: 'reject' } } };
         expect(cell(run({ a: 'Berlin' }, votes, { voters: ['a', 'b'] }), 'a').valid).toBe(false);
     });
-    test('Teams: Mitspieler aus dem eigenen Team können nicht retten oder kippen', () => {
-        const teams = { red: ['a', 'b'], blue: ['c', 'd'] };
-        const votes: Votes = { a: { 0: { b: 'reject', c: 'reject' } } };
-        expect(cell(run({ a: 'Berlin' }, votes, { teams }), 'a')).toMatchObject({ valid: true, flip: 1, needed: 2 });
+    test('Teams gleich groß: die Gegner allein kippen nichts, einer aus dem eigenen Team muss zustimmen', () => {
+        const six = ['a', 'b', 'c', 'd', 'e', 'f']; // a b c gegen d e f
+        const opp: Votes = { a: { 0: { d: 'reject', e: 'reject', f: 'reject' } } };
+        expect(cell(run({ a: 'Berlin' }, opp, { voters: six }), 'a')).toMatchObject({ valid: true, flip: 3, needed: 4 });
+        const withMate: Votes = { a: { 0: { b: 'reject', d: 'reject', e: 'reject', f: 'reject' } } };
+        expect(cell(run({ a: 'Berlin' }, withMate, { voters: six }), 'a').valid).toBe(false);
+    });
+});
+
+describe('scoreRound: Host entscheidet', () => {
+    test('ein Tipp des Hosts reicht, andere Stimmen zählen nicht', () => {
+        expect(cell(run({ b: 'Berlin' }, { b: { 0: { a: 'reject' } } }, { referee: 'HOST' }), 'b'))
+            .toMatchObject({ valid: false, flip: 1, needed: 1 });
+        expect(cell(run({ b: 'Berlin' }, { b: { 0: { c: 'reject', d: 'reject' } } }, { referee: 'HOST' }), 'b').valid).toBe(true);
+    });
+    test('auch über die eigene Antwort und über „Gleich wie“', () => {
+        expect(cell(run({ a: 'Berlin' }, { a: { 0: { a: 'reject' } } }, { referee: 'HOST' }), 'a').valid).toBe(false);
+        const r = run({ b: 'Brandenburg an der Havel', c: 'Brandenburg' }, { b: { 0: { a: 'same:c' } } }, { referee: 'HOST' });
+        expect(r.total).toEqual({ b: 5, c: 5 });
     });
 });
 
@@ -118,7 +137,7 @@ describe('scoreRound: falscher Buchstabe', () => {
         expect(cell(run({ a: 'Köln' }), 'a')).toMatchObject({ letterOk: false, valid: false, points: 0 });
     });
     test('die Mehrheit kann mit "zählt doch" widersprechen', () => {
-        const votes: Votes = { a: { 0: { b: 'accept', c: 'accept' } } };
+        const votes: Votes = { a: { 0: { b: 'accept', c: 'accept', d: 'accept' } } };
         expect(cell(run({ a: '7 Berge' }, votes), 'a')).toMatchObject({ letterOk: false, valid: true, points: 20 });
     });
     test('"reject" kippt eine falsch-geschriebene Antwort nicht zurück ins Gültige', () => {
@@ -130,7 +149,7 @@ describe('scoreRound: falscher Buchstabe', () => {
 
 describe('scoreRound: "Gleich wie …"', () => {
     test('Mehrheit verbindet zwei Antworten: beide 5', () => {
-        // betroffen sind a und b, abstimmen dürfen c und d
+        // betroffen sind a und b, abstimmen dürfen nur c und d → beide nötig
         const votes: Votes = { a: { 0: { c: 'same:b' } }, b: { 0: { d: 'same:a' } } };
         const r = run({ a: 'Brandenburg an der Havel', b: 'Brandenburg', c: 'Bonn' }, votes);
         expect(r.total).toEqual({ a: 5, b: 5, c: 10 });
@@ -142,8 +161,8 @@ describe('scoreRound: "Gleich wie …"', () => {
     });
     test('eine ungültige Antwort zieht die andere nicht mit runter', () => {
         const votes: Votes = {
-            a: { 0: { b: 'reject', c: 'reject', d: 'same:b' } },
-            b: { 0: { c: 'same:a' } },
+            a: { 0: { b: 'reject', c: 'reject', d: 'reject' } },
+            b: { 0: { c: 'same:a', d: 'same:a' } },
         };
         expect(run({ a: 'Brandenburg an der Havel', b: 'Brandenburg' }, votes).total).toEqual({ a: 0, b: 20 });
     });

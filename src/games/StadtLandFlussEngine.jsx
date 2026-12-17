@@ -8,10 +8,11 @@ import { Chips, Section, TeamSection } from './ActivitySetup';
 import { TeamToken } from './ActivityBoard';
 import { TEAM_INFO, teamLayout } from './activityUi';
 import { dealTeams, rankOf, globalPointsFor } from './activityLogic';
-import { scoreRound, teamRound, placeNewcomers, electorate, sideOf, pickLetter } from './slfLogic';
+import { scoreRound, teamRound, placeNewcomers, deciders, sideOf, pickLetter } from './slfLogic';
 
 const MIN_TEAM_PLAYERS = 4;
 const MODE_OPTIONS = [['SOLO', 'Jeder gegen jeden'], ['TEAMS', 'Teams']];
+const REFEREE_OPTIONS = [['VOTE', 'Alle stimmen ab'], ['HOST', 'Host entscheidet']];
 const ACCENT = 'bg-purple-600 border-purple-500';
 
 export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby, onlineIds }) {
@@ -34,6 +35,8 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
   const excludedLetters = setupDraft.excludedLetters || gameState.excludedLetters || [];
   const canTeams = players.length >= MIN_TEAM_PLAYERS;
   const setupMode = canTeams ? (setupDraft.mode || 'SOLO') : 'SOLO';
+  const setupReferee = setupDraft.referee || 'VOTE';
+  const referee = gameState.referee || 'VOTE';
   const layout = teamLayout(players, { teamCount: setupDraft.teamCount ?? 2, teams: setupDraft.teams || {} });
 
   // Laufende Partie: Teams stehen fest (null = Jeder gegen jeden)
@@ -225,6 +228,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
       'gameState.letter': letter,
       'gameState.usedLetters': [letter],
       'gameState.mode': setupMode,
+      'gameState.referee': setupReferee,
       'gameState.teams': setupMode === 'TEAMS' ? layout.teams : null,
       'gameState.gameScores': {},
       'gameState.teamScores': {},
@@ -290,7 +294,8 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
       answers,
       votes: gameState.votes || {},
       voters: voterPool,
-      teams,
+      referee,
+      host: lobby.hostId,
     });
     const teamResult = teams ? teamRound({ total: result.total, teams, submitted: Object.keys(answers) }) : null;
     return { ...result, teamResult };
@@ -337,6 +342,14 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
                       : 'Jeder spielt für sich.'}
                 >
                   {canTeams && <Chips options={MODE_OPTIONS} value={setupMode} onChange={setMode} active={ACCENT} />}
+                </Section>
+                <Section
+                  title="Wer entscheidet, was nicht zählt?"
+                  hint={setupReferee === 'HOST'
+                    ? 'Ein Tipp des Hosts reicht — auch bei der eigenen Antwort. Am besten mit einem Host, dem alle vertrauen.'
+                    : 'Alle außer dem Verfasser stimmen ab, auch das eigene Team. Rausfliegen braucht mehr als die Hälfte aller Spieler — bei gleich großen Teams also mindestens einen aus dem eigenen Team.'}
+                >
+                  <Chips options={REFEREE_OPTIONS} value={setupReferee} onChange={(v) => updateSetup('referee', v)} active={ACCENT} />
                 </Section>
                 {setupMode === 'TEAMS' && (
                   <TeamSection players={players} layout={layout} isHost={isHost} updateSetup={updateSetup} accent={ACCENT} />
@@ -508,13 +521,15 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
             </div>
             <h2 className="text-3xl font-bold text-purple-300 mb-1 break-words">{categories[ci]}</h2>
             <p className="text-slate-400 text-sm mb-6">
-              Stimmt ab, was nicht zählt. Über eure eigene Antwort{teams ? ' und die eures Teams' : ''} stimmt ihr nicht ab.
+              {referee === 'HOST'
+                ? 'Der Host entscheidet, was nicht zählt. Diskutiert laut!'
+                : 'Stimmt ab, was nicht zählt. Über die eigene Antwort stimmt man nicht ab; rausfliegen braucht mehr als die Hälfte von euch.'}
             </p>
 
             <div className="space-y-3">
               {authors.map(id => {
                 const c = cells[id][ci];
-                const canVote = !!c.word && electorate(voterPool, [sideOf(id, teams)], teams).includes(user.uid);
+                const canVote = !!c.word && deciders(voterPool, [id], referee, lobby.hostId).includes(user.uid);
                 const mine = myVote(id, ci);
                 const sameTarget = mine?.startsWith('same:') ? mine.slice(5) : null;
                 let status = null;

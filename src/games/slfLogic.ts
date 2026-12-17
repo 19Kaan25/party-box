@@ -2,9 +2,11 @@
  * Stadt Land Fluss — reine Wertungslogik ohne React, damit sie testbar ist
  * und in Supabase-Phase 5 in eine RPC wandern kann.
  *
- * Grundsatz der Abstimmung: Wer von einer Entscheidung selbst betroffen ist
- * (Verfasser, im Teammodus sein ganzes Team), stimmt nicht mit. Entschieden
- * wird mit echter Mehrheit der Anwesenden; Gleichstand ändert nichts.
+ * Wer entscheidet (Einstellung vor dem Spiel):
+ * - VOTE (Standard): alle Anwesenden außer dem Verfasser stimmen ab, auch sein Team.
+ *   Nötig ist mehr als die Hälfte ALLER Anwesenden — der Verfasser zählt wie „bleibt“.
+ *   Sonst hätten bei zwei gleich großen Teams die Gegner allein immer die Mehrheit.
+ * - HOST: ein Tipp des Hosts entscheidet, auch über seine eigene Antwort.
  */
 
 import { ALPHABET } from '../utils/helpers';
@@ -27,6 +29,7 @@ export type Vote = 'reject' | 'accept' | `same:${string}`;
 export type Votes = Record<string, Record<string, Record<string, Vote | null>>>;
 export type Answers = Record<string, Record<string, string>>;
 export type Teams = Record<string, string[]>;
+export type Referee = 'VOTE' | 'HOST';
 
 export interface Cell {
     word: string;
@@ -66,13 +69,18 @@ export function sideOf(id: string, teams: Teams | null): string {
     return Object.keys(teams).find((k) => teams[k].includes(id)) ?? id;
 }
 
-/** Stimmberechtigte: Anwesende ohne die betroffenen Seiten — sind alle betroffen, alle. */
-export function electorate(pool: string[], affected: string[], teams: Teams | null): string[] {
-    const free = pool.filter((id) => !affected.includes(sideOf(id, teams)));
+/** Wer über eine Antwort (bzw. ein Paar) entscheidet; Verfasser nicht — sind alle betroffen, alle. */
+export function deciders(pool: string[], authors: string[], referee: Referee, host: string): string[] {
+    if (referee === 'HOST') return [host];
+    const free = pool.filter((id) => !authors.includes(id));
     return free.length ? free : pool;
 }
 
 const majority = (n: number) => Math.floor(n / 2) + 1;
+
+/** Nötige Stimmen: mehr als die Hälfte aller Anwesenden, höchstens so viele, wie abstimmen dürfen. */
+const neededFor = (who: string[], pool: string[], referee: Referee) =>
+    (referee === 'HOST' ? 1 : Math.min(majority(pool.length), who.length));
 
 interface RoundInput {
     categories: string[];
@@ -81,10 +89,11 @@ interface RoundInput {
     votes: Votes;
     /** Anwesende, die diese Runde abgegeben haben. */
     voters: string[];
-    teams: Teams | null;
+    referee: Referee;
+    host: string;
 }
 
-export function scoreRound({ categories, letter, answers, votes, voters, teams }: RoundInput) {
+export function scoreRound({ categories, letter, answers, votes, voters, referee, host }: RoundInput) {
     const ids = Object.keys(answers);
     const total: Record<string, number> = Object.fromEntries(ids.map((id) => [id, 0]));
     const cells: Record<string, Record<number, Cell>> = Object.fromEntries(ids.map((id) => [id, {}]));
@@ -96,9 +105,9 @@ export function scoreRound({ categories, letter, answers, votes, voters, teams }
         ids.forEach((id) => {
             const word = (answers[id]?.[cat] || '').trim();
             const letterOk = !word || matchesLetter(word, letter);
-            const voters_ = electorate(voters, [sideOf(id, teams)], teams);
-            const flip = voters_.filter((v) => voteOf(id, ci, v) === (letterOk ? 'reject' : 'accept')).length;
-            const needed = majority(voters_.length);
+            const who = deciders(voters, [id], referee, host);
+            const flip = who.filter((v) => voteOf(id, ci, v) === (letterOk ? 'reject' : 'accept')).length;
+            const needed = neededFor(who, voters, referee);
             const valid = !!word && (letterOk ? flip < needed : flip >= needed);
             cells[id][ci] = { word, letterOk, valid, duplicate: false, points: 0, flip, needed };
         });
@@ -116,10 +125,10 @@ export function scoreRound({ categories, letter, answers, votes, voters, teams }
         const filled = ids.filter((id) => cells[id][ci].word);
         links[ci] = [];
         filled.forEach((a, i) => filled.slice(i + 1).forEach((b) => {
-            const voters_ = electorate(voters, [sideOf(a, teams), sideOf(b, teams)], teams);
-            const count = voters_.filter((v) => voteOf(a, ci, v) === `same:${b}` || voteOf(b, ci, v) === `same:${a}`).length;
+            const who = deciders(voters, [a, b], referee, host);
+            const count = who.filter((v) => voteOf(a, ci, v) === `same:${b}` || voteOf(b, ci, v) === `same:${a}`).length;
             if (!count) return;
-            const needed = majority(voters_.length);
+            const needed = neededFor(who, voters, referee);
             const linked = count >= needed && a in group && b in group;
             links[ci].push({ a, b, count, needed, linked });
             if (linked) join(a, b);

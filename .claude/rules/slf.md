@@ -18,9 +18,12 @@ Festgeschrieben wird sie erst, wenn der Host weiterschaltet.
   Eine Verbindung macht immer **beide** Antworten doppelt.
 - **Falscher Anfangsbuchstabe** gibt automatisch 0 Punkte. Geprüft wird mit und ohne Artikel,
   sodass „Das Boot“ bei D und bei B passt. Die Mehrheit kann mit „Zählt doch“ widersprechen.
-- **Wer abstimmt:** Anwesende (`onlineIds`), die diese Runde abgegeben haben, ohne die Betroffenen.
-  Betroffen ist der Verfasser, im Teammodus sein ganzes Team, bei „Gleich wie“ beide Seiten.
-  Bleibt niemand übrig, stimmen alle ab. Entschieden wird mit echter Mehrheit; Gleichstand ändert nichts.
+- **Wer entscheidet** (Einstellung `referee`, Standard `VOTE`):
+  - `VOTE`: Anwesende (`onlineIds`), die diese Runde abgegeben haben, außer dem Verfasser, im Teammodus
+    also auch sein Team (bei „Gleich wie“ ohne beide Verfasser). Nötig ist mehr als die Hälfte **aller**
+    Anwesenden, höchstens so viele, wie abstimmen dürfen. Der Verfasser zählt damit wie „bleibt“.
+    Sonst hätten bei zwei gleich großen Teams die Gegner allein immer die Mehrheit.
+  - `HOST`: Ein Tipp des Hosts (`lobby.hostId`) entscheidet, auch über seine eigene Antwort.
 - **Stimmen:** eine pro Person und Antwort unter `votes.{autor}.{kategorieIndex}.{wähler}`. Jeder
   schreibt nur seinen eigenen Pfad, so überschreibt gleichzeitiges Tippen keine fremde Stimme.
   Kategorien stehen als **Index** im Pfad, weil ein frei getippter Name Punkte enthalten kann.
