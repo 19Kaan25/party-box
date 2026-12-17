@@ -8,6 +8,7 @@ import { Chips, Section, TeamSection } from './ActivitySetup';
 import { TeamToken } from './ActivityBoard';
 import { TEAM_INFO, teamLayout } from './activityUi';
 import { dealTeams, rankOf, globalPointsFor } from './activityLogic';
+import { createRestartGameState } from '../constants/gameSetup';
 import { scoreRound, teamRound, placeNewcomers, deciders, sideOf, pickLetter, canFinish } from './slfLogic';
 
 const MIN_TEAM_PLAYERS = 4;
@@ -718,14 +719,15 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
       return 'bg-slate-900/50 text-slate-400 border-slate-700/50';
     };
 
-    const distributePointsAndReturnToLobby = async () => {
-      if (lobby.settings.globalLeaderboard) {
-        const newPlayers = players.map(p => ({ ...p, globalScore: p.globalScore + globalPointsFor(globalRankOf(p)) }));
-        await updateLobbyStatus('LOBBY_WAITING', null, { players: newPlayers, gameState: {} });
-      } else {
-        await updateLobbyStatus('LOBBY_WAITING', null, { gameState: {} });
-      }
-    };
+    // Globale Punkte gibt es bei beiden Wegen (Lobby oder neues Spiel), damit keiner verloren geht
+    const globalPointsPatch = () => (lobby.settings.globalLeaderboard
+      ? { players: players.map(p => ({ ...p, globalScore: p.globalScore + globalPointsFor(globalRankOf(p)) })) }
+      : {});
+    const distributePointsAndReturnToLobby = () =>
+      updateLobbyStatus('LOBBY_WAITING', null, { ...globalPointsPatch(), gameState: {} });
+    // Zurück in die Einstellungen dieser Partie (Kategorien, Runden, Teams …), wie der globale Neustart
+    const startNewGame = () =>
+      updateLobbyStatus(null, null, { ...globalPointsPatch(), gameState: createRestartGameState('STADT_LAND_FLUSS', gameState) });
 
     return (
         <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8 relative">
@@ -765,11 +767,16 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
             </div>
 
             {isHost ? (
-                <button onClick={distributePointsAndReturnToLobby} className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white px-10 py-4 rounded-2xl font-bold text-xl shadow-xl transition-all active:scale-95">
-                  Punkte verteilen & Zurück zur Lobby
-                </button>
+                <div className="w-full flex flex-col sm:flex-row gap-3 justify-center">
+                  <button onClick={startNewGame} className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white px-10 py-4 rounded-2xl font-bold text-xl shadow-xl transition-all active:scale-95">
+                    Neues Spiel
+                  </button>
+                  <button onClick={distributePointsAndReturnToLobby} className="bg-slate-700 hover:bg-slate-600 text-white px-8 py-4 rounded-2xl font-bold text-lg transition-all active:scale-95">
+                    {lobby.settings.globalLeaderboard ? 'Punkte verteilen & ' : ''}Zurück zur Lobby
+                  </button>
+                </div>
             ) : (
-                <p className="text-slate-500 italic text-lg">Warte auf Host für die Rückkehr zur Lobby...</p>
+                <p className="text-slate-500 italic text-lg">Warte auf den Host: neues Spiel oder zurück zur Lobby...</p>
             )}
           </div>
         </div>

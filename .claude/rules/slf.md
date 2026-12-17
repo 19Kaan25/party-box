@@ -39,3 +39,5 @@ Festgeschrieben wird sie erst, wenn der Host weiterschaltet.
   erst wenn alle durch sind, beginnt der Vorrat von vorn.
 - **Fertig!** beendet die Runde für alle. Klickbar ist der Knopf erst, wenn jedes Feld ausgefüllt ist und
   mit dem Rundenbuchstaben beginnt (`canFinish`); eine Nachfrage gibt es nicht.
+- **Neues Spiel** (Endergebnis, nur Host): globale Punkte wie bei „Zurück zur Lobby“, dann
+  `createRestartGameState` → Einstellungen der gerade gespielten Partie (inkl. `setup`: Modus, Teams …).
