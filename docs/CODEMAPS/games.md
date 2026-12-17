@@ -1,10 +1,10 @@
 # Codemap: Spiele
 
-Stand: 11.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arbeiten an den Dateien automatisch.
+Stand: 17.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arbeiten an den Dateien automatisch.
 
 ## Gemeinsamer Rahmen
 
-- **Signatur:** `({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby })`, Activity und Tabu zusätzlich `onlineIds`.
+- **Signatur:** `({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby })`, Activity, Tabu und Stadt Land Fluss zusätzlich `onlineIds`.
 - **Auswahl:** `GameRouter.jsx` schaltet per `switch (lobby.currentGame)`; Start und Neustart über
   `createInitialGameState` / `createRestartGameState` in `constants/gameSetup.js`.
 - **Schreiben:** über die Bridge (`updateDoc` mit Punkt-Pfaden, `arrayUnion`), Host-Autorität nur clientseitig.
@@ -17,7 +17,7 @@ Stand: 11.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arb
 
 | `currentGame` | Dateien | Min.* | Besonderheit | Regel-Datei |
 |---|---|---|---|---|
-| `STADT_LAND_FLUSS` | `StadtLandFlussEngine.jsx` | – | synchroner Timer über Server-Uhr, Abstimmung über Antworten | – |
+| `STADT_LAND_FLUSS` | `StadtLandFlussEngine.jsx`, `slfLogic.ts` | – (Teams ab 4) | synchroner Timer, Abstimmung Kategorie für Kategorie, Teams mit Hochrechnung | [slf](../../.claude/rules/slf.md) |
 | `CODENAMES` | `CodenamesEngine.jsx`, Wörter in `constants/gameData.js` | – | Teams + Spymaster | – |
 | `WERWOLF` | `WerwolfEngine.jsx` (Weiche), `WerwolfSingleDevice.jsx` | – | Mehrgeräte oder ein Handy | [single-device](../../.claude/rules/single-device.md) |
 | `WER_BIN_ICH` | `WerBinIchEngine.jsx` | – | Wörter schreiben, Rangfolge beim Erraten | – |
@@ -39,13 +39,17 @@ wird beim Spielstart aus `createInitialGameState()` in `constants/gameSetup.js` 
 **Stadt Land Fluss** (`StadtLandFlussEngine.jsx`)
 Phasen: `SETUP → STARTING → PLAYING → SUBMITTING → REVIEW → (nextRound|FINAL_RESULTS)`
 ```
+setup: { rounds, timer, categories, excludedLetters, mode: 'SOLO'|'TEAMS', teamCount, teams }  (vor dem Start)
 categories: string[]         maxRounds: number       timerLimit: number (30–240)
 currentRound: number         excludedLetters: string[]  letter: string
 startTimestamp: number       playingStartTime: number
+mode: 'SOLO'|'TEAMS'         teams: { red|blue|green|yellow: uid[] } | null
 answers: { [uid]: { [kategorie]: string } }
-votes:   { [uid]: { [kategorie]: { reject: uid[], duplicate: uid[] } } }
-gameScores: { [uid]: number }
+votes:   { [autor]: { [kategorieIndex]: { [wähler]: 'reject'|'accept'|'same:{uid}'|null } } }
+reviewIndex: number          (0…Kategorien-1 = Abstimmung, = Anzahl = Rundenwertung)
+gameScores: { [uid]: number }   teamScores: { [team]: number }  (hochgerechnet, pro Runde eingefroren)
 ```
+Wertung in `slfLogic.ts` (`scoreRound`, `teamRound`), Regeln in [slf](../../.claude/rules/slf.md).
 
 **Codenames** (`CodenamesEngine.jsx`)
 Phasen: `TEAM_SETUP → BOARD_SETUP → PLAYING → REVIEW`

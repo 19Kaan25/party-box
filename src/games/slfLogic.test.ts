@@ -1,0 +1,162 @@
+import { describe, expect, test } from 'vitest';
+import { normalize, matchesLetter, electorate, scoreRound, teamRound, placeNewcomers, type Votes } from './slfLogic';
+
+describe('normalize: was als dasselbe Wort gilt', () => {
+    test('Groß/klein, Umlaute, ß, Satzzeichen und Leerzeichen', () => {
+        expect(normalize(' München ')).toBe(normalize('muenchen'));
+        expect(normalize('Straße')).toBe(normalize('Strasse'));
+        expect(normalize('St. Pölten')).toBe(normalize('st poelten'));
+        expect(normalize('Café')).toBe(normalize('cafe'));
+    });
+    test('führender Artikel zählt nicht', () => {
+        expect(normalize('Der Rhein')).toBe(normalize('Rhein'));
+        expect(normalize('die Ärzte')).toBe(normalize('Ärzte'));
+    });
+    test('ein Wort, das nur aus einem Artikel besteht, bleibt erhalten', () => {
+        expect(normalize('Das')).toBe('das');
+    });
+});
+
+describe('matchesLetter: Anfangsbuchstabe', () => {
+    test('normaler Treffer, Umlaut zählt als Grundbuchstabe', () => {
+        expect(matchesLetter('Berlin', 'B')).toBe(true);
+        expect(matchesLetter('Österreich', 'O')).toBe(true);
+        expect(matchesLetter('Berlin', 'K')).toBe(false);
+    });
+    test('mit und ohne Artikel gültig, damit "Das Boot" bei D und bei B passt', () => {
+        expect(matchesLetter('Der Rhein', 'R')).toBe(true);
+        expect(matchesLetter('Das Boot', 'D')).toBe(true);
+        expect(matchesLetter('Das Boot', 'B')).toBe(true);
+    });
+});
+
+describe('electorate: wer über eine Antwort abstimmt', () => {
+    const pool = ['a', 'b', 'c', 'd'];
+    test('Jeder gegen jeden: alle außer dem Betroffenen', () => {
+        expect(electorate(pool, ['a'], null)).toEqual(['b', 'c', 'd']);
+    });
+    test('Teams: das eigene Team stimmt nicht mit', () => {
+        const teams = { red: ['a', 'b'], blue: ['c', 'd'] };
+        expect(electorate(pool, ['red'], teams)).toEqual(['c', 'd']);
+    });
+    test('sind alle betroffen, stimmen alle ab', () => {
+        const teams = { red: ['a', 'b'], blue: ['c', 'd'] };
+        expect(electorate(pool, ['red', 'blue'], teams)).toEqual(pool);
+    });
+});
+
+const cats = ['Stadt'];
+const pool = ['a', 'b', 'c', 'd'];
+const cell = (r: ReturnType<typeof scoreRound>, id: string) => r.cells[id][0];
+const run = (answers: Record<string, string>, votes: Votes = {}, opts: { teams?: Record<string, string[]> | null; voters?: string[] } = {}) =>
+    scoreRound({
+        categories: cats,
+        letter: 'B',
+        answers: Object.fromEntries(Object.entries(answers).map(([id, w]) => [id, { Stadt: w }])),
+        votes,
+        voters: opts.voters ?? pool,
+        teams: opts.teams ?? null,
+    });
+
+describe('scoreRound: Grundpunkte', () => {
+    test('einzige gültige Antwort 20, sonst 10, leer 0', () => {
+        expect(run({ a: 'Berlin', b: '' }).total).toEqual({ a: 20, b: 0 });
+        expect(run({ a: 'Berlin', b: 'Bremen' }).total).toEqual({ a: 10, b: 10 });
+    });
+    test('gleiche Antworten nach Normalisierung: beide 5', () => {
+        expect(run({ a: 'Bad Tölz', b: 'bad toelz', c: 'Bonn' }).total).toEqual({ a: 5, b: 5, c: 10 });
+    });
+});
+
+describe('scoreRound: Ungültig', () => {
+    test('Mehrheit der Stimmberechtigten (ohne Verfasser) lehnt ab', () => {
+        const votes: Votes = { a: { 0: { b: 'reject', c: 'reject' } } };
+        const r = run({ a: 'Bxyz', b: 'Bonn' }, votes);
+        expect(cell(r, 'a')).toMatchObject({ valid: false, points: 0, flip: 2, needed: 2 });
+        // Bonn ist jetzt die einzige gültige Antwort
+        expect(r.total.b).toBe(20);
+    });
+    test('Gleichstand reicht nicht: Antwort bleibt gültig', () => {
+        const votes: Votes = { a: { 0: { b: 'reject' } } };
+        expect(cell(run({ a: 'Berlin' }, votes, { voters: ['a', 'b', 'c'] }), 'a').valid).toBe(true);
+    });
+    test('Stimme des Verfassers zählt nicht', () => {
+        const votes: Votes = { a: { 0: { a: 'reject', b: 'reject' } } };
+        expect(cell(run({ a: 'Berlin' }, votes), 'a')).toMatchObject({ valid: true, flip: 1 });
+    });
+    test('wer nicht anwesend ist, zählt nicht für die Mehrheit', () => {
+        const votes: Votes = { a: { 0: { b: 'reject' } } };
+        expect(cell(run({ a: 'Berlin' }, votes, { voters: ['a', 'b'] }), 'a').valid).toBe(false);
+    });
+    test('Teams: Mitspieler aus dem eigenen Team können nicht retten oder kippen', () => {
+        const teams = { red: ['a', 'b'], blue: ['c', 'd'] };
+        const votes: Votes = { a: { 0: { b: 'reject', c: 'reject' } } };
+        expect(cell(run({ a: 'Berlin' }, votes, { teams }), 'a')).toMatchObject({ valid: true, flip: 1, needed: 2 });
+    });
+});
+
+describe('scoreRound: falscher Buchstabe', () => {
+    test('automatisch 0 Punkte, ohne Abstimmung', () => {
+        expect(cell(run({ a: 'Köln' }), 'a')).toMatchObject({ letterOk: false, valid: false, points: 0 });
+    });
+    test('die Mehrheit kann mit "zählt doch" widersprechen', () => {
+        const votes: Votes = { a: { 0: { b: 'accept', c: 'accept' } } };
+        expect(cell(run({ a: '7 Berge' }, votes), 'a')).toMatchObject({ letterOk: false, valid: true, points: 20 });
+    });
+    test('"reject" kippt eine falsch-geschriebene Antwort nicht zurück ins Gültige', () => {
+        const votes: Votes = { a: { 0: { b: 'reject', c: 'reject', d: 'reject' } } };
+        expect(cell(run({ a: 'Köln' }), 'a').valid).toBe(false);
+        expect(cell(run({ a: 'Köln' }, votes), 'a').valid).toBe(false);
+    });
+});
+
+describe('scoreRound: "Gleich wie …"', () => {
+    test('Mehrheit verbindet zwei Antworten: beide 5', () => {
+        // betroffen sind a und b, abstimmen dürfen c und d
+        const votes: Votes = { a: { 0: { c: 'same:b' } }, b: { 0: { d: 'same:a' } } };
+        const r = run({ a: 'Brandenburg an der Havel', b: 'Brandenburg', c: 'Bonn' }, votes);
+        expect(r.total).toEqual({ a: 5, b: 5, c: 10 });
+        expect(r.links[0]).toEqual([{ a: 'a', b: 'b', count: 2, needed: 2, linked: true }]);
+    });
+    test('ohne Mehrheit bleibt es bei 10', () => {
+        const votes: Votes = { a: { 0: { c: 'same:b' } } };
+        expect(run({ a: 'Brandenburg an der Havel', b: 'Brandenburg' }, votes).total).toEqual({ a: 10, b: 10 });
+    });
+    test('eine ungültige Antwort zieht die andere nicht mit runter', () => {
+        const votes: Votes = {
+            a: { 0: { b: 'reject', c: 'reject', d: 'same:b' } },
+            b: { 0: { c: 'same:a' } },
+        };
+        expect(run({ a: 'Brandenburg an der Havel', b: 'Brandenburg' }, votes).total).toEqual({ a: 0, b: 20 });
+    });
+});
+
+describe('teamRound: ungleich große Teams', () => {
+    const teams = { red: ['a', 'b', 'c'], blue: ['d', 'e'] };
+    const total = { a: 10, b: 10, c: 10, d: 20, e: 10 };
+    test('kleineres Team wird auf die Größe des größten hochgerechnet', () => {
+        const r = teamRound({ total, teams, submitted: ['a', 'b', 'c', 'd', 'e'] });
+        expect(r.red).toEqual({ sum: 30, active: 3, factor: 1, score: 30 });
+        expect(r.blue).toEqual({ sum: 30, active: 2, factor: 1.5, score: 45 });
+    });
+    test('gleich große Teams: einfach die Summe', () => {
+        const r = teamRound({ total, teams, submitted: ['a', 'b', 'd', 'e'] });
+        expect(r.red.score).toBe(20);
+        expect(r.blue.score).toBe(30);
+    });
+    test('wer nicht abgegeben hat (weg), zählt nicht zur Teamgröße', () => {
+        const r = teamRound({ total, teams, submitted: ['a', 'd', 'e'] });
+        expect(r.red).toEqual({ sum: 10, active: 1, factor: 2, score: 20 });
+    });
+    test('Team ohne Abgabe bekommt 0', () => {
+        expect(teamRound({ total, teams, submitted: ['a'] }).blue).toEqual({ sum: 0, active: 0, factor: 0, score: 0 });
+    });
+});
+
+describe('placeNewcomers', () => {
+    test('Neue landen im jeweils kleinsten Team, Weggegangene bleiben drin', () => {
+        const teams = { red: ['a', 'b'], blue: ['c'] };
+        expect(placeNewcomers(teams, ['a', 'b', 'c', 'x', 'y'])).toEqual({ red: ['a', 'b', 'y'], blue: ['c', 'x'] });
+        expect(placeNewcomers(teams, ['a'])).toBe(teams);
+    });
+});

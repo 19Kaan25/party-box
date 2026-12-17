@@ -1,0 +1,153 @@
+/**
+ * Stadt Land Fluss — reine Wertungslogik ohne React, damit sie testbar ist
+ * und in Supabase-Phase 5 in eine RPC wandern kann.
+ *
+ * Grundsatz der Abstimmung: Wer von einer Entscheidung selbst betroffen ist
+ * (Verfasser, im Teammodus sein ganzes Team), stimmt nicht mit. Entschieden
+ * wird mit echter Mehrheit der Anwesenden; Gleichstand ändert nichts.
+ */
+
+/** Eine Stimme: ungültig, „zählt doch“ (bei falschem Buchstaben) oder „gleich wie {uid}“. */
+export type Vote = 'reject' | 'accept' | `same:${string}`;
+/** votes[autor][kategorieIndex][wähler]; Kategorie als Index, weil Namen Punkte enthalten dürfen. */
+export type Votes = Record<string, Record<string, Record<string, Vote | null>>>;
+export type Answers = Record<string, Record<string, string>>;
+export type Teams = Record<string, string[]>;
+
+export interface Cell {
+    word: string;
+    letterOk: boolean;
+    valid: boolean;
+    duplicate: boolean;
+    points: number;
+    /** Stimmen gegen den Normalfall (reject bei passendem, accept bei falschem Buchstaben). */
+    flip: number;
+    needed: number;
+}
+export interface Link { a: string; b: string; count: number; needed: number; linked: boolean }
+
+export const POINTS = { UNIQUE: 20, NORMAL: 10, DUPLICATE: 5 } as const;
+
+const ARTICLE = /^(der|die|das|den|dem|des|ein|eine|einen|the)\s+/;
+const stripMarks = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const alnum = (s: string) => s.replace(/[^a-z0-9]/g, '');
+
+/** Vergleichsschlüssel: „Der Rhein“ = „rhein“, „München“ = „Muenchen“. */
+export function normalize(word: string): string {
+    const folded = stripMarks(word.trim().toLowerCase()
+        .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss'));
+    return alnum(folded.replace(ARTICLE, '')) || alnum(folded);
+}
+
+/** Beginnt das Wort (mit oder ohne Artikel) mit dem Buchstaben? Ä zählt als A. */
+export function matchesLetter(word: string, letter: string): boolean {
+    const base = stripMarks(word.trim().toLowerCase());
+    const l = letter.toLowerCase();
+    return [base, base.replace(ARTICLE, '')].some((c) => alnum(c)[0] === l);
+}
+
+/** Seite eines Spielers: im Teammodus sein Team, sonst er selbst. */
+export function sideOf(id: string, teams: Teams | null): string {
+    if (!teams) return id;
+    return Object.keys(teams).find((k) => teams[k].includes(id)) ?? id;
+}
+
+/** Stimmberechtigte: Anwesende ohne die betroffenen Seiten — sind alle betroffen, alle. */
+export function electorate(pool: string[], affected: string[], teams: Teams | null): string[] {
+    const free = pool.filter((id) => !affected.includes(sideOf(id, teams)));
+    return free.length ? free : pool;
+}
+
+const majority = (n: number) => Math.floor(n / 2) + 1;
+
+interface RoundInput {
+    categories: string[];
+    letter: string;
+    answers: Answers;
+    votes: Votes;
+    /** Anwesende, die diese Runde abgegeben haben. */
+    voters: string[];
+    teams: Teams | null;
+}
+
+export function scoreRound({ categories, letter, answers, votes, voters, teams }: RoundInput) {
+    const ids = Object.keys(answers);
+    const total: Record<string, number> = Object.fromEntries(ids.map((id) => [id, 0]));
+    const cells: Record<string, Record<number, Cell>> = Object.fromEntries(ids.map((id) => [id, {}]));
+    const links: Record<number, Link[]> = {};
+    const voteOf = (author: string, ci: number, voter: string) => votes[author]?.[ci]?.[voter] ?? null;
+
+    categories.forEach((cat, ci) => {
+        // 1. Gültigkeit jeder Antwort
+        ids.forEach((id) => {
+            const word = (answers[id]?.[cat] || '').trim();
+            const letterOk = !word || matchesLetter(word, letter);
+            const voters_ = electorate(voters, [sideOf(id, teams)], teams);
+            const flip = voters_.filter((v) => voteOf(id, ci, v) === (letterOk ? 'reject' : 'accept')).length;
+            const needed = majority(voters_.length);
+            const valid = !!word && (letterOk ? flip < needed : flip >= needed);
+            cells[id][ci] = { word, letterOk, valid, duplicate: false, points: 0, flip, needed };
+        });
+
+        // 2. Gleiche Antworten: automatisch per Schlüssel, sonst per „Gleich wie …“-Mehrheit
+        const valid = ids.filter((id) => cells[id][ci].valid);
+        const group: Record<string, string> = Object.fromEntries(valid.map((id) => [id, id]));
+        const root = (id: string): string => (group[id] === id ? id : root(group[id]));
+        const join = (a: string, b: string) => { group[root(a)] = root(b); };
+
+        valid.forEach((a, i) => valid.slice(i + 1).forEach((b) => {
+            if (normalize(cells[a][ci].word) === normalize(cells[b][ci].word)) join(a, b);
+        }));
+
+        const filled = ids.filter((id) => cells[id][ci].word);
+        links[ci] = [];
+        filled.forEach((a, i) => filled.slice(i + 1).forEach((b) => {
+            const voters_ = electorate(voters, [sideOf(a, teams), sideOf(b, teams)], teams);
+            const count = voters_.filter((v) => voteOf(a, ci, v) === `same:${b}` || voteOf(b, ci, v) === `same:${a}`).length;
+            if (!count) return;
+            const needed = majority(voters_.length);
+            const linked = count >= needed && a in group && b in group;
+            links[ci].push({ a, b, count, needed, linked });
+            if (linked) join(a, b);
+        }));
+
+        // 3. Punkte
+        valid.forEach((id) => {
+            const duplicate = valid.some((o) => o !== id && root(o) === root(id));
+            const points = duplicate ? POINTS.DUPLICATE : valid.length === 1 ? POINTS.UNIQUE : POINTS.NORMAL;
+            Object.assign(cells[id][ci], { duplicate, points });
+            total[id] += points;
+        });
+    });
+
+    return { total, cells, links };
+}
+
+export interface TeamResult { sum: number; active: number; factor: number; score: number }
+
+/**
+ * Teampunkte einer Runde: Summe der Mitglieder, hochgerechnet auf das größte Team.
+ * Gezählt wird, wer diese Runde abgegeben hat — wer geht, verzerrt nichts.
+ */
+export function teamRound({ total, teams, submitted }: { total: Record<string, number>; teams: Teams; submitted: string[] }) {
+    const active = Object.fromEntries(Object.entries(teams).map(([k, m]) => [k, m.filter((id) => submitted.includes(id))]));
+    const biggest = Math.max(0, ...Object.values(active).map((m) => m.length));
+    return Object.fromEntries(Object.entries(active).map(([k, m]): [string, TeamResult] => {
+        const sum = m.reduce((s, id) => s + (total[id] || 0), 0);
+        const factor = m.length ? biggest / m.length : 0;
+        return [k, { sum, active: m.length, factor, score: Math.round(sum * factor) }];
+    }));
+}
+
+/** Spieler ohne Team (später dazugekommen) ins jeweils kleinste Team setzen. */
+export function placeNewcomers(teams: Teams, ids: string[]): Teams {
+    const assigned = new Set(Object.values(teams).flat());
+    const newcomers = ids.filter((id) => !assigned.has(id));
+    if (!newcomers.length) return teams;
+    const next = Object.fromEntries(Object.entries(teams).map(([k, m]) => [k, [...m]]));
+    newcomers.forEach((id) => {
+        const smallest = Object.keys(next).reduce((a, b) => (next[b].length < next[a].length ? b : a));
+        next[smallest].push(id);
+    });
+    return next;
+}

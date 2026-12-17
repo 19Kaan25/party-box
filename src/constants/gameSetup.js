@@ -89,6 +89,7 @@ export function createRestartGameState(gameKey, previousState = {}) {
             maxRounds: previousState.maxRounds,
             timerLimit: previousState.timerLimit,
             excludedLetters: previousState.excludedLetters,
+            setup: previousState.setup,   // Modus und Teams
         });
     }
 
