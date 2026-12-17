@@ -30,4 +30,6 @@ Festgeschrieben wird sie erst, wenn der Host weiterschaltet.
   `nextRound` per `placeNewcomers` im kleinsten Team.
 - **Abstimmung:** eine Kategorie nach der anderen, der Host blättert (`reviewIndex`), damit am Handy
   alle dasselbe sehen und laut diskutieren können. `reviewIndex === Anzahl Kategorien` ist die Rundenwertung.
+- **Buchstaben:** `pickLetter` zieht nur, was weder ausgeschlossen noch in `usedLetters` steht;
+  erst wenn alle durch sind, beginnt der Vorrat von vorn.
 - **Fertig!** beendet die Runde für alle und fragt deshalb vorher nach.

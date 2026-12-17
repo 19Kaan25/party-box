@@ -42,6 +42,7 @@ Phasen: `SETUP → STARTING → PLAYING → SUBMITTING → REVIEW → (nextRound
 setup: { rounds, timer, categories, excludedLetters, mode: 'SOLO'|'TEAMS', teamCount, teams }  (vor dem Start)
 categories: string[]         maxRounds: number       timerLimit: number (30–240)
 currentRound: number         excludedLetters: string[]  letter: string
+usedLetters: string[]        (schon gespielte Buchstaben, keiner doppelt bis alle durch sind)
 startTimestamp: number       playingStartTime: number
 mode: 'SOLO'|'TEAMS'         teams: { red|blue|green|yellow: uid[] } | null
 answers: { [uid]: { [kategorie]: string } }

@@ -7,6 +7,20 @@
  * wird mit echter Mehrheit der Anwesenden; Gleichstand ändert nichts.
  */
 
+import { ALPHABET } from '../utils/helpers';
+
+/**
+ * Buchstabe für die nächste Runde: weder ausgeschlossen noch in dieser Partie schon dran.
+ * Erst wenn alle durch sind, beginnt der Vorrat von vorn.
+ */
+export function pickLetter(excluded: string[], used: string[], random: () => number = Math.random): string {
+    const allowed = ALPHABET.filter((l) => !excluded.includes(l));
+    if (!allowed.length) return 'A';
+    const fresh = allowed.filter((l) => !used.includes(l));
+    const pool = fresh.length ? fresh : allowed;
+    return pool[Math.floor(random() * pool.length)];
+}
+
 /** Eine Stimme: ungültig, „zählt doch“ (bei falschem Buchstaben) oder „gleich wie {uid}“. */
 export type Vote = 'reject' | 'accept' | `same:${string}`;
 /** votes[autor][kategorieIndex][wähler]; Kategorie als Index, weil Namen Punkte enthalten dürfen. */

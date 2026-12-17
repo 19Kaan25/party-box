@@ -8,7 +8,7 @@ import { Chips, Section, TeamSection } from './ActivitySetup';
 import { TeamToken } from './ActivityBoard';
 import { TEAM_INFO, teamLayout } from './activityUi';
 import { dealTeams, rankOf, globalPointsFor } from './activityLogic';
-import { scoreRound, teamRound, placeNewcomers, electorate, sideOf } from './slfLogic';
+import { scoreRound, teamRound, placeNewcomers, electorate, sideOf, pickLetter } from './slfLogic';
 
 const MIN_TEAM_PLAYERS = 4;
 const MODE_OPTIONS = [['SOLO', 'Jeder gegen jeden'], ['TEAMS', 'Teams']];
@@ -201,12 +201,6 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
     else updateSetup('excludedLetters', [...excludedLetters, letter]);
   };
 
-  const getValidLetter = (excluded) => {
-    const available = ALPHABET.filter(l => !excluded.includes(l));
-    if (available.length === 0) return 'A';
-    // eslint-disable-next-line react-hooks/purity -- nur im Klick-Handler, nicht beim Rendern
-    return available[Math.floor(Math.random() * available.length)];
-  };
 
   const startGame = async () => {
     if (setupCategories.length === 0) return alert('Bitte wähle mindestens eine Kategorie.');
@@ -219,7 +213,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
     if (isNaN(finalTimer)) finalTimer = 90;
     finalTimer = Math.max(30, Math.min(240, finalTimer));
 
-    const letter = getValidLetter(excludedLetters);
+    const letter = pickLetter(excludedLetters, []);
     const lobbyRef = doc(db, 'lobbies', lobbyCode);
 
     await updateDoc(lobbyRef, {
@@ -229,6 +223,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
       'gameState.currentRound': 1,
       'gameState.excludedLetters': excludedLetters,
       'gameState.letter': letter,
+      'gameState.usedLetters': [letter],
       'gameState.mode': setupMode,
       'gameState.teams': setupMode === 'TEAMS' ? layout.teams : null,
       'gameState.gameScores': {},
@@ -256,7 +251,8 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
   };
 
   const nextRound = async () => {
-    const letter = getValidLetter(gameState.excludedLetters || []);
+    const usedLetters = gameState.usedLetters || [];
+    const letter = pickLetter(gameState.excludedLetters || [], usedLetters);
     const lobbyRef = doc(db, 'lobbies', lobbyCode);
 
     await updateDoc(lobbyRef, {
@@ -264,6 +260,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
       ...(teams ? { 'gameState.teams': placeNewcomers(teams, players.map(p => p.id)) } : {}),
       'gameState.currentRound': gameState.currentRound + 1,
       'gameState.letter': letter,
+      'gameState.usedLetters': [...usedLetters, letter],
       'gameState.phase': 'STARTING',
       // eslint-disable-next-line react-hooks/purity -- startGame/nextRound laufen nur per Klick, nicht beim Rendern
       'gameState.startTimestamp': Date.now() + 4000,

@@ -1,5 +1,23 @@
 import { describe, expect, test } from 'vitest';
-import { normalize, matchesLetter, electorate, scoreRound, teamRound, placeNewcomers, type Votes } from './slfLogic';
+import { normalize, matchesLetter, electorate, scoreRound, teamRound, placeNewcomers, pickLetter, type Votes } from './slfLogic';
+
+describe('pickLetter: kein Buchstabe doppelt in einer Partie', () => {
+    test('nie ein schon gespielter oder ausgeschlossener Buchstabe', () => {
+        const used: string[] = [];
+        for (let i = 0; i < 24; i++) used.push(pickLetter(['Q', 'X'], used));
+        expect(new Set(used).size).toBe(24);
+        expect(used).not.toContain('Q');
+        expect(used).not.toContain('X');
+    });
+    test('sind alle durch, geht es von vorn los (ohne die ausgeschlossenen)', () => {
+        const all = 'ABCDEFGHIJKLMNOPQRSTUVWXY'.split('');
+        expect(pickLetter(['Z'], all, () => 0)).toBe('A');
+        expect(pickLetter(['A'], all.filter((l) => l !== 'A').concat('Z'), () => 0)).toBe('B');
+    });
+    test('alles ausgeschlossen: A als Notlösung', () => {
+        expect(pickLetter('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), [])).toBe('A');
+    });
+});
 
 describe('normalize: was als dasselbe Wort gilt', () => {
     test('Groß/klein, Umlaute, ß, Satzzeichen und Leerzeichen', () => {
