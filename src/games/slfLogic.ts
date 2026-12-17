@@ -64,6 +64,14 @@ export function matchesLetter(word: string, letter: string): boolean {
     return [base, base.replace(ARTICLE, '')].some((c) => alnum(c)[0] === l);
 }
 
+/** „Fertig“ ist erst möglich, wenn jedes Feld ausgefüllt ist und mit dem Rundenbuchstaben beginnt. */
+export function canFinish(answers: Record<string, string>, categories: string[], letter: string): boolean {
+    return categories.every((cat) => {
+        const word = (answers[cat] || '').trim();
+        return !!word && matchesLetter(word, letter);
+    });
+}
+
 /** Seite eines Spielers: im Teammodus sein Team, sonst er selbst. */
 export function sideOf(id: string, teams: Teams | null): string {
     if (!teams) return id;

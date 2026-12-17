@@ -37,7 +37,7 @@ test('Stadt Land Fluss im Teammodus: Ablehnung, Doppelt und Teamsumme', async ({
     await host.getByPlaceholder('3').fill('1');
     await host.getByRole('button', { name: 'Spiel starten' }).click();
 
-    // Nur die erste Kategorie (Stadt) wird ausgefüllt.
+    // Stadt füllen alle aus, Land und Fluss nur der Host (er beendet die Runde).
     const letterBox = host.getByText('Der Buchstabe ist').locator('xpath=following-sibling::div');
     await expect(letterBox).toHaveText(/^[A-Z]$/, { timeout: 15_000 });
     const L = (await letterBox.textContent())!.trim();
@@ -45,7 +45,13 @@ test('Stadt Land Fluss im Teammodus: Ablehnung, Doppelt und Teamsumme', async ({
     for (const [i, page] of all.entries()) {
         await page.getByRole('textbox').first().fill(Object.values(words)[i]);
     }
-    await host.getByRole('button', { name: /Fertig!/ }).click();
+    const finish = host.getByRole('button', { name: /Fertig!/ });
+    await expect(finish).toBeDisabled();   // Land und Fluss fehlen noch
+    await host.getByRole('textbox').nth(1).fill(`${L}and`);
+    await host.getByRole('textbox').nth(2).fill(`${L === 'Q' ? 'X' : 'Q'}fluss`);
+    await expect(finish).toBeDisabled();   // falscher Buchstabe
+    await host.getByRole('textbox').nth(2).fill(`${L}fluss`);
+    await finish.click();
 
     for (const page of all) await expect(page.getByRole('heading', { name: 'Stadt', level: 2 })).toBeVisible();
 
@@ -71,9 +77,9 @@ test('Stadt Land Fluss im Teammodus: Ablehnung, Doppelt und Teamsumme', async ({
         await host.getByRole('button', { name: step }).click();
     }
 
-    // Hosti 0, Berta und Cem je 5, Dana 10 → zusammen 20, egal wie gelost wurde
+    // Stadt: Hosti 0, Berta und Cem je 5, Dana 10; dazu Hosti 2 × 20 für Land und Fluss → zusammen 60
     const chip = (name: string, pts: number) => guests[2].getByText(new RegExp(`^${name}( \\(Du\\))? \\+${pts}$`));
-    await expect(chip('Hosti', 0)).toBeVisible();
+    await expect(chip('Hosti', 40)).toBeVisible();
     await expect(chip('Berta', 5)).toBeVisible();
     await expect(chip('Cem', 5)).toBeVisible();
     await expect(chip('Dana', 10)).toBeVisible();
@@ -82,7 +88,7 @@ test('Stadt Land Fluss im Teammodus: Ablehnung, Doppelt und Teamsumme', async ({
         const text = await guests[2].getByRole('region', { name }).innerText();
         return Number(text.match(/\+(\d+)/)![1]);
     }));
-    expect(teamTotals[0] + teamTotals[1]).toBe(20);
+    expect(teamTotals[0] + teamTotals[1]).toBe(60);
 
     // letzte Runde: kein „Spiel abbrechen“ mehr
     await expect(host.getByRole('button', { name: 'Spiel abbrechen' })).toHaveCount(0);

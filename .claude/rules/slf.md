@@ -37,4 +37,5 @@ Festgeschrieben wird sie erst, wenn der Host weiterschaltet.
   alle dasselbe sehen und laut diskutieren können. `reviewIndex === Anzahl Kategorien` ist die Rundenwertung.
 - **Buchstaben:** `pickLetter` zieht nur, was weder ausgeschlossen noch in `usedLetters` steht;
   erst wenn alle durch sind, beginnt der Vorrat von vorn.
-- **Fertig!** beendet die Runde für alle und fragt deshalb vorher nach.
+- **Fertig!** beendet die Runde für alle. Klickbar ist der Knopf erst, wenn jedes Feld ausgefüllt ist und
+  mit dem Rundenbuchstaben beginnt (`canFinish`); eine Nachfrage gibt es nicht.

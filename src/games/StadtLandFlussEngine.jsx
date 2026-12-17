@@ -8,7 +8,7 @@ import { Chips, Section, TeamSection } from './ActivitySetup';
 import { TeamToken } from './ActivityBoard';
 import { TEAM_INFO, teamLayout } from './activityUi';
 import { dealTeams, rankOf, globalPointsFor } from './activityLogic';
-import { scoreRound, teamRound, placeNewcomers, deciders, sideOf, pickLetter } from './slfLogic';
+import { scoreRound, teamRound, placeNewcomers, deciders, sideOf, pickLetter, canFinish } from './slfLogic';
 
 const MIN_TEAM_PLAYERS = 4;
 const MODE_OPTIONS = [['SOLO', 'Jeder gegen jeden'], ['TEAMS', 'Teams']];
@@ -438,6 +438,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
 
   // During the game (answering)
   if (gameState.phase === 'PLAYING') {
+    const finishable = canFinish(localAnswers, gameState.categories || [], gameState.letter || '');
     return (
         <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8 relative">
           <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} absolute={false} maxWidthClass="max-w-2xl" />
@@ -474,12 +475,15 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
                   </div>
               ))}
 
+              {/* Erst klickbar, wenn alles ausgefüllt ist — so beendet niemand die Runde aus Versehen */}
               <button
-                  onClick={() => { if (window.confirm('Runde für alle beenden?')) triggerRoundEnd(); }}
-                  className="w-full mt-6 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-400 hover:to-emerald-500 text-white font-bold py-4 px-4 rounded-xl transition-all active:scale-95 shadow-lg shadow-green-900/20"
+                  onClick={triggerRoundEnd}
+                  disabled={!finishable}
+                  className="w-full mt-6 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-400 hover:to-emerald-500 disabled:from-slate-700 disabled:to-slate-700 disabled:text-slate-400 disabled:shadow-none disabled:active:scale-100 text-white font-bold py-4 px-4 rounded-xl transition-all active:scale-95 shadow-lg shadow-green-900/20"
               >
                 Fertig! (Beendet Runde für alle)
               </button>
+              {!finishable && <p className="text-xs text-slate-500 text-center mt-2">Erst alle Felder mit {gameState.letter} ausfüllen.</p>}
             </div>
           </div>
         </div>

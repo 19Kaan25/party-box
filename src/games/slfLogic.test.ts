@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { normalize, matchesLetter, deciders, scoreRound, teamRound, placeNewcomers, pickLetter, type Votes, type Referee } from './slfLogic';
+import { normalize, matchesLetter, deciders, scoreRound, teamRound, placeNewcomers, pickLetter, canFinish, type Votes, type Referee } from './slfLogic';
 
 describe('pickLetter: kein Buchstabe doppelt in einer Partie', () => {
     test('nie ein schon gespielter oder ausgeschlossener Buchstabe', () => {
@@ -203,5 +203,20 @@ describe('placeNewcomers', () => {
         const teams = { red: ['a', 'b'], blue: ['c'] };
         expect(placeNewcomers(teams, ['a', 'b', 'c', 'x', 'y'])).toEqual({ red: ['a', 'b', 'y'], blue: ['c', 'x'] });
         expect(placeNewcomers(teams, ['a'])).toBe(teams);
+    });
+});
+
+describe('canFinish: „Fertig“ erst, wenn alles passt', () => {
+    const cats2 = ['Stadt', 'Land'];
+    test('alle Felder mit dem Rundenbuchstaben', () => {
+        expect(canFinish({ Stadt: 'Berlin', Land: 'Belgien' }, cats2, 'B')).toBe(true);
+        expect(canFinish({ Stadt: 'Berlin', Land: 'die Bahamas' }, cats2, 'B')).toBe(true);
+    });
+    test('ein Feld leer oder nur Leerzeichen', () => {
+        expect(canFinish({ Stadt: 'Berlin' }, cats2, 'B')).toBe(false);
+        expect(canFinish({ Stadt: 'Berlin', Land: '  ' }, cats2, 'B')).toBe(false);
+    });
+    test('ein Feld mit falschem Anfangsbuchstaben', () => {
+        expect(canFinish({ Stadt: 'Berlin', Land: 'Kanada' }, cats2, 'B')).toBe(false);
     });
 });
