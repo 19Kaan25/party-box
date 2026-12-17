@@ -53,9 +53,6 @@ describe('deciders: wer über eine Antwort entscheidet', () => {
     test('Abstimmung: alle außer dem Verfasser, auch sein Team', () => {
         expect(deciders(pool, ['a'], 'VOTE', 'h')).toEqual(['b', 'c', 'd']);
     });
-    test('„Gleich wie“: beide Verfasser stimmen nicht mit', () => {
-        expect(deciders(pool, ['a', 'b'], 'VOTE', 'h')).toEqual(['c', 'd']);
-    });
     test('sind alle betroffen, stimmen alle ab', () => {
         expect(deciders(['a', 'b'], ['a', 'b'], 'VOTE', 'h')).toEqual(['a', 'b']);
     });
@@ -125,10 +122,10 @@ describe('scoreRound: Host entscheidet', () => {
             .toMatchObject({ valid: false, flip: 1, needed: 1 });
         expect(cell(run({ b: 'Berlin' }, { b: { 0: { c: 'reject', d: 'reject' } } }, { referee: 'HOST' }), 'b').valid).toBe(true);
     });
-    test('auch über die eigene Antwort und über „Gleich wie“', () => {
+    test('auch über die eigene Antwort und über Doppelt', () => {
         expect(cell(run({ a: 'Berlin' }, { a: { 0: { a: 'reject' } } }, { referee: 'HOST' }), 'a').valid).toBe(false);
-        const r = run({ b: 'Brandenburg an der Havel', c: 'Brandenburg' }, { b: { 0: { a: 'same:c' } } }, { referee: 'HOST' });
-        expect(r.total).toEqual({ b: 5, c: 5 });
+        const r = run({ b: 'Brandenburg an der Havel', c: 'Brandenburg' }, { b: { 0: { a: 'dup' } } }, { referee: 'HOST' });
+        expect(r.total).toEqual({ b: 5, c: 10 });
     });
 });
 
@@ -147,24 +144,26 @@ describe('scoreRound: falscher Buchstabe', () => {
     });
 });
 
-describe('scoreRound: "Gleich wie …"', () => {
-    test('Mehrheit verbindet zwei Antworten: beide 5', () => {
-        // betroffen sind a und b, abstimmen dürfen nur c und d → beide nötig
-        const votes: Votes = { a: { 0: { c: 'same:b' } }, b: { 0: { d: 'same:a' } } };
+describe('scoreRound: Doppelt', () => {
+    test('Mehrheit markiert eine Antwort als doppelt: 5 Punkte, gleiche Schwelle wie Ungültig', () => {
+        // 4 Anwesende → 3 nötig; abstimmen dürfen alle außer dem Verfasser
+        const votes: Votes = { a: { 0: { b: 'dup', c: 'dup', d: 'dup' } } };
         const r = run({ a: 'Brandenburg an der Havel', b: 'Brandenburg', c: 'Bonn' }, votes);
-        expect(r.total).toEqual({ a: 5, b: 5, c: 10 });
-        expect(r.links[0]).toEqual([{ a: 'a', b: 'b', count: 2, needed: 2, linked: true }]);
+        expect(cell(r, 'a')).toMatchObject({ valid: true, duplicate: true, points: 5, dup: 3, needed: 3 });
+        expect(r.total).toEqual({ a: 5, b: 10, c: 10 });
+    });
+    test('jede Stimme zählt mit, auch die eines anderen „Doppelten“', () => {
+        // b hat die Partner-Antwort geschrieben, darf über a aber abstimmen
+        const votes: Votes = { a: { 0: { b: 'dup' } } };
+        expect(cell(run({ a: 'Brandenburg an der Havel', b: 'Brandenburg' }, votes), 'a')).toMatchObject({ dup: 1, needed: 3, duplicate: false });
     });
     test('ohne Mehrheit bleibt es bei 10', () => {
-        const votes: Votes = { a: { 0: { c: 'same:b' } } };
+        const votes: Votes = { a: { 0: { c: 'dup', d: 'dup' } } };
         expect(run({ a: 'Brandenburg an der Havel', b: 'Brandenburg' }, votes).total).toEqual({ a: 10, b: 10 });
     });
-    test('eine ungültige Antwort zieht die andere nicht mit runter', () => {
-        const votes: Votes = {
-            a: { 0: { b: 'reject', c: 'reject', d: 'reject' } },
-            b: { 0: { c: 'same:a', d: 'same:a' } },
-        };
-        expect(run({ a: 'Brandenburg an der Havel', b: 'Brandenburg' }, votes).total).toEqual({ a: 0, b: 20 });
+    test('ungültig schlägt doppelt: 0 Punkte', () => {
+        const votes: Votes = { a: { 0: { b: 'reject', c: 'reject', d: 'reject' } } };
+        expect(cell(run({ a: 'Bxyz' }, votes), 'a')).toMatchObject({ valid: false, points: 0 });
     });
 });
 

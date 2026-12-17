@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { doc, updateDoc } from '../lib/firestoreBridge';
-import { Settings, Dices, List, Trash2, Plus, X, ThumbsDown, ThumbsUp, Equal, Trophy, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Settings, Dices, List, Trash2, Plus, X, ThumbsDown, ThumbsUp, Files, Trophy, ChevronLeft, ChevronRight } from 'lucide-react';
 
 import GameHeader from '../components/GameHeader';
 import { ALPHABET } from '../utils/helpers';
@@ -17,7 +17,6 @@ const ACCENT = 'bg-purple-600 border-purple-500';
 
 export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby, onlineIds }) {
   const { gameState, players, id: lobbyCode } = lobby;
-  const [pickSameFor, setPickSameFor] = useState(null); // Antwort, für die "Gleich wie …" gerade gewählt wird
   const nameOf = (id) => players.find(p => p.id === id)?.name || '?';
   const [localAnswers, setLocalAnswers] = useState({});
 
@@ -489,7 +488,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
   // reviewIndex === Anzahl Kategorien ist die Rundenwertung.
   if (gameState.phase === 'REVIEW') {
     const categories = gameState.categories || [];
-    const { total, cells, links, teamResult } = scoreCurrentRound();
+    const { total, cells, teamResult } = scoreCurrentRound();
     const isLastRound = gameState.currentRound >= gameState.maxRounds;
     const reviewIndex = Math.min(gameState.reviewIndex ?? 0, categories.length);
     const teamOrder = teams ? Object.keys(teams) : [];
@@ -505,8 +504,6 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
 
     if (reviewIndex < categories.length) {
       const ci = reviewIndex;
-      const filled = authors.filter(id => cells[id][ci].word);
-      const catLinks = links[ci] || [];
       const isLastCat = ci === categories.length - 1;
 
       return (
@@ -531,7 +528,6 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
                 const c = cells[id][ci];
                 const canVote = !!c.word && deciders(voterPool, [id], referee, lobby.hostId).includes(user.uid);
                 const mine = myVote(id, ci);
-                const sameTarget = mine?.startsWith('same:') ? mine.slice(5) : null;
                 let status = null;
                 if (c.word && !c.valid) status = c.letterOk ? 'Ungültig' : `Beginnt nicht mit ${gameState.letter}`;
                 else if (c.word && !c.letterOk) status = 'Zählt trotz Buchstabe';
@@ -555,49 +551,25 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
                     {canVote && (
                       <div className="flex gap-2 mt-3">
                         {c.letterOk ? (
-                          <VoteButton active={mine === 'reject'} tone="red" onClick={() => castVote(id, ci, 'reject')}>
-                            <ThumbsDown size={16} /> Ungültig <Count c={c} />
-                          </VoteButton>
+                          <>
+                            <VoteButton active={mine === 'reject'} tone="red" onClick={() => castVote(id, ci, 'reject')}>
+                              <ThumbsDown size={16} /> Ungültig <Count n={c.flip} of={c.needed} />
+                            </VoteButton>
+                            <VoteButton active={mine === 'dup'} tone="orange" onClick={() => castVote(id, ci, 'dup')}>
+                              <Files size={16} /> Doppelt <Count n={c.dup} of={c.needed} />
+                            </VoteButton>
+                          </>
                         ) : (
                           <VoteButton active={mine === 'accept'} tone="green" onClick={() => castVote(id, ci, 'accept')}>
-                            <ThumbsUp size={16} /> Zählt doch <Count c={c} />
+                            <ThumbsUp size={16} /> Zählt doch <Count n={c.flip} of={c.needed} />
                           </VoteButton>
                         )}
-                        {filled.length > 1 && (
-                          <VoteButton active={!!sameTarget} tone="orange" onClick={() => setPickSameFor(pickSameFor === id ? null : id)}>
-                            <Equal size={16} /> {sameTarget ? `Gleich wie ${nameOf(sameTarget)}` : 'Gleich wie …'}
-                          </VoteButton>
-                        )}
-                      </div>
-                    )}
-
-                    {canVote && pickSameFor === id && (
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {filled.filter(o => o !== id).map(o => (
-                          <button
-                            key={o}
-                            onClick={() => { castVote(id, ci, `same:${o}`); setPickSameFor(null); }}
-                            className={`px-3 py-2 rounded-xl border text-sm ${sameTarget === o ? 'bg-orange-500/20 border-orange-500/50 text-orange-200' : 'bg-slate-900 border-slate-700 text-slate-200'}`}
-                          >
-                            {cells[o][ci].word} <span className="text-slate-500">({nameOf(o)})</span>
-                          </button>
-                        ))}
                       </div>
                     )}
                   </article>
                 );
               })}
             </div>
-
-            {catLinks.length > 0 && (
-              <div className="mt-4 bg-slate-800/60 rounded-2xl p-4 border border-slate-700 text-sm space-y-1">
-                {catLinks.map(l => (
-                  <p key={`${l.a}-${l.b}`} className={l.linked ? 'text-orange-300' : 'text-slate-400'}>
-                    „{cells[l.a][ci].word}“ = „{cells[l.b][ci].word}“ · {l.linked ? 'zählt als doppelt' : `${l.count}/${l.needed} Stimmen`}
-                  </p>
-                ))}
-              </div>
-            )}
 
             {isHost ? (
               <div className="mt-8 flex gap-3">
@@ -806,7 +778,7 @@ function VoteButton({ active, tone, onClick, children }) {
   );
 }
 
-/** Stand der Abstimmung, z. B. 1/2. */
-function Count({ c }) {
-  return c.flip > 0 ? <span className="opacity-80">{c.flip}/{c.needed}</span> : null;
+/** Stand der Abstimmung, z. B. 1/3 — immer sichtbar, damit jeder weiß, wie viele noch fehlen. */
+function Count({ n, of }) {
+  return <span className="opacity-80 tabular-nums">{n}/{of}</span>;
 }

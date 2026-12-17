@@ -16,7 +16,7 @@ async function openPlayer(browser: Browser, nickname: string): Promise<Page> {
  * Teams werden zufällig gemischt. Deshalb stimmt jeder dort ab, wo er darf (die Knöpfe
  * sieht nur, wer nicht im Team des Verfassers ist) — das Ergebnis hängt so nicht vom Los ab.
  */
-test('Stadt Land Fluss im Teammodus: Ablehnung, „Gleich wie …" und Teamsumme', async ({ browser }) => {
+test('Stadt Land Fluss im Teammodus: Ablehnung, Doppelt und Teamsumme', async ({ browser }) => {
     const host = await openPlayer(browser, 'Hosti');
     await host.getByRole('button', { name: 'Neue Lobby erstellen' }).click();
     const codeHeading = host.getByRole('heading', { level: 2, name: /^[A-Z0-9]{4}$/ });
@@ -55,19 +55,17 @@ test('Stadt Land Fluss im Teammodus: Ablehnung, „Gleich wie …" und Teamsumme
         const reject = hostCard.getByRole('button', { name: /Ungültig/ });
         if (await reject.isVisible()) await reject.click();
 
-        // Berta „Gleich wie" Cem — über die Karte, auf der man abstimmen darf (oder gar nicht)
-        for (const [from, to] of [['Berta', 'Cem'], ['Cem', 'Berta']]) {
-            const card = page.getByRole('article', { name: from });
-            const same = card.getByRole('button', { name: /Gleich wie/ });
-            if (!(await same.isVisible())) continue;
-            await same.click();
-            await card.getByRole('button', { name: new RegExp(`\\(${to}\\)`) }).click();
-            break;
+        // „Luv Nord" und „Luv" sind dieselbe Stadt: beide als doppelt markieren, wo man darf
+        for (const name of ['Berta', 'Cem']) {
+            const dup = page.getByRole('article', { name }).getByRole('button', { name: /Doppelt/ });
+            if (await dup.isVisible()) await dup.click();
         }
     }
 
     await expect(host.getByRole('article', { name: 'Hosti' }).getByText('Ungültig', { exact: true })).toBeVisible();
-    await expect(host.getByText('zählt als doppelt')).toBeVisible();
+    // 3 Anwesende außer dem Verfasser, 3 nötig → jeweils 3/3
+    await expect(host.getByRole('article', { name: 'Berta' }).getByRole('button', { name: /Doppelt 3\/3/ })).toBeVisible();
+    await expect(guests[0].getByRole('article', { name: 'Berta' }).getByText('Doppelt', { exact: true })).toBeVisible();
 
     for (const step of ['Weiter: Land', 'Weiter: Fluss', 'Zur Rundenwertung']) {
         await host.getByRole('button', { name: step }).click();

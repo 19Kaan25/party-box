@@ -47,7 +47,7 @@ startTimestamp: number       playingStartTime: number
 mode: 'SOLO'|'TEAMS'         teams: { red|blue|green|yellow: uid[] } | null
 referee: 'VOTE'|'HOST'       (wer über Ungültig/Gleich entscheidet)
 answers: { [uid]: { [kategorie]: string } }
-votes:   { [autor]: { [kategorieIndex]: { [wähler]: 'reject'|'accept'|'same:{uid}'|null } } }
+votes:   { [autor]: { [kategorieIndex]: { [wähler]: 'reject'|'dup'|'accept'|null } } }
 reviewIndex: number          (0…Kategorien-1 = Abstimmung, = Anzahl = Rundenwertung)
 gameScores: { [uid]: number }   teamScores: { [team]: number }  (hochgerechnet, pro Runde eingefroren)
 ```

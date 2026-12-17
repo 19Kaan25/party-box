@@ -13,14 +13,15 @@ Die Wertung steckt komplett in [slfLogic.ts](../../src/games/slfLogic.ts) (getes
 Festgeschrieben wird sie erst, wenn der Host weiterschaltet.
 
 - **Punkte:** 20, wenn man als Einziger eine gültige Antwort hat, 10 normal, 5 bei Gleichheit.
-  „Gleich“ heißt dasselbe Wort nach `normalize()`, also ohne Unterschied bei Groß/klein,
-  ä/ae, ß/ss, Satzzeichen oder führendem Artikel, oder per Mehrheit „Gleich wie …“ verbunden.
-  Eine Verbindung macht immer **beide** Antworten doppelt.
+  „Doppelt“ heißt dasselbe Wort nach `normalize()`, also ohne Unterschied bei Groß/klein,
+  ä/ae, ß/ss, Satzzeichen oder führendem Artikel, oder per Mehrheit mit „Doppelt“ markiert
+  (Stimme `dup`, gleiche Stimmberechtigte und Schwelle wie „Ungültig“, gilt nur für diese eine Antwort).
+  Bei Hand-Markierung muss jede der gleichen Antworten einzeln markiert werden.
 - **Falscher Anfangsbuchstabe** gibt automatisch 0 Punkte. Geprüft wird mit und ohne Artikel,
   sodass „Das Boot“ bei D und bei B passt. Die Mehrheit kann mit „Zählt doch“ widersprechen.
 - **Wer entscheidet** (Einstellung `referee`, Standard `VOTE`):
   - `VOTE`: Anwesende (`onlineIds`), die diese Runde abgegeben haben, außer dem Verfasser, im Teammodus
-    also auch sein Team (bei „Gleich wie“ ohne beide Verfasser). Nötig ist mehr als die Hälfte **aller**
+    also auch sein Team. Nötig ist mehr als die Hälfte **aller**
     Anwesenden, höchstens so viele, wie abstimmen dürfen. Der Verfasser zählt damit wie „bleibt“.
     Sonst hätten bei zwei gleich großen Teams die Gegner allein immer die Mehrheit.
   - `HOST`: Ein Tipp des Hosts (`lobby.hostId`) entscheidet, auch über seine eigene Antwort.

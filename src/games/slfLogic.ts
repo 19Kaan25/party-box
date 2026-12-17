@@ -23,8 +23,8 @@ export function pickLetter(excluded: string[], used: string[], random: () => num
     return pool[Math.floor(random() * pool.length)];
 }
 
-/** Eine Stimme: ungültig, „zählt doch“ (bei falschem Buchstaben) oder „gleich wie {uid}“. */
-export type Vote = 'reject' | 'accept' | `same:${string}`;
+/** Eine Stimme: ungültig, doppelt oder „zählt doch“ (bei falschem Buchstaben). */
+export type Vote = 'reject' | 'dup' | 'accept';
 /** votes[autor][kategorieIndex][wähler]; Kategorie als Index, weil Namen Punkte enthalten dürfen. */
 export type Votes = Record<string, Record<string, Record<string, Vote | null>>>;
 export type Answers = Record<string, Record<string, string>>;
@@ -39,9 +39,10 @@ export interface Cell {
     points: number;
     /** Stimmen gegen den Normalfall (reject bei passendem, accept bei falschem Buchstaben). */
     flip: number;
+    /** Stimmen für „Doppelt“. */
+    dup: number;
     needed: number;
 }
-export interface Link { a: string; b: string; count: number; needed: number; linked: boolean }
 
 export const POINTS = { UNIQUE: 20, NORMAL: 10, DUPLICATE: 5 } as const;
 
@@ -69,7 +70,7 @@ export function sideOf(id: string, teams: Teams | null): string {
     return Object.keys(teams).find((k) => teams[k].includes(id)) ?? id;
 }
 
-/** Wer über eine Antwort (bzw. ein Paar) entscheidet; Verfasser nicht — sind alle betroffen, alle. */
+/** Wer über eine Antwort entscheidet; der Verfasser nicht — sind alle betroffen, alle. */
 export function deciders(pool: string[], authors: string[], referee: Referee, host: string): string[] {
     if (referee === 'HOST') return [host];
     const free = pool.filter((id) => !authors.includes(id));
@@ -97,7 +98,6 @@ export function scoreRound({ categories, letter, answers, votes, voters, referee
     const ids = Object.keys(answers);
     const total: Record<string, number> = Object.fromEntries(ids.map((id) => [id, 0]));
     const cells: Record<string, Record<number, Cell>> = Object.fromEntries(ids.map((id) => [id, {}]));
-    const links: Record<number, Link[]> = {};
     const voteOf = (author: string, ci: number, voter: string) => votes[author]?.[ci]?.[voter] ?? null;
 
     categories.forEach((cat, ci) => {
@@ -108,42 +108,24 @@ export function scoreRound({ categories, letter, answers, votes, voters, referee
             const who = deciders(voters, [id], referee, host);
             const flip = who.filter((v) => voteOf(id, ci, v) === (letterOk ? 'reject' : 'accept')).length;
             const needed = neededFor(who, voters, referee);
+            const dup = who.filter((v) => voteOf(id, ci, v) === 'dup').length;
             const valid = !!word && (letterOk ? flip < needed : flip >= needed);
-            cells[id][ci] = { word, letterOk, valid, duplicate: false, points: 0, flip, needed };
+            cells[id][ci] = { word, letterOk, valid, duplicate: false, points: 0, flip, dup, needed };
         });
 
-        // 2. Gleiche Antworten: automatisch per Schlüssel, sonst per „Gleich wie …“-Mehrheit
+        // 2. Doppelt: automatisch bei gleichem Schlüssel oder per Mehrheit markiert
         const valid = ids.filter((id) => cells[id][ci].valid);
-        const group: Record<string, string> = Object.fromEntries(valid.map((id) => [id, id]));
-        const root = (id: string): string => (group[id] === id ? id : root(group[id]));
-        const join = (a: string, b: string) => { group[root(a)] = root(b); };
-
-        valid.forEach((a, i) => valid.slice(i + 1).forEach((b) => {
-            if (normalize(cells[a][ci].word) === normalize(cells[b][ci].word)) join(a, b);
-        }));
-
-        const filled = ids.filter((id) => cells[id][ci].word);
-        links[ci] = [];
-        filled.forEach((a, i) => filled.slice(i + 1).forEach((b) => {
-            const who = deciders(voters, [a, b], referee, host);
-            const count = who.filter((v) => voteOf(a, ci, v) === `same:${b}` || voteOf(b, ci, v) === `same:${a}`).length;
-            if (!count) return;
-            const needed = neededFor(who, voters, referee);
-            const linked = count >= needed && a in group && b in group;
-            links[ci].push({ a, b, count, needed, linked });
-            if (linked) join(a, b);
-        }));
-
-        // 3. Punkte
-        valid.forEach((id) => {
-            const duplicate = valid.some((o) => o !== id && root(o) === root(id));
+        const keys = valid.map((id) => normalize(cells[id][ci].word));
+        valid.forEach((id, i) => {
+            const c = cells[id][ci];
+            const duplicate = keys.filter((k) => k === keys[i]).length > 1 || c.dup >= c.needed;
             const points = duplicate ? POINTS.DUPLICATE : valid.length === 1 ? POINTS.UNIQUE : POINTS.NORMAL;
-            Object.assign(cells[id][ci], { duplicate, points });
+            Object.assign(c, { duplicate, points });
             total[id] += points;
         });
     });
 
-    return { total, cells, links };
+    return { total, cells };
 }
 
 export interface TeamResult { sum: number; active: number; factor: number; score: number }
