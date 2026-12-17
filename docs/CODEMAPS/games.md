@@ -39,13 +39,14 @@ wird beim Spielstart aus `createInitialGameState()` in `constants/gameSetup.js` 
 **Stadt Land Fluss** (`StadtLandFlussEngine.jsx`)
 Phasen: `SETUP → STARTING → PLAYING → SUBMITTING → REVIEW → (nextRound|FINAL_RESULTS)`
 ```
-setup: { rounds, timer, categories, excludedLetters, mode: 'SOLO'|'TEAMS', referee, teamCount, teams }  (vor dem Start)
+setup: { rounds, timer, categories, excludedLetters, mode: 'SOLO'|'TEAMS', referee, balance, teamCount, teams }  (vor dem Start)
 categories: string[]         maxRounds: number       timerLimit: number (30–240)
 currentRound: number         excludedLetters: string[]  letter: string
 usedLetters: string[]        (schon gespielte Buchstaben, keiner doppelt bis alle durch sind)
 startTimestamp: number       playingStartTime: number
 mode: 'SOLO'|'TEAMS'         teams: { red|blue|green|yellow: uid[] } | null
-referee: 'VOTE'|'HOST'       (wer über Ungültig/Gleich entscheidet)
+referee: 'VOTE'|'HOST'       (wer über Ungültig/Doppelt entscheidet)
+balance: boolean             (Ausgleich bei ungleichen Teams, Standard true)
 answers: { [uid]: { [kategorie]: string } }
 votes:   { [autor]: { [kategorieIndex]: { [wähler]: 'reject'|'dup'|'accept'|null } } }
 reviewIndex: number          (0…Kategorien-1 = Abstimmung, = Anzahl = Rundenwertung)

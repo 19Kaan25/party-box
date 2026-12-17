@@ -13,6 +13,7 @@ import { scoreRound, teamRound, placeNewcomers, deciders, sideOf, pickLetter } f
 const MIN_TEAM_PLAYERS = 4;
 const MODE_OPTIONS = [['SOLO', 'Jeder gegen jeden'], ['TEAMS', 'Teams']];
 const REFEREE_OPTIONS = [['VOTE', 'Alle stimmen ab'], ['HOST', 'Host entscheidet']];
+const BALANCE_OPTIONS = [[true, 'An'], [false, 'Aus']];
 const ACCENT = 'bg-purple-600 border-purple-500';
 
 export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby, onlineIds }) {
@@ -35,6 +36,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
   const canTeams = players.length >= MIN_TEAM_PLAYERS;
   const setupMode = canTeams ? (setupDraft.mode || 'SOLO') : 'SOLO';
   const setupReferee = setupDraft.referee || 'VOTE';
+  const setupBalance = setupDraft.balance ?? true;
   const referee = gameState.referee || 'VOTE';
   const layout = teamLayout(players, { teamCount: setupDraft.teamCount ?? 2, teams: setupDraft.teams || {} });
 
@@ -228,6 +230,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
       'gameState.usedLetters': [letter],
       'gameState.mode': setupMode,
       'gameState.referee': setupReferee,
+      'gameState.balance': setupBalance,
       'gameState.teams': setupMode === 'TEAMS' ? layout.teams : null,
       'gameState.gameScores': {},
       'gameState.teamScores': {},
@@ -296,7 +299,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
       referee,
       host: lobby.hostId,
     });
-    const teamResult = teams ? teamRound({ total: result.total, teams, submitted: Object.keys(answers) }) : null;
+    const teamResult = teams ? teamRound({ total: result.total, teams, submitted: Object.keys(answers), balance: gameState.balance ?? true }) : null;
     return { ...result, teamResult };
   };
 
@@ -337,7 +340,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
                   hint={!canTeams
                     ? `Teams gibt es erst ab ${MIN_TEAM_PLAYERS} Spielern.`
                     : setupMode === 'TEAMS'
-                      ? 'Jeder schreibt auf seinem Handy, die Punkte des Teams werden addiert. Kleinere Teams werden auf die Größe des größten hochgerechnet. Gleiche Wörter im eigenen Team zählen auch als doppelt — sprecht euch leise ab.'
+                      ? 'Jeder schreibt auf seinem Handy, die Punkte des Teams werden addiert. Gleiche Wörter im eigenen Team zählen auch als doppelt — sprecht euch leise ab.'
                       : 'Jeder spielt für sich.'}
                 >
                   {canTeams && <Chips options={MODE_OPTIONS} value={setupMode} onChange={setMode} active={ACCENT} />}
@@ -351,7 +354,17 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
                   <Chips options={REFEREE_OPTIONS} value={setupReferee} onChange={(v) => updateSetup('referee', v)} active={ACCENT} />
                 </Section>
                 {setupMode === 'TEAMS' && (
-                  <TeamSection players={players} layout={layout} isHost={isHost} updateSetup={updateSetup} accent={ACCENT} />
+                  <>
+                    <TeamSection players={players} layout={layout} isHost={isHost} updateSetup={updateSetup} accent={ACCENT} />
+                    <Section
+                      title="Ausgleich bei ungleich großen Teams"
+                      hint={setupBalance
+                        ? 'Ein kleineres Team bekommt für jeden fehlenden Spieler seinen eigenen Durchschnitt dazu.'
+                        : 'Aus: Es zählt nur die Summe — z. B. wenn bewusst 2 Starke gegen 3 spielen sollen.'}
+                    >
+                      <Chips options={BALANCE_OPTIONS} value={setupBalance} onChange={(v) => updateSetup('balance', v)} active={ACCENT} />
+                    </Section>
+                  </>
                 )}
                 {isHost && teamBlockReason && <p className="text-sm text-amber-400 mb-4">{teamBlockReason}</p>}
 
@@ -619,9 +632,9 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
                       <span className={`font-bold flex items-center gap-2 ${TEAM_INFO[k].text}`}><TeamToken team={k} size={16} /> Team {TEAM_INFO[k].label}</span>
                       <span className="font-mono font-black text-xl">+{r.score}</span>
                     </div>
-                    {r.factor !== 1 && r.active > 0 && (
+                    {r.factor > 1 && (
                       <p className="text-xs text-slate-400 mb-2">
-                        {r.sum} Pkt von {r.active} {r.active === 1 ? 'Person' : 'Personen'} × {r.factor.toLocaleString('de-DE', { maximumFractionDigits: 2 })} = {r.score} (hochgerechnet aufs größte Team)
+                        {r.sum} Pkt + {Math.round(r.factor * r.active) - r.active} × Ø {(r.sum / r.active).toLocaleString('de-DE', { maximumFractionDigits: 1 })} für fehlende Spieler = {r.score}
                       </p>
                     )}
                     <div className="flex flex-wrap gap-2 text-sm">

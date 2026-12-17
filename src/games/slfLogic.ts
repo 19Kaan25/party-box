@@ -131,15 +131,16 @@ export function scoreRound({ categories, letter, answers, votes, voters, referee
 export interface TeamResult { sum: number; active: number; factor: number; score: number }
 
 /**
- * Teampunkte einer Runde: Summe der Mitglieder, hochgerechnet auf das größte Team.
- * Gezählt wird, wer diese Runde abgegeben hat — wer geht, verzerrt nichts.
+ * Teampunkte einer Runde: Summe der Mitglieder; mit Ausgleich bekommt das Team für jeden
+ * fehlenden Spieler (bis zur Größe des größten Teams) den eigenen Durchschnitt dazu —
+ * dasselbe wie Summe × größtes/eigenes. Gezählt wird, wer diese Runde abgegeben hat.
  */
-export function teamRound({ total, teams, submitted }: { total: Record<string, number>; teams: Teams; submitted: string[] }) {
+export function teamRound({ total, teams, submitted, balance = true }: { total: Record<string, number>; teams: Teams; submitted: string[]; balance?: boolean }) {
     const active = Object.fromEntries(Object.entries(teams).map(([k, m]) => [k, m.filter((id) => submitted.includes(id))]));
     const biggest = Math.max(0, ...Object.values(active).map((m) => m.length));
     return Object.fromEntries(Object.entries(active).map(([k, m]): [string, TeamResult] => {
         const sum = m.reduce((s, id) => s + (total[id] || 0), 0);
-        const factor = m.length ? biggest / m.length : 0;
+        const factor = !m.length ? 0 : balance ? biggest / m.length : 1;
         return [k, { sum, active: m.length, factor, score: Math.round(sum * factor) }];
     }));
 }

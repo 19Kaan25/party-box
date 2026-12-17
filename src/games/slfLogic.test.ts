@@ -184,6 +184,15 @@ describe('teamRound: ungleich große Teams', () => {
         const r = teamRound({ total, teams, submitted: ['a', 'd', 'e'] });
         expect(r.red).toEqual({ sum: 10, active: 1, factor: 2, score: 20 });
     });
+    test('entspricht „fehlende Spieler bekommen den Teamdurchschnitt“', () => {
+        // 2 gegen 4: 100 + 300 = 400, plus 2 × Ø 200 = 800
+        const r = teamRound({ total: { a: 100, b: 300, c: 0, d: 0, e: 0, f: 0 }, teams: { red: ['a', 'b'], blue: ['c', 'd', 'e', 'f'] }, submitted: ['a', 'b', 'c', 'd', 'e', 'f'] });
+        expect(r.red.score).toBe(400 + 2 * 200);
+    });
+    test('Ausgleich ausgeschaltet: einfach die Summe', () => {
+        const r = teamRound({ total, teams, submitted: ['a', 'b', 'c', 'd', 'e'], balance: false });
+        expect(r.blue).toEqual({ sum: 30, active: 2, factor: 1, score: 30 });
+    });
     test('Team ohne Abgabe bekommt 0', () => {
         expect(teamRound({ total, teams, submitted: ['a'] }).blue).toEqual({ sum: 0, active: 0, factor: 0, score: 0 });
     });

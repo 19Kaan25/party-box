@@ -28,8 +28,9 @@ Festgeschrieben wird sie erst, wenn der Host weiterschaltet.
 - **Stimmen:** eine pro Person und Antwort unter `votes.{autor}.{kategorieIndex}.{wähler}`. Jeder
   schreibt nur seinen eigenen Pfad, so überschreibt gleichzeitiges Tippen keine fremde Stimme.
   Kategorien stehen als **Index** im Pfad, weil ein frei getippter Name Punkte enthalten kann.
-- **Teams** (ab 4 Spielern, mindestens 2 pro Team): Die Summe der Mitglieder wird auf das größte
-  Team hochgerechnet (`Summe × größtes/eigenes`, gerundet). Gezählt wird, wer in der Runde abgegeben hat.
+- **Teams** (ab 4 Spielern, mindestens 2 pro Team): Mit Ausgleich (`balance`, Standard an, im Setup
+  abschaltbar) bekommt ein kleineres Team für jeden fehlenden Spieler seinen Durchschnitt dazu,
+  rechnerisch `Summe × größtes/eigenes`, gerundet. Ohne Ausgleich zählt nur die Summe. Gezählt wird, wer in der Runde abgegeben hat.
   Der Faktor wird pro Runde in `teamScores` eingefroren. Wer später dazukommt, landet bei
   `nextRound` per `placeNewcomers` im kleinsten Team.
 - **Abstimmung:** eine Kategorie nach der anderen, der Host blättert (`reviewIndex`), damit am Handy
