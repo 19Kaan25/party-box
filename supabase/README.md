@@ -46,6 +46,7 @@ Ausführung siehe „Verifizieren" unten.
 | `20260809090100_legacy_patch_activity.sql` | `legacy_apply_patch()` mappt `'ACTIVITY'` auf den neuen Enum-Wert |
 | `20260810090000_game_key_tabu.sql` | Enum-Wert `tabu` für `lobbies.current_game` — allein in einer eigenen Datei |
 | `20260810090100_legacy_patch_tabu.sql` | `legacy_apply_patch()` mappt `'TABU'` auf den neuen Enum-Wert |
+| `20261219120000_rename_game_key_finto.sql` | Enum-Wert `sprueche_klopfer` → `finto` umbenannt (Finto ersetzt Sprücheklopfer), `legacy_apply_patch()` mappt `'FINTO'` |
 
 ## RPCs
 

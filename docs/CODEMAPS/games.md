@@ -22,7 +22,7 @@ Stand: 19.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arb
 | `WERWOLF` | `WerwolfEngine.jsx` (Weiche), `WerwolfSingleDevice.jsx` | – | Mehrgeräte oder ein Handy | [single-device](../../.claude/rules/single-device.md) |
 | `WER_BIN_ICH` | `WerBinIchEngine.jsx` | – | Wörter schreiben, Rangfolge beim Erraten | – |
 | `IMPOSTER` | `ImposterEngine.jsx` (Weiche), `ImposterSingleDevice.jsx`, `ImposterSetupPanels.jsx`, `imposterWords.js` | 3 / 2 mit einem Handy | Wortkategorien in `constants/gameData.js` | [single-device](../../.claude/rules/single-device.md) |
-| `SPRUECHE_KLOPFER` | `SpruecheklopferEngine.jsx`, `constants/bluffStatements.json` | 3 | anonym abstimmen, ohne Timer | [spruecheklopfer](../../.claude/rules/spruecheklopfer.md) |
+| `FINTO` | `FintoEngine.tsx`, `fintoLogic.ts`, `constants/fintoQuestions.json` | 3 | Bluff-Quiz: Lügen erfinden, Wahrheit finden, Timer | [finto](../../.claude/rules/finto.md) |
 | `ACTIVITY` | `ActivityEngine.jsx`, `ActivityBoard/Canvas/Panels/Setup.jsx`, `activityLogic.js`, `activityUi.js`, `constants/activity*.json` | 3 | Zeichnung über Broadcast-Kanal, nicht im gameState | [activity](../../.claude/rules/activity.md) |
 | `TABU` | `TabuEngine.jsx`, `TabuSetup.jsx`, `tabuLogic.js`, `tabuUi.js`, `constants/tabuCards.json` + Activity-Tabu-Karten | 3 | Buzzern der Aufpasser | [tabu](../../.claude/rules/tabu.md) |
 | `JEOPARDY` | `JeopardyEngine.tsx`, `JeopardySetup.tsx`, `JeopardyModerator.tsx`, `jeopardyLogic.ts`, `jeopardyCatalog.ts`, `constants/jeopardy/*.json` (eine Datei je Kategorie) | 2 (+ Moderator) | zwei Modi (Der Reihe nach / Buzzer), optionaler Moderator mit eigener Ansicht | [jeopardy](../../.claude/rules/jeopardy.md) |
@@ -177,4 +177,12 @@ buzz: { [n]: uid[] }   ← arrayUnion, Reihenfolge = Ankunft beim Server
 ```
 
 
-**Sprücheklopfer**: Phasen und Felder in [.claude/rules/spruecheklopfer.md](../../.claude/rules/spruecheklopfer.md).
+**Finto** (`FintoEngine.tsx`, 19.12.2026, ersetzt Sprücheklopfer)
+Phasen: `SETUP → WRITING → VOTING → REVEAL → (WRITING …) → RESULTS`.
+```
+setup: { rounds 5|8|10, seconds (Knopf oder eigene Eingabe, beim Start auf 5–300 begrenzt) }
+round, questionIds: Fragen-id[] (beim Start gezogen), seconds, endsAt (serverNowMs)
+answers: { [uid]: Lüge | '' (gepasst) }   votes: { [uid]: Index in options }
+options: [{ text, authors: uid[], truth? }]  ← Host mischt einmal beim Wechsel zu VOTING
+scores: { [uid]: number }   lastPoints: { [uid]: Punkte der letzten Runde }
+```

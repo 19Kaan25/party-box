@@ -157,7 +157,7 @@ export function applyMoves(before, moves, goal, three) {
     return pos;
 }
 
-/** Platz bei Gleichstand teilen (wie rankOf() im Sprücheklopfer). */
+/** Platz bei Gleichstand teilen (wie in allen Engines mit Rangliste). */
 export function rankOf(value, values) {
     return values.filter((v) => v > value).length + 1;
 }
