@@ -97,6 +97,8 @@ Der erste Lauf direkt nach `db:start` kann an der Realtime-Prüfung scheitern (K
 
 **Entwickelt wird gegen das Dev-Projekt „Party-box-test“ (`bncyydrhptuctposjftw`), nie gegen die Produktion.**
 Grund: das lokale Supabase in Docker belegt über 10 GB. Es bleibt möglich (`pnpm db:start`, die CI nutzt es).
+Das Dev-Projekt liegt in einem **eigenen Supabase-Konto** (pro Konto nur 2 kostenlose Projekte, das Produktionskonto
+hat schon zwei). Das Produktionskonto ist dort als Developer eingeladen: ein CLI-Login mit ihm sieht beide Projekte.
 Welche DB `pnpm dev` und `pnpm test:e2e` nehmen, entscheidet die Env-Datei:
 
 - `.env.development.local` (gitignored, URL + anon-Key des Dev-Projekts) hat Vorrang. Wer sie löscht, landet beim lokalen Docker.

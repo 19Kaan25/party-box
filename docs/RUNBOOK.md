@@ -6,6 +6,8 @@ Wiederkehrende Abläufe. Voraussetzung immer: `nvm use`.
 
 Standard ist das Dev-Projekt „Party-box-test“ (`bncyydrhptuctposjftw`), kein Docker nötig: die gitignorierte
 `.env.development.local` (URL + anon-Key) hat Vorrang vor `.env.development`. Ohne sie greift das lokale Docker-Supabase.
+Das Dev-Projekt gehört einem zweiten Supabase-Konto; die CLI bleibt mit dem Produktionskonto angemeldet, das dort als
+Developer eingeladen ist. Sieht `pnpm exec supabase projects list` nur eins der Projekte, ist das falsche Konto angemeldet.
 
 | Ziel | Befehl |
 |---|---|
