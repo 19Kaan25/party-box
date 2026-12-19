@@ -4,12 +4,16 @@ Wiederkehrende Abläufe. Voraussetzung immer: `nvm use`.
 
 ## Lokale Entwicklung
 
+Standard ist das Dev-Projekt „Party-box-test“ (`bncyydrhptuctposjftw`), kein Docker nötig: die gitignorierte
+`.env.development.local` (URL + anon-Key) hat Vorrang vor `.env.development`. Ohne sie greift das lokale Docker-Supabase.
+
 | Ziel | Befehl |
 |---|---|
-| Supabase starten (Docker) | `pnpm db:start` |
-| DB auf Migrationen + Testdaten zurücksetzen | `pnpm db:reset` |
-| DB-Typen neu erzeugen | `pnpm db:types` |
-| App starten | `pnpm dev` (zeigt dank `.env.development` auf `127.0.0.1:54321`) |
+| App starten | `pnpm dev` (Dev-Projekt, ohne `.env.development.local` `127.0.0.1:54321`) |
+| DB-Typen aus dem Dev-Projekt | `pnpm exec supabase gen types typescript --remote > src/lib/database.types.ts` |
+| Supabase starten (nur Docker) | `pnpm db:start` |
+| DB auf Migrationen + Testdaten zurücksetzen (nur Docker) | `pnpm db:reset` |
+| DB-Typen neu erzeugen (nur Docker) | `pnpm db:types` |
 | Mit Handys im WLAN | `pnpm dev:lan` |
 | Mehrere Spieler in einem Fenster | `pnpm dev`, dann `http://localhost:5173/?devLab=1` |
 | Studio / Mails | http://127.0.0.1:54323 / http://127.0.0.1:54324 |
@@ -22,17 +26,19 @@ Wiederkehrende Abläufe. Voraussetzung immer: `nvm use`.
 | `pnpm verify` | lint, typecheck, test, check:cards, build. Pflicht vor jedem Commit |
 | `pnpm db:verify` | SQL-Prüfskripte + zwei echte Clients, nur gegen lokal. Erster Lauf nach `db:start` kann an Realtime scheitern (Kaltstart): wiederholen |
 | `pnpm test:watch` | Tests im Beobachtungsmodus |
-| `pnpm test:e2e` | Mehrspieler-E2E (Playwright) gegen das lokale Supabase; startet selbst einen Dev-Server auf Port 5180. Einmalig vorher: `pnpm exec playwright install chromium`. Jeder Spieler ist eine anonyme Anmeldung, lokal sind 30 pro Stunde erlaubt |
+| `pnpm test:e2e` | Mehrspieler-E2E (Playwright) gegen das Dev-Projekt (bzw. lokal, s. o.); startet selbst einen Dev-Server auf Port 5180. Einmalig vorher: `pnpm exec playwright install chromium`. Jeder Spieler ist eine anonyme Anmeldung, lokal sind 30 pro Stunde erlaubt |
 
 ## Neue Migration
 
 1. Datei `supabase/migrations/YYYYMMDDHHMMSS_beschreibung.sql` anlegen.
-2. `pnpm db:reset` (wendet alles neu an) und `pnpm db:verify`.
-3. `pnpm db:types`, Typen mitcommitten.
+2. **Der Projektinhaber** wendet sie aufs Dev-Projekt an: `pnpm exec supabase db push --remote`
+   (die CLI ist mit dem Dev-Projekt verknüpft). Mit Docker stattdessen `pnpm db:reset` und `pnpm db:verify`.
+3. Typen neu erzeugen (s. o.), mitcommitten.
 4. Nach dem Merge wendet **der Projektinhaber** sie auf Produktion an:
-   `pnpm exec supabase db push --remote`. Claude macht das nie.
+   `pnpm exec supabase db push --remote=wlgvwpkqtiymlpctgufb`. Claude macht beides nie.
 
-Produktion nur lesend abfragen: `pnpm exec supabase db query --remote --read-only "…"`.
+Produktion nur lesend abfragen: `pnpm exec supabase db query --remote=wlgvwpkqtiymlpctgufb --read-only "…"`.
+`--remote` ohne Wert trifft das Dev-Projekt.
 
 ## Ausrollen
 

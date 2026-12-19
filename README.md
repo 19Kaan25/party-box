@@ -6,8 +6,7 @@
 nvm use                 # Node 24 aus .nvmrc
 corepack enable pnpm    # einmalig: pnpm 12 aus package.json
 pnpm install
-pnpm db:start           # lokales Supabase in Docker (Docker Desktop muss laufen)
-pnpm dev
+pnpm dev                # gegen das Dev-Supabase-Projekt (.env.development.local, s. docs/RUNBOOK.md)
 ```
 
 ## Entwicklungs-Spielerlabor
@@ -39,8 +38,8 @@ bis zur Auswertung geändert werden kann. Bei Gleichstand entscheidet das Los
 unter den Höchstplatzierten. Ein rausgewählter Imposter darf das Wort einmal
 erraten, sofern es mindestens einen Unschuldigen gab.
 
-> `pnpm dev` verwendet das lokale Supabase aus `pnpm db:start` (Docker), nicht
-> die Produktions-Datenbank. Testlobbys und Testspieler landen nur auf deinem Mac.
+> `pnpm dev` verwendet das Dev-Supabase-Projekt (ohne `.env.development.local` das lokale
+> aus `pnpm db:start`), nie die Produktions-Datenbank. Testlobbys und Testspieler landen nicht bei echten Spielern.
 
 ## Navigation während eines Spiels
 

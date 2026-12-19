@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// E2E gegen das LOKALE Supabase (pnpm db:start): der Dev-Server liest .env.development.
+// E2E gegen dieselbe DB wie `pnpm dev`: das Dev-Projekt aus .env.development.local, sonst das lokale aus .env.development.
 // Eigener Port, damit ein laufendes `pnpm dev` nicht stört.
 const PORT = 5180;
 

@@ -90,24 +90,29 @@ dann `pnpm install`. Kein npm mehr: `package-lock.json` gibt es nicht. Neues Pak
 Install-Skript: pnpm blockiert es, in `pnpm-workspace.yaml` unter `allowBuilds` freigeben.
 
 `pnpm dev` · `pnpm build` (nach `dist/`) · `pnpm preview` · `pnpm lint` (ESLint 9 Flat Config) ·
-`pnpm test` (Vitest, einmal) · `pnpm test:watch` · `pnpm test:e2e` (Playwright, mehrere Spieler, braucht `pnpm db:start`) · `pnpm check:cards` (Karten-JSON).
+`pnpm test` (Vitest, einmal) · `pnpm test:watch` · `pnpm test:e2e` (Playwright, mehrere Spieler, gegen das Dev-Projekt, s. u.) · `pnpm check:cards` (Karten-JSON).
 `pnpm db:verify` führt die DB-Prüfskripte (`scripts/verify-*.sql` per psql im Container,
 `verify-phase0b/c.mjs` mit zwei echten Clients) gegen das **lokale** Supabase aus.
 Der erste Lauf direkt nach `db:start` kann an der Realtime-Prüfung scheitern (Kaltstart), dann wiederholen.
 
-**Entwickelt wird gegen ein lokales Supabase in Docker, nie gegen die Produktion.**
-Docker Desktop starten, dann `pnpm db:start` (alle Migrationen + `supabase/seed.sql`).
-`pnpm dev` liest `.env.development` (lokale Standard-Schlüssel, committet) und zeigt damit
-auf `127.0.0.1:54321`; `vite build` liest sie nicht und nimmt die Produktionswerte aus `.env.local`.
-`pnpm db:reset` setzt die lokale DB auf Migrationen + Testdaten zurück
-(Demo-Login `anna@partybox.local` / `partybox-demo`, befreundet mit `ben@…`).
-Mit Handys im WLAN: `pnpm dev:lan`. Studio: http://127.0.0.1:54323, Mails: http://127.0.0.1:54324.
+**Entwickelt wird gegen das Dev-Projekt „Party-box-test“ (`bncyydrhptuctposjftw`), nie gegen die Produktion.**
+Grund: das lokale Supabase in Docker belegt über 10 GB. Es bleibt möglich (`pnpm db:start`, die CI nutzt es).
+Welche DB `pnpm dev` und `pnpm test:e2e` nehmen, entscheidet die Env-Datei:
 
-Die Supabase-CLI ohne Flag zielt auf den lokalen Stack. `--remote` (Produktion, Projekt
-`wlgvwpkqtiymlpctgufb`) nur bewusst und nur lesend:
+- `.env.development.local` (gitignored, URL + anon-Key des Dev-Projekts) hat Vorrang. Wer sie löscht, landet beim lokalen Docker.
+- `.env.development` (committet, lokale Standard-Schlüssel) zeigt auf `127.0.0.1:54321`.
+- `vite build` liest beide nicht und nimmt die Produktionswerte aus `.env.local`.
 
-- Neue Migrationen zuerst lokal mit `pnpm db:reset` prüfen; `pnpm exec supabase db push --remote` wendet der Nutzer selbst an.
-- Lesen: `pnpm exec supabase db query --remote --read-only "…"` (ohne `--read-only` verlangt die CLI im Agent-Modus Bestätigung).
+Demo-Login aus `supabase/seed.sql`: `anna@partybox.local` / `partybox-demo`, befreundet mit `ben@…`.
+Lokal nur mit Docker: `pnpm db:reset`, `pnpm db:verify` (psql im Container), `pnpm dev:lan`, Studio http://127.0.0.1:54323.
+
+Die Supabase-CLI ist mit dem **Dev-Projekt** verknüpft: `--remote` ohne Wert zielt dorthin, ohne Flag auf den lokalen Stack.
+Produktion nur mit ausdrücklichem `--remote=wlgvwpkqtiymlpctgufb`, bewusst und nur lesend:
+
+- Neue Migrationen wendet der Nutzer selbst an, erst aufs Dev-Projekt (`pnpm exec supabase db push --remote`),
+  nach dem Merge auf Produktion (`… db push --remote=wlgvwpkqtiymlpctgufb`).
+- Typen aus dem Dev-Projekt: `pnpm exec supabase gen types typescript --remote > src/lib/database.types.ts`.
+- Lesen: `pnpm exec supabase db query --remote[=…] --read-only "…"` (ohne `--read-only` verlangt die CLI im Agent-Modus Bestätigung).
 
 ## Vor jedem Commit: `pnpm verify`
 
