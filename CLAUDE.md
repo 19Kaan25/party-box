@@ -113,7 +113,10 @@ Produktion nur mit ausdrücklichem `--remote=wlgvwpkqtiymlpctgufb`, bewusst und 
 
 - Neue Migrationen wendet der Nutzer selbst an, erst aufs Dev-Projekt (`pnpm exec supabase db push --remote`),
   nach dem Merge auf Produktion (`… db push --remote=wlgvwpkqtiymlpctgufb`).
-- Typen aus dem Dev-Projekt: `pnpm exec supabase gen types typescript --remote > src/lib/database.types.ts`.
+- Typen aus dem Dev-Projekt: `pnpm exec supabase gen types typescript --remote` **nicht** in die Datei schreiben.
+  `--remote` formatiert anders als `--local`, und der CI-Schritt „DB-Typen aktuell?“ vergleicht byte-genau mit
+  `--local` (so geschehen in PR #20). Ohne Docker nur den geänderten Inhalt (z. B. einen Enum-Wert) im
+  bestehenden Format nachziehen; scheitert der Schritt trotzdem, zeigt sein Diff die erwartete Datei.
 - Lesen: `pnpm exec supabase db query --remote[=…] --read-only "…"` (ohne `--read-only` verlangt die CLI im Agent-Modus Bestätigung).
 
 ## Vor jedem Commit: `pnpm verify`
