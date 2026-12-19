@@ -10,6 +10,7 @@ const GAME_NAMES = {
     SPRUECHE_KLOPFER: 'Sprücheklopfer',
     ACTIVITY: 'Activity',
     TABU: 'Tabu',
+    JEOPARDY: 'Jeopardy',
 };
 
 export default function GamePausedScreen({ lobby, user, onResume, onLeaveLobby }) {

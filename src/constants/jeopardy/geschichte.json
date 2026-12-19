@@ -1,0 +1,29 @@
+{
+  "category": "Geschichte",
+  "questions": [
+    { "id": "his-100-1", "points": 100, "question": "In welchem Jahr fiel die Berliner Mauer?", "answer": "1989" },
+    { "id": "his-100-2", "points": 100, "question": "Welcher Seefahrer entdeckte 1492 im Auftrag der spanischen Krone Amerika?", "answer": "Christoph Kolumbus" },
+    { "id": "his-100-3", "points": 100, "question": "Wie hieß der erste Präsident der Vereinigten Staaten?", "answer": "George Washington" },
+    { "id": "his-100-4", "points": 100, "question": "In welchem Land wurden die Pyramiden von Gizeh erbaut?", "answer": "Ägypten" },
+
+    { "id": "his-200-1", "points": 200, "question": "Welches Ereignis im Jahr 1914 gilt als unmittelbarer Auslöser des Ersten Weltkriegs?", "answer": "Das Attentat von Sarajevo (Ermordung von Erzherzog Franz Ferdinand)" },
+    { "id": "his-200-2", "points": 200, "question": "In welchem Jahr begann die Französische Revolution?", "answer": "1789" },
+    { "id": "his-200-3", "points": 200, "question": "Welches Schiff sank auf seiner Jungfernfahrt im April 1912 im Nordatlantik?", "answer": "RMS Titanic" },
+    { "id": "his-200-4", "points": 200, "question": "Welcher antike griechische König eroberte im 4. Jahrhundert v. Chr. ein Weltreich bis nach Indien?", "answer": "Alexander der Große" },
+
+    { "id": "his-300-1", "points": 300, "question": "Welcher römische Feldherr überquerte im Jahr 49 v. Chr. den Fluss Rubikon und löste damit einen Bürgerkrieg aus?", "answer": "Gaius Julius Caesar" },
+    { "id": "his-300-2", "points": 300, "question": "Welcher Politiker war der erste Reichskanzler des 1871 gegründeten Deutschen Kaiserreichs?", "answer": "Otto von Bismarck" },
+    { "id": "his-300-3", "points": 300, "question": "Wie heißt die Krise im Oktober 1962, bei der die USA und die Sowjetunion wegen sowjetischer Raketen an den Rand eines Atomkriegs gerieten?", "answer": "Kubakrise" },
+    { "id": "his-300-4", "points": 300, "question": "Welcher Vertrag beendete 1919 offiziell den Ersten Weltkrieg zwischen Deutschland und den Alliierten?", "answer": "Versailler Vertrag" },
+
+    { "id": "his-400-1", "points": 400, "question": "Welcher Frieden beendete im Jahr 1648 den Dreißigjährigen Krieg?", "answer": "Westfälischer Frieden" },
+    { "id": "his-400-2", "points": 400, "question": "Wie hieß die englische Urkunde aus dem Jahr 1215, die die Macht des Königs einschränkte?", "answer": "Magna Carta" },
+    { "id": "his-400-3", "points": 400, "question": "Wie hieß die deutsche Währung, die 1948 durch die D-Mark ersetzt wurde?", "answer": "Reichsmark" },
+    { "id": "his-400-4", "points": 400, "question": "Welcher normannische Herzog gewann 1066 die Schlacht bei Hastings und wurde König von England?", "answer": "Wilhelm der Eroberer" },
+
+    { "id": "his-500-1", "points": 500, "question": "Welches Bündnis schlossen Österreich, Russland und Preußen im September 1815 im Anschluss an den Wiener Kongress?", "answer": "Heilige Allianz" },
+    { "id": "his-500-2", "points": 500, "question": "Wie hieß der letzte Kaiser des Weströmischen Reiches, der im Jahr 476 n. Chr. abgesetzt wurde?", "answer": "Romulus Augustulus" },
+    { "id": "his-500-3", "points": 500, "question": "In welchem Jahr begann die Meiji-Restauration, mit der sich Japan vom Feudalstaat zu einer modernen Industrienation wandelte?", "answer": "1868" },
+    { "id": "his-500-4", "points": 500, "question": "Welcher Vertrag von 1922 zwischen der Weimarer Republik und Sowjetrussland normalisierte die Beziehungen der beiden Staaten?", "answer": "Vertrag von Rapallo" }
+  ]
+}

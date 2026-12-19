@@ -1,0 +1,29 @@
+{
+  "category": "Biologie",
+  "questions": [
+    { "id": "bio-100-1", "points": 100, "question": "Welches Organ pumpt das Blut durch den menschlichen Körper?", "answer": "Herz" },
+    { "id": "bio-100-2", "points": 100, "question": "Welche Tiere legen Eier und haben Federn?", "answer": "Vögel" },
+    { "id": "bio-100-3", "points": 100, "question": "Welches ist das größte Organ des Menschen?", "answer": "Haut" },
+    { "id": "bio-100-4", "points": 100, "question": "Welches Gas atmet der Mensch zum Leben ein, um Energie zu gewinnen?", "answer": "Sauerstoff" },
+
+    { "id": "bio-200-1", "points": 200, "question": "Wie nennt man den Prozess, mit dem Pflanzen mithilfe von Licht Zucker und Sauerstoff bilden?", "answer": "Fotosynthese" },
+    { "id": "bio-200-2", "points": 200, "question": "Welches Zellorganell wird oft als „Kraftwerk der Zelle“ bezeichnet?", "answer": "Mitochondrium" },
+    { "id": "bio-200-3", "points": 200, "question": "Wie heißt das Molekül, das in den meisten Lebewesen die Erbinformation speichert?", "answer": "DNA (Desoxyribonukleinsäure)" },
+    { "id": "bio-200-4", "points": 200, "question": "In welchem Organ findet beim Menschen der Hauptteil der Nährstoffaufnahme statt?", "answer": "Dünndarm" },
+
+    { "id": "bio-300-1", "points": 300, "question": "Welches Hormon senkt den Blutzuckerspiegel?", "answer": "Insulin" },
+    { "id": "bio-300-2", "points": 300, "question": "Welcher rote Blutfarbstoff transportiert Sauerstoff im Blut?", "answer": "Hämoglobin" },
+    { "id": "bio-300-3", "points": 300, "question": "Welcher grüne Farbstoff ist für die Lichtabsorption bei Pflanzen entscheidend?", "answer": "Chlorophyll" },
+    { "id": "bio-300-4", "points": 300, "question": "Welcher Teil des Nervensystems steuert unbewusste Funktionen wie Herzschlag und Verdauung?", "answer": "Vegetatives (autonomes) Nervensystem" },
+
+    { "id": "bio-400-1", "points": 400, "question": "Wie nennt man die Zellteilung, bei der aus einer diploiden Zelle vier haploide Keimzellen entstehen?", "answer": "Meiose" },
+    { "id": "bio-400-2", "points": 400, "question": "Wie heißt der Prozess, bei dem die Information einer mRNA an den Ribosomen in eine Aminosäuresequenz übersetzt wird?", "answer": "Translation" },
+    { "id": "bio-400-3", "points": 400, "question": "Wie nennt man Organismen, die ihre Körpertemperatur überwiegend über äußere Wärmequellen regulieren?", "answer": "Ektotherme (wechselwarme) Organismen" },
+    { "id": "bio-400-4", "points": 400, "question": "Welche Struktur bildet im Nervensystem die elektrische Isolierung um die Axone?", "answer": "Myelinscheide (im Zentralnervensystem durch Oligodendrozyten)" },
+
+    { "id": "bio-500-1", "points": 500, "question": "Wie heißt das Enzym, das im Calvin-Zyklus CO2 an Ribulose-1,5-bisphosphat bindet?", "answer": "RuBisCO" },
+    { "id": "bio-500-2", "points": 500, "question": "Welcher Abschnitt des Nephrons erzeugt über das Gegenstromprinzip den hohen Salzgradienten im Nierenmark?", "answer": "Henle-Schleife" },
+    { "id": "bio-500-3", "points": 500, "question": "Wie heißt der Vorgang, bei dem ein einzelnes Gen durch unterschiedliches Zusammenfügen der Exons verschiedene Proteine hervorbringen kann?", "answer": "Alternatives Spleißen" },
+    { "id": "bio-500-4", "points": 500, "question": "Welcher evolutionäre Effekt beschreibt den plötzlichen Verlust genetischer Vielfalt durch einen starken Rückgang der Populationsgröße?", "answer": "Flaschenhalseffekt (Bottleneck-Effekt)" }
+  ]
+}

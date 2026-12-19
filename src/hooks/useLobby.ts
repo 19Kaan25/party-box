@@ -20,6 +20,7 @@ const GAME_KEY_TO_OLD: Record<GameKey, string> = {
     sprueche_klopfer: 'SPRUECHE_KLOPFER',
     activity: 'ACTIVITY',
     tabu: 'TABU',
+    jeopardy: 'JEOPARDY',
 };
 
 /** Vom Spielerlabor vorbelegter Nickname; ausserhalb des Dev-Modus wirkungslos. */

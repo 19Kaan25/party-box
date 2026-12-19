@@ -1,0 +1,29 @@
+{
+  "category": "Allgemeinwissen",
+  "questions": [
+    { "id": "gen-100-1", "points": 100, "question": "Wie viele Tage hat ein Schaltjahr?", "answer": "366" },
+    { "id": "gen-100-2", "points": 100, "question": "Welche Farbe entsteht, wenn man Blau und Gelb mischt?", "answer": "Grün" },
+    { "id": "gen-100-3", "points": 100, "question": "Wie viele Stunden hat ein Tag?", "answer": "24" },
+    { "id": "gen-100-4", "points": 100, "question": "Welches Tier wird als „König der Tiere“ bezeichnet?", "answer": "Löwe" },
+
+    { "id": "gen-200-1", "points": 200, "question": "Welches chemische Symbol hat Eisen?", "answer": "Fe" },
+    { "id": "gen-200-2", "points": 200, "question": "Wie heißt das kleinste Land der Welt nach Fläche?", "answer": "Vatikanstadt" },
+    { "id": "gen-200-3", "points": 200, "question": "Welcher Planet unseres Sonnensystems ist der Sonne am nächsten?", "answer": "Merkur" },
+    { "id": "gen-200-4", "points": 200, "question": "Welche Sprache wird in Brasilien als Amtssprache gesprochen?", "answer": "Portugiesisch" },
+
+    { "id": "gen-300-1", "points": 300, "question": "Wie viele Tasten hat ein Standard-Klavier?", "answer": "88" },
+    { "id": "gen-300-2", "points": 300, "question": "Was bedeutet die Abkürzung „ISBN“ bei Büchern?", "answer": "International Standard Book Number" },
+    { "id": "gen-300-3", "points": 300, "question": "Wie heißt die Skala, mit der die Schärfe von Chilis gemessen wird?", "answer": "Scoville-Skala" },
+    { "id": "gen-300-4", "points": 300, "question": "Wie heißt der Effekt, der erklärt, warum sich die Tonhöhe der Sirene eines vorbeifahrenden Krankenwagens ändert?", "answer": "Doppler-Effekt" },
+
+    { "id": "gen-400-1", "points": 400, "question": "Von welchem Philosophen stammt der Satz „Ich denke, also bin ich“?", "answer": "René Descartes" },
+    { "id": "gen-400-2", "points": 400, "question": "Welcher Komponist schrieb „Die vier Jahreszeiten“?", "answer": "Antonio Vivaldi" },
+    { "id": "gen-400-3", "points": 400, "question": "Welches chemische Element hat das Symbol „Pb“?", "answer": "Blei" },
+    { "id": "gen-400-4", "points": 400, "question": "Welcher russische Chemiker entwickelte 1869 das Periodensystem der Elemente?", "answer": "Dmitri Mendelejew" },
+
+    { "id": "gen-500-1", "points": 500, "question": "Wie hieß der italienische Ökonom, der um 1900 beobachtete, dass rund 80 % des Landbesitzes in Italien 20 % der Bevölkerung gehörten (Namensgeber der 80/20-Regel)?", "answer": "Vilfredo Pareto" },
+    { "id": "gen-500-2", "points": 500, "question": "Wie heißt das Maß für die Ungleichverteilung von Einkommen oder Vermögen, das Werte zwischen 0 und 1 annimmt?", "answer": "Gini-Koeffizient" },
+    { "id": "gen-500-3", "points": 500, "question": "Wie nennt man das Phänomen, dass der Zustand eines Systems nicht nur vom aktuellen Einfluss, sondern auch von seiner Vorgeschichte abhängt (z. B. bei der Magnetisierung von Eisen)?", "answer": "Hysterese" },
+    { "id": "gen-500-4", "points": 500, "question": "Was ist ein „hapax legomenon“ in der Sprach- und Textwissenschaft?", "answer": "Ein Wort, das in einem gesamten Korpus oder Werk nur ein einziges Mal belegt ist" }
+  ]
+}
