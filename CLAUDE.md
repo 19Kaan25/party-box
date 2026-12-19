@@ -211,14 +211,16 @@ Vercel (primär, automatisch bei Push auf `main`) und Firebase Hosting
 Zusätzlich baut eine **Netlify-Seite „party-box-by-kaan“** Previews für PRs gegen `main` (Herkunft undokumentiert).
 GitHub Actions (`.github/workflows/ci.yml`) prüft jeden PR; das Repo ist öffentlich, Actions also kostenlos.
 
-**Nach jedem `git push` auf `main`, der `dist/`-relevanten Code ändert (alles außer reinen Doku-/Migrations-Commits),
-zusätzlich auf Firebase deployen** — sonst laufen die beiden Stände auseinander:
+**Nach jedem Merge auf `main`, der `dist/`-relevanten Code ändert (alles außer reinen Doku-/Migrations-Commits),
+zusätzlich auf Firebase deployen** — sonst laufen die beiden Stände auseinander. **Claude darf und soll das selbst
+tun**, ohne nachzufragen, sobald Kaan gemergt hat (immer vom aktuellen `main`, nie von einem Feature-Branch):
 
 ```bash
-pnpm build && firebase deploy --only hosting --project party-box-45d2b
+source ~/.nvm/nvm.sh && nvm use && git switch main && git pull --ff-only && pnpm build \
+  && ~/.nvm/versions/node/v24.14.1/bin/firebase deploy --only hosting --project party-box-45d2b
 ```
 
-Firebase-CLI ist eingeloggt. Der lokale Build nimmt `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` aus `.env.local` —
+Firebase-CLI ist eingeloggt und nur unter Node 24 installiert (`.nvmrc` steht auf 22), daher der volle Pfad. Der lokale Build nimmt `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` aus `.env.local` —
 muss dieselben Werte haben wie Vercel, sonst spielen die beiden Deployments nicht mehr zusammen.
 
 ## Fallen
