@@ -1,0 +1,29 @@
+{
+  "category": "Alltag & Haushalt",
+  "questions": [
+    { "id": "alt-100-1", "points": 100, "question": "Bei wie viel Grad Celsius gefriert Wasser?", "answer": "0 °C" },
+    { "id": "alt-100-2", "points": 100, "question": "Welche Notrufnummer wählt man in Deutschland für die Feuerwehr?", "answer": "112" },
+    { "id": "alt-100-3", "points": 100, "question": "Welche Notrufnummer wählt man in Deutschland für die Polizei?", "answer": "110" },
+    { "id": "alt-100-4", "points": 100, "question": "Welche Farbe hat die Papiertonne in Deutschland üblicherweise?", "answer": "Blau" },
+
+    { "id": "alt-200-1", "points": 200, "question": "Was gehört in Deutschland in die gelbe Tonne bzw. den gelben Sack?", "answer": "Verpackungen aus Kunststoff, Metall und Verbundstoffen" },
+    { "id": "alt-200-2", "points": 200, "question": "Wie viele Minuten muss ein Ei ungefähr kochen, damit es hart wird?", "answer": "ca. 8–10 Minuten" },
+    { "id": "alt-200-3", "points": 200, "question": "Welches Hausmittel (Säure) eignet sich zum Entkalken eines Wasserkochers?", "answer": "Zitronensäure oder Essig" },
+    { "id": "alt-200-4", "points": 200, "question": "In welcher Einheit wird der Stromverbrauch auf der Stromrechnung angegeben?", "answer": "Kilowattstunde (kWh)" },
+
+    { "id": "alt-300-1", "points": 300, "question": "Welche Farbe hat die Biotonne in Deutschland üblicherweise?", "answer": "Braun" },
+    { "id": "alt-300-2", "points": 300, "question": "Was bedeutet die Zahl „40“ im Waschbottich-Symbol auf einem Wäscheetikett?", "answer": "Maximale Waschtemperatur 40 °C" },
+    { "id": "alt-300-3", "points": 300, "question": "Wofür steht die Abkürzung „MHD“ auf Lebensmittelverpackungen?", "answer": "Mindesthaltbarkeitsdatum" },
+    { "id": "alt-300-4", "points": 300, "question": "Wie hoch ist das Pfand auf Einwegflaschen aus Plastik in Deutschland?", "answer": "25 Cent" },
+
+    { "id": "alt-400-1", "points": 400, "question": "Welches Datum steht bei leicht verderblichen Lebensmitteln wie Hackfleisch anstelle des Mindesthaltbarkeitsdatums?", "answer": "Verbrauchsdatum" },
+    { "id": "alt-400-2", "points": 400, "question": "Wofür braucht man Spülmaschinensalz?", "answer": "Zum Enthärten des Wassers (gegen Kalk)" },
+    { "id": "alt-400-3", "points": 400, "question": "Bei welcher Temperatur wird traditionell die „Kochwäsche“ gewaschen?", "answer": "95 °C" },
+    { "id": "alt-400-4", "points": 400, "question": "Was bedeutet die Ziffer auf einem Ei-Stempel (z. B. 0, 1, 2 oder 3 am Anfang des Codes)?", "answer": "Die Haltungsform (0 = Bio, 1 = Freiland, 2 = Bodenhaltung, 3 = Käfighaltung)" },
+
+    { "id": "alt-500-1", "points": 500, "question": "Was bedeutet in der Wäschepflege ein durchgestrichenes Dreieck?", "answer": "Nicht bleichen" },
+    { "id": "alt-500-2", "points": 500, "question": "Welche chemische Verbindung ist der Hauptbestandteil von Kalkablagerungen im Wasserkocher?", "answer": "Calciumcarbonat" },
+    { "id": "alt-500-3", "points": 500, "question": "Welcher Stoff mit dem chemischen Namen Natriumhydrogencarbonat wird im Haushalt als Backtriebmittel und Reiniger genutzt?", "answer": "Natron" },
+    { "id": "alt-500-4", "points": 500, "question": "Wie heißen die Inhaltsstoffe in Spül- und Waschmitteln, die Fett und Schmutz vom Wasser lösen lassen?", "answer": "Tenside" }
+  ]
+}

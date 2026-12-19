@@ -1,0 +1,29 @@
+{
+  "category": "Geographie",
+  "questions": [
+    { "id": "geo-100-1", "points": 100, "question": "Welcher Kontinent ist flächenmäßig der größte der Erde?", "answer": "Asien" },
+    { "id": "geo-100-2", "points": 100, "question": "Wie heißt die Hauptstadt von Frankreich?", "answer": "Paris" },
+    { "id": "geo-100-3", "points": 100, "question": "Welcher Ozean liegt zwischen Europa und Nordamerika?", "answer": "Atlantik (Atlantischer Ozean)" },
+    { "id": "geo-100-4", "points": 100, "question": "Welches Land ist flächenmäßig das größte der Erde?", "answer": "Russland" },
+
+    { "id": "geo-200-1", "points": 200, "question": "Wie heißt der längste Fluss Afrikas?", "answer": "Nil" },
+    { "id": "geo-200-2", "points": 200, "question": "Welche Meerenge trennt Europa von Afrika an der schmalsten Stelle?", "answer": "Straße von Gibraltar" },
+    { "id": "geo-200-3", "points": 200, "question": "Wie heißt der höchste Berg Afrikas?", "answer": "Kilimandscharo" },
+    { "id": "geo-200-4", "points": 200, "question": "Wie heißt die größte Heißwüste der Erde, die große Teile Nordafrikas bedeckt?", "answer": "Sahara" },
+
+    { "id": "geo-300-1", "points": 300, "question": "Wie heißt die Hauptstadt von Australien?", "answer": "Canberra" },
+    { "id": "geo-300-2", "points": 300, "question": "Zu welchem Staat gehört die Insel Grönland politisch?", "answer": "Königreich Dänemark" },
+    { "id": "geo-300-3", "points": 300, "question": "Zu welchem südamerikanischen Land gehören die Galápagos-Inseln?", "answer": "Ecuador" },
+    { "id": "geo-300-4", "points": 300, "question": "Welches Land hat die längste Küstenlinie der Welt?", "answer": "Kanada" },
+
+    { "id": "geo-400-1", "points": 400, "question": "Welches Königreich im südlichen Afrika liegt vollständig innerhalb des Staatsgebiets von Südafrika?", "answer": "Lesotho" },
+    { "id": "geo-400-2", "points": 400, "question": "Welches Gewässer gilt als größter See der Erde, obwohl es „Meer“ im Namen trägt?", "answer": "Kaspisches Meer" },
+    { "id": "geo-400-3", "points": 400, "question": "Welcher Fluss bildet über weite Strecken die Grenze zwischen Texas (USA) und Mexiko?", "answer": "Rio Grande (Río Bravo del Norte)" },
+    { "id": "geo-400-4", "points": 400, "question": "Welche Stadt ist der höchstgelegene Regierungssitz der Welt (auf rund 3.600 m Höhe)?", "answer": "La Paz (Bolivien)" },
+
+    { "id": "geo-500-1", "points": 500, "question": "Welcher US-Bundesstaat ist der einzige, der (durch die Aleuten) bis in die östliche Hemisphäre reicht?", "answer": "Alaska" },
+    { "id": "geo-500-2", "points": 500, "question": "Wie heißt die seit 2006 offizielle Hauptstadt von Myanmar?", "answer": "Naypyidaw" },
+    { "id": "geo-500-3", "points": 500, "question": "Welches Land hat dank seiner Überseegebiete die meisten Zeitzonen der Welt?", "answer": "Frankreich (12 Zeitzonen inkl. Überseegebiete)" },
+    { "id": "geo-500-4", "points": 500, "question": "Wie heißt die Hochebene der zentralen Anden, auf der auch der Titicacasee liegt?", "answer": "Altiplano" }
+  ]
+}

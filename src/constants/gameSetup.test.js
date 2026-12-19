@@ -15,3 +15,17 @@ test('Stadt Land Fluss: Neustart behält Modus und Teams, verwirft Spielstand', 
     expect(next.gameScores).toEqual({});
     expect(next.teamScores).toBeUndefined();
 });
+
+test('Jeopardy: Neustart behält Einstellungen und Teams, verwirft Brett und Punkte', () => {
+    const previous = {
+        phase: 'PLAYING',
+        setup: { mode: 'TURNS', seconds: 45, moderatorId: 'm', teams: { red: ['a'], blue: ['b'] } },
+        scores: { red: 500 },
+        board: { cats: ['x'], dd: null },
+    };
+    const next = createRestartGameState('JEOPARDY', previous);
+    expect(next.phase).toBe('SETUP');
+    expect(next.setup).toEqual(previous.setup);
+    expect(next.scores).toBeUndefined();
+    expect(next.board).toBeUndefined();
+});

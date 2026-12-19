@@ -1,0 +1,31 @@
+{
+  "category": "Frage zur Antwort",
+  "hint": "Hier steht die Antwort – findet die passende Frage.",
+  "note": "Das Feld 'question' ist die vorgegebene Antwort. Die Spieler müssen eine passende Frage formulieren. Das Feld 'answer' enthält nur eine Beispielfrage, andere Fragen können ebenfalls richtig sein. Der Host entscheidet, ob eine Frage zählt.",
+  "questions": [
+    { "id": "fza-100-1", "points": 100, "question": "Paris", "answer": "Beispiel: Wie heißt die Hauptstadt von Frankreich?" },
+    { "id": "fza-100-2", "points": 100, "question": "Albert Einstein", "answer": "Beispiel: Wer entwickelte die Relativitätstheorie?" },
+    { "id": "fza-100-3", "points": 100, "question": "Mount Everest", "answer": "Beispiel: Wie heißt der höchste Berg der Erde?" },
+    { "id": "fza-100-4", "points": 100, "question": "Mona Lisa", "answer": "Beispiel: Wie heißt das berühmte Gemälde von Leonardo da Vinci, das im Louvre hängt?" },
+
+    { "id": "fza-200-1", "points": 200, "question": "Titanic", "answer": "Beispiel: Welches Schiff sank 1912 nach der Kollision mit einem Eisberg?" },
+    { "id": "fza-200-2", "points": 200, "question": "Wolfgang Amadeus Mozart", "answer": "Beispiel: Wer komponierte die Oper „Die Zauberflöte“?" },
+    { "id": "fza-200-3", "points": 200, "question": "Nil", "answer": "Beispiel: Wie heißt der längste Fluss Afrikas?" },
+    { "id": "fza-200-4", "points": 200, "question": "Harry Potter", "answer": "Beispiel: Wie heißt der Zauberlehrling mit der Blitznarbe auf der Stirn?" },
+
+    { "id": "fza-300-1", "points": 300, "question": "Vincent van Gogh", "answer": "Beispiel: Welcher Maler schuf „Die Sternennacht“?" },
+    { "id": "fza-300-2", "points": 300, "question": "Angela Merkel", "answer": "Beispiel: Wer war von 2005 bis 2021 Bundeskanzlerin?" },
+    { "id": "fza-300-3", "points": 300, "question": "Amazonas", "answer": "Beispiel: Welcher Fluss führt die größte Wassermenge der Erde?" },
+    { "id": "fza-300-4", "points": 300, "question": "Michael Jackson", "answer": "Beispiel: Wer wird als „King of Pop“ bezeichnet?" },
+
+    { "id": "fza-400-1", "points": 400, "question": "Marie Curie", "answer": "Beispiel: Welche Forscherin erhielt Nobelpreise in Physik und Chemie?" },
+    { "id": "fza-400-2", "points": 400, "question": "Machu Picchu", "answer": "Beispiel: Wie heißt die berühmte Inka-Stadt in den Anden Perus?" },
+    { "id": "fza-400-3", "points": 400, "question": "Johannes Gutenberg", "answer": "Beispiel: Wer erfand im 15. Jahrhundert den Buchdruck mit beweglichen Lettern?" },
+    { "id": "fza-400-4", "points": 400, "question": "Nelson Mandela", "answer": "Beispiel: Wer wurde 1994 der erste schwarze Präsident Südafrikas?" },
+
+    { "id": "fza-500-1", "points": 500, "question": "Marianengraben", "answer": "Beispiel: Wie heißt die tiefste bekannte Stelle der Weltmeere?" },
+    { "id": "fza-500-2", "points": 500, "question": "Rosetta-Stein", "answer": "Beispiel: Welcher Fund half Champollion, die ägyptischen Hieroglyphen zu entziffern?" },
+    { "id": "fza-500-3", "points": 500, "question": "Ada Lovelace", "answer": "Beispiel: Wer schrieb im 19. Jahrhundert das erste Computerprogramm?" },
+    { "id": "fza-500-4", "points": 500, "question": "Alan Turing", "answer": "Beispiel: Welcher britische Mathematiker half im Zweiten Weltkrieg, die Enigma-Verschlüsselung zu knacken?" }
+  ]
+}

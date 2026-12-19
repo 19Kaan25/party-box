@@ -1,0 +1,29 @@
+{
+  "category": "Tiere & Natur",
+  "questions": [
+    { "id": "tie-100-1", "points": 100, "question": "Welches Tier ist das größte Landtier der Erde?", "answer": "Afrikanischer Elefant" },
+    { "id": "tie-100-2", "points": 100, "question": "Welches Tier hat einen sehr langen Hals und lebt in Afrika?", "answer": "Giraffe" },
+    { "id": "tie-100-3", "points": 100, "question": "Wie heißt der weiße Bär, der in der Arktis lebt?", "answer": "Eisbär" },
+    { "id": "tie-100-4", "points": 100, "question": "Wie viele Beine hat eine Spinne?", "answer": "8" },
+
+    { "id": "tie-200-1", "points": 200, "question": "Welches Tier ist das schnellste Landtier der Welt?", "answer": "Gepard" },
+    { "id": "tie-200-2", "points": 200, "question": "Wie nennt man ein junges Pferd?", "answer": "Fohlen" },
+    { "id": "tie-200-3", "points": 200, "question": "Welches Tier ist das größte der Welt?", "answer": "Blauwal" },
+    { "id": "tie-200-4", "points": 200, "question": "Wie nennt man Tiere, die ausschließlich Pflanzen fressen?", "answer": "Pflanzenfresser (Herbivoren)" },
+
+    { "id": "tie-300-1", "points": 300, "question": "Welches Säugetier legt Eier und lebt in Australien?", "answer": "Schnabeltier (auch Ameisenigel)" },
+    { "id": "tie-300-2", "points": 300, "question": "Wie nennt man die Verwandlung einer Raupe in einen Schmetterling?", "answer": "Metamorphose" },
+    { "id": "tie-300-3", "points": 300, "question": "Wie viele Herzen hat ein Oktopus?", "answer": "3" },
+    { "id": "tie-300-4", "points": 300, "question": "Welcher Vogel ist im Sturzflug das schnellste Tier der Welt?", "answer": "Wanderfalke" },
+
+    { "id": "tie-400-1", "points": 400, "question": "Welcher Baum ist der höchste der Welt?", "answer": "Küstenmammutbaum (Sequoia sempervirens)" },
+    { "id": "tie-400-2", "points": 400, "question": "Wie heißt der größte lebende Fisch der Welt?", "answer": "Walhai" },
+    { "id": "tie-400-3", "points": 400, "question": "Zu welcher Pflanzenfamilie gehören Tomate und Kartoffel?", "answer": "Nachtschattengewächse" },
+    { "id": "tie-400-4", "points": 400, "question": "Welcher Vogel kann als einziger aktiv rückwärts fliegen?", "answer": "Kolibri" },
+
+    { "id": "tie-500-1", "points": 500, "question": "Wie nennt man die Lebensgemeinschaft aus einem Pilz und einer Alge (oder Cyanobakterie)?", "answer": "Flechte" },
+    { "id": "tie-500-2", "points": 500, "question": "Welcher Vogel legt jedes Jahr die längste Zugstrecke zurück und pendelt zwischen Arktis und Antarktis?", "answer": "Küstenseeschwalbe" },
+    { "id": "tie-500-3", "points": 500, "question": "Wie heißt der millimetergroße Organismus, der extreme Bedingungen bis hin zum Weltraum überleben kann?", "answer": "Bärtierchen (Tardigrada)" },
+    { "id": "tie-500-4", "points": 500, "question": "Wie nennt man die Fortbewegungsart, bei der sich Gibbons mit den Armen von Ast zu Ast schwingen?", "answer": "Brachiation" }
+  ]
+}

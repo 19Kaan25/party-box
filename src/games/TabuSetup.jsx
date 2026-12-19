@@ -38,15 +38,15 @@ function Stepper({ value, min, max, step = 1, onChange, label }) {
     );
 }
 
-/** Mehrfachauswahl als Chips (Kategorien, Schwierigkeit). */
-function MultiChips({ options, values, onChange }) {
+/** Mehrfachauswahl als Chips (Kategorien, Schwierigkeit). Auch von Jeopardy genutzt. */
+export function MultiChips({ options, values, onChange, active = ACCENT }) {
     return (
         <div className="flex flex-wrap gap-2">
             {options.map(([key, label]) => (
                 <button
                     key={key}
                     onClick={() => onChange(values.includes(key) ? values.filter((v) => v !== key) : [...values, key])}
-                    className={`px-4 py-2 rounded-xl border text-sm ${values.includes(key) ? `${ACCENT} text-white` : 'bg-slate-900 border-slate-700 text-slate-300'}`}
+                    className={`px-4 py-2 rounded-xl border text-sm ${values.includes(key) ? `${active} text-white` : 'bg-slate-900 border-slate-700 text-slate-300'}`}
                 >
                     {label}
                 </button>

@@ -15,6 +15,7 @@ import ImposterEngine from '../games/ImposterEngine';
 import SpruecheklopferEngine from '../games/SpruecheklopferEngine';
 import ActivityEngine from '../games/ActivityEngine';
 import TabuEngine from '../games/TabuEngine';
+import JeopardyEngine from '../games/JeopardyEngine';
 
 export default function GameRouter({ authLogic, lobbyLogic, friendsLogic, uiProps }) {
     const { user } = authLogic;
@@ -124,6 +125,7 @@ export default function GameRouter({ authLogic, lobbyLogic, friendsLogic, uiProp
         case 'ACTIVITY': engine = <ActivityEngine {...engineProps} onlineIds={lobbyLogic.onlineIds} />; break;
         // Tabu ebenso: ein weggebrochener Erklärer wird dem Host angezeigt.
         case 'TABU': engine = <TabuEngine {...engineProps} onlineIds={lobbyLogic.onlineIds} />; break;
+        case 'JEOPARDY': engine = <JeopardyEngine {...engineProps} />; break;
         default: engine = <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center">Lade Spiel...</div>;
     }
 

@@ -227,6 +227,13 @@ export default function LobbyWaitingScreen({
                                     isHost={isHost}
                                     onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'TABU', { gameState: createInitialGameState('TABU') })}
                                 />
+                                <GameCard
+                                    title="Jeopardy"
+                                    desc="Kategorien, Punkte, Buzzer — wer weiß am meisten?"
+                                    color="amber"
+                                    isHost={isHost}
+                                    onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'JEOPARDY', { gameState: createInitialGameState('JEOPARDY') })}
+                                />
                             </div>
                         </div>
                     </div>
@@ -246,7 +253,8 @@ function GameCard({ title, desc, color, isHost, onClick }) {
         emerald: 'text-emerald-400 hover:border-emerald-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900',
         pink: 'text-pink-400 hover:border-pink-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900',
         orange: 'text-orange-400 hover:border-orange-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900',
-        cyan: 'text-cyan-400 hover:border-cyan-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900'
+        cyan: 'text-cyan-400 hover:border-cyan-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900',
+        amber: 'text-amber-400 hover:border-amber-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900'
     };
 
     return (

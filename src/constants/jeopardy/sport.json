@@ -1,0 +1,29 @@
+{
+  "category": "Sport",
+  "questions": [
+    { "id": "spo-100-1", "points": 100, "question": "In welcher Sportart spielt man mit einem gelben Filzball und einem Schläger über ein Netz (z. B. in Wimbledon)?", "answer": "Tennis" },
+    { "id": "spo-100-2", "points": 100, "question": "In welcher Sportart wird mit einem Puck gespielt?", "answer": "Eishockey" },
+    { "id": "spo-100-3", "points": 100, "question": "In welcher Sportart muss man den Ball in einen Korb werfen?", "answer": "Basketball" },
+    { "id": "spo-100-4", "points": 100, "question": "Wie viele Ringe hat das Symbol der Olympischen Spiele?", "answer": "5" },
+
+    { "id": "spo-200-1", "points": 200, "question": "Wie lang ist die Strecke eines Marathons?", "answer": "42,195 km" },
+    { "id": "spo-200-2", "points": 200, "question": "Welcher Sprinter hält den Weltrekord über 100 Meter?", "answer": "Usain Bolt" },
+    { "id": "spo-200-3", "points": 200, "question": "In welcher Sportart gibt es die Begriffe „Strike“ und „Spare“?", "answer": "Bowling" },
+    { "id": "spo-200-4", "points": 200, "question": "In welcher Stadt fanden die Olympischen Sommerspiele 2016 statt?", "answer": "Rio de Janeiro" },
+
+    { "id": "spo-300-1", "points": 300, "question": "Wie viele Grand-Slam-Turniere gibt es im Tennis pro Jahr?", "answer": "4" },
+    { "id": "spo-300-2", "points": 300, "question": "Welche Farbe hat das Trikot des Gesamtführenden bei der Tour de France?", "answer": "Gelb" },
+    { "id": "spo-300-3", "points": 300, "question": "Wie viele Punkte bringt ein Touchdown im American Football (ohne Zusatzpunkt)?", "answer": "6" },
+    { "id": "spo-300-4", "points": 300, "question": "Welcher Boxer nannte sich selbst „The Greatest“?", "answer": "Muhammad Ali" },
+
+    { "id": "spo-400-1", "points": 400, "question": "Wie nennt man im Golf ein Ergebnis von drei Schlägen unter Par an einem Loch?", "answer": "Albatross" },
+    { "id": "spo-400-2", "points": 400, "question": "Welcher Tennisspieler hat mit 8 Titeln die meisten Wimbledon-Siege bei den Herren?", "answer": "Roger Federer" },
+    { "id": "spo-400-3", "points": 400, "question": "Wie heißt die Hochsprung-Technik, bei der man rückwärts über die Latte springt?", "answer": "Fosbury-Flop" },
+    { "id": "spo-400-4", "points": 400, "question": "Welcher Schwimmer gewann insgesamt 23 olympische Goldmedaillen?", "answer": "Michael Phelps" },
+
+    { "id": "spo-500-1", "points": 500, "question": "Wie heißt die höchste Wertung im Judo, die einen Kampf sofort beendet?", "answer": "Ippon" },
+    { "id": "spo-500-2", "points": 500, "question": "Bei welcher Fechtwaffe gilt nur der Rumpf als Trefferfläche?", "answer": "Florett" },
+    { "id": "spo-500-3", "points": 500, "question": "Welcher Spanier gewann von 1991 bis 1995 fünfmal in Folge die Tour de France?", "answer": "Miguel Indurain" },
+    { "id": "spo-500-4", "points": 500, "question": "Wie viele Major-Turniere hat Tiger Woods im Golf gewonnen?", "answer": "15" }
+  ]
+}

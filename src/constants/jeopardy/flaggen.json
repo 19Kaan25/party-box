@@ -1,0 +1,30 @@
+{
+  "category": "Flaggen",
+  "hint": "Welches Land hat diese Flagge?",
+  "questions": [
+    { "id": "fla-100-1", "points": 100, "question": "🇩🇪", "answer": "Deutschland" },
+    { "id": "fla-100-2", "points": 100, "question": "🇺🇸", "answer": "USA", "accept": ["Vereinigte Staaten"] },
+    { "id": "fla-100-3", "points": 100, "question": "🇹🇷", "answer": "Türkei" },
+    { "id": "fla-100-4", "points": 100, "question": "🇮🇹", "answer": "Italien" },
+
+    { "id": "fla-200-1", "points": 200, "question": "🇧🇷", "answer": "Brasilien" },
+    { "id": "fla-200-2", "points": 200, "question": "🇯🇵", "answer": "Japan" },
+    { "id": "fla-200-3", "points": 200, "question": "🇸🇪", "answer": "Schweden" },
+    { "id": "fla-200-4", "points": 200, "question": "🇦🇷", "answer": "Argentinien" },
+
+    { "id": "fla-300-1", "points": 300, "question": "🇰🇷", "answer": "Südkorea" },
+    { "id": "fla-300-2", "points": 300, "question": "🇵🇹", "answer": "Portugal" },
+    { "id": "fla-300-3", "points": 300, "question": "🇧🇬", "answer": "Bulgarien" },
+    { "id": "fla-300-4", "points": 300, "question": "🇦🇺", "answer": "Australien" },
+
+    { "id": "fla-400-1", "points": 400, "question": "🇿🇦", "answer": "Südafrika" },
+    { "id": "fla-400-2", "points": 400, "question": "🇳🇿", "answer": "Neuseeland" },
+    { "id": "fla-400-3", "points": 400, "question": "🇮🇪", "answer": "Irland" },
+    { "id": "fla-400-4", "points": 400, "question": "🇨🇾", "answer": "Zypern" },
+
+    { "id": "fla-500-1", "points": 500, "question": "🇧🇹", "answer": "Bhutan" },
+    { "id": "fla-500-2", "points": 500, "question": "🇲🇿", "answer": "Mosambik" },
+    { "id": "fla-500-3", "points": 500, "question": "🇰🇬", "answer": "Kirgisistan", "accept": ["Kirgistan"] },
+    { "id": "fla-500-4", "points": 500, "question": "🇧🇳", "answer": "Brunei", "accept": ["Brunei Darussalam"] }
+  ]
+}

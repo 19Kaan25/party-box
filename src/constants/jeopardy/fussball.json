@@ -1,0 +1,29 @@
+{
+  "category": "Fußball",
+  "questions": [
+    { "id": "fus-100-1", "points": 100, "question": "Wie viele Spieler pro Mannschaft stehen bei einem Fußballspiel gleichzeitig auf dem Feld?", "answer": "11" },
+    { "id": "fus-100-2", "points": 100, "question": "Welche Farbe hat die Karte, die einen Platzverweis bedeutet?", "answer": "Rot" },
+    { "id": "fus-100-3", "points": 100, "question": "Wie viele Minuten dauert ein reguläres Fußballspiel (ohne Nachspielzeit)?", "answer": "90" },
+    { "id": "fus-100-4", "points": 100, "question": "Welches Land wurde 2014 Fußball-Weltmeister?", "answer": "Deutschland" },
+
+    { "id": "fus-200-1", "points": 200, "question": "Welcher Verein ist deutscher Rekordmeister?", "answer": "FC Bayern München" },
+    { "id": "fus-200-2", "points": 200, "question": "Welches Land hat die meisten WM-Titel gewonnen?", "answer": "Brasilien (5 Titel)" },
+    { "id": "fus-200-3", "points": 200, "question": "Welches Land wurde 2022 in Katar Weltmeister?", "answer": "Argentinien" },
+    { "id": "fus-200-4", "points": 200, "question": "Aus wie vielen Metern Entfernung vom Tor wird ein Elfmeter geschossen?", "answer": "11 Meter" },
+
+    { "id": "fus-300-1", "points": 300, "question": "Welcher Verein hat die Champions League (inkl. Europapokal der Landesmeister) am häufigsten gewonnen?", "answer": "Real Madrid" },
+    { "id": "fus-300-2", "points": 300, "question": "Wer ist der Rekordtorschütze der Bundesliga mit 365 Toren?", "answer": "Gerd Müller" },
+    { "id": "fus-300-3", "points": 300, "question": "Wie nennt man das berühmte Tor, das Diego Maradona bei der WM 1986 gegen England mit der Hand erzielte?", "answer": "Hand Gottes" },
+    { "id": "fus-300-4", "points": 300, "question": "Wie nennt man den überraschenden deutschen WM-Sieg im Finale 1954 gegen Ungarn?", "answer": "Das Wunder von Bern" },
+
+    { "id": "fus-400-1", "points": 400, "question": "Welches Land gewann 1930 die erste Fußball-Weltmeisterschaft?", "answer": "Uruguay" },
+    { "id": "fus-400-2", "points": 400, "question": "Welcher deutsche Spieler ist mit 16 Toren WM-Rekordtorschütze?", "answer": "Miroslav Klose" },
+    { "id": "fus-400-3", "points": 400, "question": "Welcher Verein wurde 2016 überraschend englischer Meister, obwohl er vor der Saison als Abstiegskandidat galt?", "answer": "Leicester City" },
+    { "id": "fus-400-4", "points": 400, "question": "Welches Land wurde 2004 überraschend Europameister?", "answer": "Griechenland" },
+
+    { "id": "fus-500-1", "points": 500, "question": "Welcher französische Stürmer erzielte bei der WM 1958 13 Tore, den Rekord für ein einzelnes Turnier?", "answer": "Just Fontaine" },
+    { "id": "fus-500-2", "points": 500, "question": "Welcher Verein gewann 1966 als erster deutscher Klub einen Europapokal (Pokalsieger-Wettbewerb)?", "answer": "Borussia Dortmund" },
+    { "id": "fus-500-3", "points": 500, "question": "Wer hat mit 150 Spielen die meisten Länderspiele für die deutsche Nationalmannschaft?", "answer": "Lothar Matthäus" },
+    { "id": "fus-500-4", "points": 500, "question": "Wie nennt man die überraschende Final-Niederlage Brasiliens gegen Uruguay bei der WM 1950 im eigenen Land?", "answer": "Maracanaço" }
+  ]
+}

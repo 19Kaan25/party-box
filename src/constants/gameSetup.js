@@ -93,7 +93,7 @@ export function createRestartGameState(gameKey, previousState = {}) {
         });
     }
 
-    if (gameKey === 'ACTIVITY' || gameKey === 'TABU') {
+    if (gameKey === 'ACTIVITY' || gameKey === 'TABU' || gameKey === 'JEOPARDY') {
         // Teams und Einstellungen bleiben, Stapel/Positionen/Versuche nicht.
         return defined({ ...initial, restartVersion, setup: previousState.setup });
     }

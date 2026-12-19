@@ -1,6 +1,6 @@
 # Codemap: Spiele
 
-Stand: 17.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arbeiten an den Dateien automatisch.
+Stand: 19.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arbeiten an den Dateien automatisch.
 
 ## Gemeinsamer Rahmen
 
@@ -13,7 +13,7 @@ Stand: 17.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arb
 - **Reine Logik** gehört in `*Logic.js` mit Test daneben (Vorbild: `tabuLogic.js`, `activityLogic.js`).
 - **Anzeige-Konstanten** in `*Ui.js`, weil `.jsx`-Dateien für react-refresh nur Komponenten exportieren dürfen.
 
-## Die acht Spiele
+## Die neun Spiele
 
 | `currentGame` | Dateien | Min.* | Besonderheit | Regel-Datei |
 |---|---|---|---|---|
@@ -25,10 +25,11 @@ Stand: 17.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arb
 | `SPRUECHE_KLOPFER` | `SpruecheklopferEngine.jsx`, `constants/bluffStatements.json` | 3 | anonym abstimmen, ohne Timer | [spruecheklopfer](../../.claude/rules/spruecheklopfer.md) |
 | `ACTIVITY` | `ActivityEngine.jsx`, `ActivityBoard/Canvas/Panels/Setup.jsx`, `activityLogic.js`, `activityUi.js`, `constants/activity*.json` | 3 | Zeichnung über Broadcast-Kanal, nicht im gameState | [activity](../../.claude/rules/activity.md) |
 | `TABU` | `TabuEngine.jsx`, `TabuSetup.jsx`, `tabuLogic.js`, `tabuUi.js`, `constants/tabuCards.json` + Activity-Tabu-Karten | 3 | Buzzern der Aufpasser | [tabu](../../.claude/rules/tabu.md) |
+| `JEOPARDY` | `JeopardyEngine.tsx`, `JeopardySetup.tsx`, `JeopardyModerator.tsx`, `jeopardyLogic.ts`, `jeopardyCatalog.ts`, `constants/jeopardy/*.json` (eine Datei je Kategorie) | 2 (+ Moderator) | zwei Modi (Der Reihe nach / Buzzer), optionaler Moderator mit eigener Ansicht | [jeopardy](../../.claude/rules/jeopardy.md) |
 
 \* „–“: keine Mindestzahl im Code erzwungen.
 
-Kartendecks prüft `pnpm check:cards` (in `pnpm verify` enthalten).
+Kartendecks und den Jeopardy-Katalog (`scripts/validate-jeopardy.mjs`) prüft `pnpm check:cards` (in `pnpm verify` enthalten).
 
 ## gameState je Spiel
 
@@ -162,6 +163,17 @@ turn: { n, side, explainer, watchers (sehen die Karte), stage, startAt, endsAt, 
         shown (Erklärer) / hostShown (Host): Kartenzahl bei Zeitablauf, es zählt das Maximum
         steal: { v: 'OK'|'MISS', n } | null, aborted }
 Jeder Wert im Zug trägt die Zugnummer n — verspätete Patches aus dem Vorzug werden ignoriert.
+```
+
+**Jeopardy** (`JeopardyEngine.tsx`, 19.12.2026)
+Phasen: `SETUP → PLAYING → END`; in PLAYING ist `clue` null (Brett) oder eine offene Frage mit den Stufen
+`WAGER (nur Daily Double) → ANSWER → OPEN → REVEAL`.
+```
+setup: Rohwerte (Setup-Typ in jeopardyLogic.ts)   cfg: { mode 'TURNS'|'BUZZER', seconds, dailyDouble, negative, moderatorId, solo }
+members: { [Seite]: uid[] }   order: Seite[]   scores: { [Seite]: number }   (Seite wie bei Tabu; der Moderator gehört zu keiner)
+board: { cats: Kategorie-id[5], ids: Fragen-id[5][5] (aus dem Pool gezogen), dd: 'ci-pi' | null }   used: { ['ci-pi']: { team | null } }   picker: Seite   n: Fragenzähler
+clue: { n, cell 'ci-pi', stage, team (am Zug), openAt, endsAt, tried: Seite[], peek: Seite[], wager, winner, log: [{ team, delta }] }
+buzz: { [n]: uid[] }   ← arrayUnion, Reihenfolge = Ankunft beim Server
 ```
 
 

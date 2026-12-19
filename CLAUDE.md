@@ -1,6 +1,6 @@
 # PartyBox — CLAUDE.md
 
-Multiplayer-Partyspiel-App (8 Minispiele) für Freundesgruppen im selben Raum.
+Multiplayer-Partyspiel-App (9 Minispiele) für Freundesgruppen im selben Raum.
 React SPA + Supabase, deutschsprachige UI.
 
 ## Stand der Supabase-Migration
@@ -72,7 +72,7 @@ Postgres, Realtime, Storage, pg_cron). State: vier Hooks (`useAuth`, `useLobby`,
 `switch` auf `lobby.currentGame`. Tests: Vitest + Testing Library (jsdom).
 
 Einstiege: `App.jsx` (orchestriert die Hooks), `components/GameRouter.jsx`,
-`games/*Engine.jsx` (8 Engines, je 400–900 Zeilen), `lib/supabase.ts`, `hooks/`.
+`games/*Engine.jsx|tsx` (9 Engines, je 400–900 Zeilen), `lib/supabase.ts`, `hooks/`.
 
 ## Doku
 
@@ -145,7 +145,8 @@ Pro Spiel gibt es eine Regel-Datei in `.claude/rules/`, die automatisch lädt, s
 du an den zugehörigen Dateien arbeitest: [activity](.claude/rules/activity.md),
 [tabu](.claude/rules/tabu.md), [spruecheklopfer](.claude/rules/spruecheklopfer.md),
 [single-device](.claude/rules/single-device.md) (Imposter/Werwolf auf einem Handy),
-[slf](.claude/rules/slf.md) (Stadt Land Fluss: Wertung, Abstimmung, Teams).
+[slf](.claude/rules/slf.md) (Stadt Land Fluss: Wertung, Abstimmung, Teams),
+[jeopardy](.claude/rules/jeopardy.md) (Modi, Wertung, Moderator, Format und Schwierigkeit der Fragen).
 Kartenvalidierung: `pnpm check:cards`.
 
 ## TypeScript

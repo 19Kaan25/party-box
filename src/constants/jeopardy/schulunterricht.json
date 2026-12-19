@@ -1,0 +1,29 @@
+{
+  "category": "Schulunterricht",
+  "questions": [
+    { "id": "sch-100-1", "points": 100, "question": "Was ist 7 × 8?", "answer": "56" },
+    { "id": "sch-100-2", "points": 100, "question": "Wie viele Grad hat ein rechter Winkel?", "answer": "90" },
+    { "id": "sch-100-3", "points": 100, "question": "Zu welcher Wortart gehört das Wort „schnell“?", "answer": "Adjektiv" },
+    { "id": "sch-100-4", "points": 100, "question": "Wie viele Bundesländer hat Deutschland?", "answer": "16" },
+
+    { "id": "sch-200-1", "points": 200, "question": "Was ist die Wurzel aus 144?", "answer": "12" },
+    { "id": "sch-200-2", "points": 200, "question": "Wie nennt man ein Dreieck mit zwei gleich langen Seiten?", "answer": "Gleichschenkliges Dreieck" },
+    { "id": "sch-200-3", "points": 200, "question": "In welchem Fall steht ein Wort, nach dem man mit „Wessen?“ fragt?", "answer": "Genitiv" },
+    { "id": "sch-200-4", "points": 200, "question": "Wie lautet die Kreiszahl Pi auf zwei Nachkommastellen gerundet?", "answer": "3,14" },
+
+    { "id": "sch-300-1", "points": 300, "question": "Was sind 15 % von 200?", "answer": "30" },
+    { "id": "sch-300-2", "points": 300, "question": "Wie lautet der Satz des Pythagoras für ein rechtwinkliges Dreieck?", "answer": "a² + b² = c²" },
+    { "id": "sch-300-3", "points": 300, "question": "Wie nennt man Wörter wie „weil“, „obwohl“ und „dass“, die Sätze verbinden?", "answer": "Konjunktionen" },
+    { "id": "sch-300-4", "points": 300, "question": "In welchem Jahr veröffentlichte Martin Luther seine 95 Thesen?", "answer": "1517" },
+
+    { "id": "sch-400-1", "points": 400, "question": "Was ist 17 × 6?", "answer": "102" },
+    { "id": "sch-400-2", "points": 400, "question": "Wie lautet die Lösung der Gleichung 2x + 6 = 20?", "answer": "x = 7" },
+    { "id": "sch-400-3", "points": 400, "question": "Wie nennt man Wörter, die gleich geschrieben werden, aber verschiedene Bedeutungen haben (z. B. „Bank“)?", "answer": "Homonyme (Teekesselchen)" },
+    { "id": "sch-400-4", "points": 400, "question": "Wie heißt das physikalische Gesetz U = R · I?", "answer": "Ohmsches Gesetz" },
+
+    { "id": "sch-500-1", "points": 500, "question": "Was ist die Summe aller Zahlen von 1 bis 100?", "answer": "5050" },
+    { "id": "sch-500-2", "points": 500, "question": "Wie lautet die Ableitung der Funktion f(x) = x²?", "answer": "f'(x) = 2x" },
+    { "id": "sch-500-3", "points": 500, "question": "Was ist der Logarithmus von 1000 zur Basis 10?", "answer": "3" },
+    { "id": "sch-500-4", "points": 500, "question": "Wie nennt man das Versmaß, bei dem sich unbetonte und betonte Silben abwechseln (unbetont – betont)?", "answer": "Jambus" }
+  ]
+}
