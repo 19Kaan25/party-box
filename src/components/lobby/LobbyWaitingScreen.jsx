@@ -207,11 +207,11 @@ export default function LobbyWaitingScreen({
                                     onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'IMPOSTER', { gameState: createInitialGameState('IMPOSTER') })}
                                 />
                                 <GameCard
-                                    title="Sprücheklopfer"
-                                    desc="Füll die Lücke im Satz — der beste Spruch gewinnt."
+                                    title="Finto"
+                                    desc="Erfinde eine Antwort, die echt klingt — und finde die Wahrheit."
                                     color="pink"
                                     isHost={isHost}
-                                    onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'SPRUECHE_KLOPFER', { gameState: createInitialGameState('SPRUECHE_KLOPFER') })}
+                                    onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'FINTO', { gameState: createInitialGameState('FINTO') })}
                                 />
                                 <GameCard
                                     title="Activity"

@@ -478,7 +478,7 @@ isOneToOne: true
                            }
           }
           Enums: {
-            "friendship_status": "pending"|"accepted","game_key": "imposter"|"werwolf"|"codenames"|"wer_bin_ich"|"stadt_land_fluss"|"sprueche_klopfer"|"activity"|"tabu"|"jeopardy","lobby_status": "waiting"|"in_progress"
+            "friendship_status": "pending"|"accepted","game_key": "imposter"|"werwolf"|"codenames"|"wer_bin_ich"|"stadt_land_fluss"|"finto"|"activity"|"tabu"|"jeopardy","lobby_status": "waiting"|"in_progress"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -598,7 +598,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "friendship_status": ["pending", "accepted"],"game_key": ["imposter", "werwolf", "codenames", "wer_bin_ich", "stadt_land_fluss", "sprueche_klopfer", "activity", "tabu", "jeopardy"],"lobby_status": ["waiting", "in_progress"]
+            "friendship_status": ["pending", "accepted"],"game_key": ["imposter", "werwolf", "codenames", "wer_bin_ich", "stadt_land_fluss", "finto", "activity", "tabu", "jeopardy"],"lobby_status": ["waiting", "in_progress"]
           }
         }
 } as const

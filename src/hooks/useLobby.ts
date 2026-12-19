@@ -17,7 +17,7 @@ const GAME_KEY_TO_OLD: Record<GameKey, string> = {
     codenames: 'CODENAMES',
     wer_bin_ich: 'WER_BIN_ICH',
     stadt_land_fluss: 'STADT_LAND_FLUSS',
-    sprueche_klopfer: 'SPRUECHE_KLOPFER',
+    finto: 'FINTO',
     activity: 'ACTIVITY',
     tabu: 'TABU',
     jeopardy: 'JEOPARDY',

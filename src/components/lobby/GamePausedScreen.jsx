@@ -7,7 +7,7 @@ const GAME_NAMES = {
     WERWOLF: 'Werwolf',
     WER_BIN_ICH: 'Wer bin ich?',
     IMPOSTER: 'Imposter',
-    SPRUECHE_KLOPFER: 'Sprücheklopfer',
+    FINTO: 'Finto',
     ACTIVITY: 'Activity',
     TABU: 'Tabu',
     JEOPARDY: 'Jeopardy',

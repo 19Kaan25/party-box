@@ -1,0 +1,1308 @@
+{
+  "game": "Finto",
+  "questions": [
+    {
+      "id": "blf-001",
+      "question": "Welches Tier produziert als einziges würfelförmigen Kot?",
+      "answer": "Wombat",
+      "acceptedAnswers": [
+        "Wombat",
+        "Wombats"
+      ],
+      "explanation": "Die Würfelform entsteht im Darm und hilft den Tieren, ihr Revier zu markieren, weil die Würfel nicht wegrollen."
+    },
+    {
+      "id": "blf-002",
+      "question": "Auf welchem Planeten unseres Sonnensystems dauert ein Tag (eine Drehung um die eigene Achse) länger als ein Jahr?",
+      "answer": "Venus",
+      "acceptedAnswers": [
+        "Venus"
+      ],
+      "explanation": "Die Venus braucht ca. 243 Erdtage für eine Drehung, für einen Sonnenumlauf aber nur ca. 225 Erdtage."
+    },
+    {
+      "id": "blf-003",
+      "question": "Welches Fabeltier ist das offizielle Nationaltier Schottlands?",
+      "answer": "Einhorn",
+      "acceptedAnswers": [
+        "Einhorn",
+        "Das Einhorn",
+        "Unicorn"
+      ],
+      "explanation": "Das Einhorn steht seit dem 12. Jahrhundert im schottischen Königswappen."
+    },
+    {
+      "id": "blf-004",
+      "question": "Nach welchem kleinen schwedischen Dorf sind gleich vier chemische Elemente benannt?",
+      "answer": "Ytterby",
+      "acceptedAnswers": [
+        "Ytterby"
+      ],
+      "explanation": "Yttrium, Ytterbium, Terbium und Erbium tragen alle den Namen des Dorfes, in dessen Mine sie entdeckt wurden."
+    },
+    {
+      "id": "blf-005",
+      "question": "Wie hieß die norwegische Hauptstadt Oslo von 1624 bis 1925?",
+      "answer": "Christiania",
+      "acceptedAnswers": [
+        "Christiania",
+        "Kristiania"
+      ],
+      "explanation": "König Christian IV. benannte die Stadt nach dem Brand von 1624 nach sich selbst."
+    },
+    {
+      "id": "blf-006",
+      "question": "Was bedeutet der Name der isländischen Hauptstadt Reykjavík wörtlich übersetzt?",
+      "answer": "Rauchbucht",
+      "acceptedAnswers": [
+        "Rauchbucht",
+        "Bucht des Rauchs",
+        "Rauch-Bucht"
+      ],
+      "explanation": "Der Name geht auf den Dampf der heißen Quellen zurück, den die ersten Siedler sahen."
+    },
+    {
+      "id": "blf-007",
+      "question": "Welche bekannte Frucht ist botanisch keine Beere, sondern eine Sammelnussfrucht?",
+      "answer": "Erdbeere",
+      "acceptedAnswers": [
+        "Erdbeere",
+        "Erdbeeren"
+      ],
+      "explanation": "Die Nüsschen auf der Oberfläche sind die eigentlichen Früchte, das rote Fleisch ist die verdickte Blütenachse. Bananen sind dagegen botanisch Beeren."
+    },
+    {
+      "id": "blf-008",
+      "question": "In welchem Gebirge wurde die Kartoffel ursprünglich domestiziert?",
+      "answer": "Anden",
+      "acceptedAnswers": [
+        "Anden",
+        "Die Anden",
+        "Andes"
+      ],
+      "explanation": "Die Kartoffel wird seit rund 8000 Jahren im Gebiet des heutigen Peru und Bolivien angebaut."
+    },
+    {
+      "id": "blf-009",
+      "question": "Aus wie vielen Tagen leitet sich das Wort „Quarantäne“ ursprünglich ab?",
+      "answer": "40",
+      "acceptedAnswers": [
+        "40",
+        "vierzig",
+        "40 Tage"
+      ],
+      "explanation": "Das italienische „quaranta giorni“ bedeutet 40 Tage. So lange mussten Schiffe in Venedig während der Pest vor dem Hafen warten."
+    },
+    {
+      "id": "blf-010",
+      "question": "Welches chemische Element wurde nach dem 1781 entdeckten Planeten benannt?",
+      "answer": "Uran",
+      "acceptedAnswers": [
+        "Uran",
+        "Uranium"
+      ],
+      "explanation": "Martin Heinrich Klaproth entdeckte das Element 1789 und benannte es nach dem Planeten Uranus."
+    },
+    {
+      "id": "blf-011",
+      "question": "Wie hieß das erste bekannte Computerprogramm, das sich 1971 selbstständig durch ein Netzwerk (ARPANET) verbreitete?",
+      "answer": "Creeper",
+      "acceptedAnswers": [
+        "Creeper",
+        "The Creeper",
+        "Creeper-Virus"
+      ],
+      "explanation": "Es gab nur die Meldung „I'm the creeper, catch me if you can!“ aus. Das Gegenprogramm „Reaper“ löschte es wieder."
+    },
+    {
+      "id": "blf-012",
+      "question": "Wie heißt die Hauptstadt des Himalaya-Königreichs Bhutan?",
+      "answer": "Thimphu",
+      "acceptedAnswers": [
+        "Thimphu",
+        "Thimpu"
+      ],
+      "explanation": "Thimphu ist eine der wenigen Hauptstädte der Welt ohne Ampel."
+    },
+    {
+      "id": "blf-013",
+      "question": "Wie heißt die Hauptstadt von Burkina Faso?",
+      "answer": "Ouagadougou",
+      "acceptedAnswers": [
+        "Ouagadougou",
+        "Wagadugu"
+      ],
+      "explanation": "Der Name wird „Wagadugu“ ausgesprochen."
+    },
+    {
+      "id": "blf-014",
+      "question": "Wie viele Knochen hat ein Neugeborenes ungefähr?",
+      "answer": "300",
+      "acceptedAnswers": [
+        "300",
+        "ca. 300",
+        "ungefähr 300",
+        "etwa 300"
+      ],
+      "explanation": "Viele Knochen verwachsen im Lauf der Kindheit, deshalb hat ein Erwachsener nur noch 206."
+    },
+    {
+      "id": "blf-015",
+      "question": "Wie viel Prozent seines Körpergewichts macht das menschliche Gehirn ungefähr aus?",
+      "answer": "2 Prozent",
+      "acceptedAnswers": [
+        "2",
+        "2%",
+        "2 %",
+        "2 Prozent",
+        "ca. 2 Prozent"
+      ],
+      "explanation": "Obwohl es nur etwa 2 % wiegt, verbraucht das Gehirn rund 20 % der Energie des Körpers."
+    },
+    {
+      "id": "blf-016",
+      "question": "Um wie viele Zentimeter kann der Eiffelturm im Sommer durch die Hitze höher werden?",
+      "answer": "15 Zentimeter",
+      "acceptedAnswers": [
+        "15",
+        "15 cm",
+        "15 Zentimeter",
+        "bis zu 15 cm"
+      ],
+      "explanation": "Das Eisen dehnt sich bei Wärme aus, im Winter schrumpft der Turm wieder."
+    },
+    {
+      "id": "blf-017",
+      "question": "Welche Farbe hat das Blut von Kraken (Oktopussen)?",
+      "answer": "Blau",
+      "acceptedAnswers": [
+        "Blau",
+        "blau"
+      ],
+      "explanation": "Statt Hämoglobin mit Eisen enthält ihr Blut Hämocyanin mit Kupfer, das sauerstoffreich blau wirkt."
+    },
+    {
+      "id": "blf-018",
+      "question": "Bei welcher Temperatur schmilzt das Metall Gallium ungefähr?",
+      "answer": "30 °C",
+      "acceptedAnswers": [
+        "30",
+        "30 °C",
+        "30°C",
+        "30 Grad",
+        "ca. 30 Grad",
+        "29,8",
+        "29,8 °C"
+      ],
+      "explanation": "Mit 29,8 °C schmilzt Gallium schon in der Hand. Das ist ein beliebter Chemie-Partytrick."
+    },
+    {
+      "id": "blf-019",
+      "question": "Wie nennt man den Punkt auf dem kleinen „i“?",
+      "answer": "Tüpfelchen",
+      "acceptedAnswers": [
+        "Tüpfelchen",
+        "i-Tüpfelchen",
+        "Tüpfel",
+        "Tuepfelchen"
+      ],
+      "explanation": "Daher kommt auch die Redewendung „bis aufs i-Tüpfelchen“."
+    },
+    {
+      "id": "blf-020",
+      "question": "Um wie viele Millimeter wächst der Mount Everest pro Jahr ungefähr?",
+      "answer": "4 Millimeter",
+      "acceptedAnswers": [
+        "4",
+        "4 mm",
+        "4 Millimeter",
+        "ca. 4 mm"
+      ],
+      "explanation": "Die indische Platte schiebt sich weiter unter die eurasische und hebt den Himalaya."
+    },
+    {
+      "id": "blf-021",
+      "question": "Wie heiß wird die Luft in einem Blitzkanal ungefähr?",
+      "answer": "30.000 °C",
+      "acceptedAnswers": [
+        "30000",
+        "30.000",
+        "30000 °C",
+        "30.000 °C",
+        "30.000 Grad",
+        "30000 Grad"
+      ],
+      "explanation": "Das ist etwa fünfmal heißer als die Oberfläche der Sonne."
+    },
+    {
+      "id": "blf-022",
+      "question": "Wie lange dauerte der kürzeste Krieg der Geschichte (Anglo-Sansibar-Krieg 1896) ungefähr?",
+      "answer": "40 Minuten",
+      "acceptedAnswers": [
+        "40",
+        "40 Minuten",
+        "ca. 40 Minuten",
+        "38 Minuten",
+        "45 Minuten"
+      ],
+      "explanation": "Je nach Quelle waren es 38 bis 45 Minuten, dann war der Palast zerstört und der Sultan geflohen."
+    },
+    {
+      "id": "blf-023",
+      "question": "Aus welcher Sprache stammt das Wort „Roboter“ ursprünglich?",
+      "answer": "Tschechisch",
+      "acceptedAnswers": [
+        "Tschechisch",
+        "Tschechien",
+        "Tschechische"
+      ],
+      "explanation": "„Robota“ heißt Fronarbeit. Der Begriff wurde durch das Theaterstück „R.U.R.“ von Karel Čapek (1920) bekannt."
+    },
+    {
+      "id": "blf-024",
+      "question": "Aus welcher Sprache stammt das Wort „Ketchup“ ursprünglich?",
+      "answer": "Chinesisch",
+      "acceptedAnswers": [
+        "Chinesisch",
+        "China",
+        "Hokkien"
+      ],
+      "explanation": "Es kommt vom Hokkien-Wort „kê-tsiap“ für eine fermentierte Fischsauce. Tomaten kamen erst Jahrhunderte später dazu."
+    },
+    {
+      "id": "blf-025",
+      "question": "Wie heißt der längste Fluss Europas?",
+      "answer": "Wolga",
+      "acceptedAnswers": [
+        "Wolga",
+        "Volga"
+      ],
+      "explanation": "Die Wolga ist rund 3530 km lang und mündet ins Kaspische Meer."
+    },
+    {
+      "id": "blf-026",
+      "question": "Welcher Vogel hat die größte Flügelspannweite aller lebenden Vögel?",
+      "answer": "Wanderalbatros",
+      "acceptedAnswers": [
+        "Wanderalbatros",
+        "Albatros"
+      ],
+      "explanation": "Seine Flügel messen bis zu etwa 3,5 Meter. Er kann tagelang segeln, ohne mit den Flügeln zu schlagen."
+    },
+    {
+      "id": "blf-027",
+      "question": "Bei Seepferdchen: Wer trägt die Jungen aus?",
+      "answer": "Das Männchen",
+      "acceptedAnswers": [
+        "Männchen",
+        "Das Männchen",
+        "der Mann",
+        "Vater"
+      ],
+      "explanation": "Das Weibchen legt die Eier in die Bruttasche des Männchens, das sie dann austrägt und gebärt."
+    },
+    {
+      "id": "blf-028",
+      "question": "Was ist mit dem Namen „Big Ben“ eigentlich gemeint?",
+      "answer": "Die Glocke",
+      "acceptedAnswers": [
+        "Glocke",
+        "Die Glocke",
+        "die große Glocke"
+      ],
+      "explanation": "Big Ben ist die große Glocke im Turm, nicht der Turm selbst. Der Turm heißt seit 2012 offiziell Elizabeth Tower."
+    },
+    {
+      "id": "blf-029",
+      "question": "Wie heißen die Tasthaare einer Katze?",
+      "answer": "Vibrissen",
+      "acceptedAnswers": [
+        "Vibrissen",
+        "Vibrisse"
+      ],
+      "explanation": "Sie sitzen nicht nur an der Schnauze, sondern auch an den Vorderbeinen."
+    },
+    {
+      "id": "blf-030",
+      "question": "Welches Beuteltier hat Fingerabdrücke, die denen von Menschen zum Verwechseln ähnlich sind?",
+      "answer": "Koala",
+      "acceptedAnswers": [
+        "Koala",
+        "Koalas",
+        "Koalabär"
+      ],
+      "explanation": "Selbst unter dem Mikroskop sind Koala-Fingerabdrücke kaum von menschlichen zu unterscheiden."
+    },
+    {
+      "id": "blf-031",
+      "question": "Mit wie vielen Ländern hat Russland eine gemeinsame Landgrenze (ohne Abchasien und Südossetien)?",
+      "answer": "14",
+      "acceptedAnswers": [
+        "14",
+        "vierzehn"
+      ],
+      "explanation": "Russland grenzt an Norwegen, Finnland, Estland, Lettland, Litauen, Polen, Belarus, Ukraine, Georgien, Aserbaidschan, Kasachstan, China, Mongolei und Nordkorea."
+    },
+    {
+      "id": "blf-032",
+      "question": "Welches Land hat mehr Pyramiden als Ägypten?",
+      "answer": "Sudan",
+      "acceptedAnswers": [
+        "Sudan",
+        "Der Sudan"
+      ],
+      "explanation": "Im antiken Reich Kusch wurden über 200 Pyramiden gebaut, sie sind kleiner und steiler als die ägyptischen."
+    },
+    {
+      "id": "blf-033",
+      "question": "Um wie viele Grad ist der Schiefe Turm von Pisa heute ungefähr geneigt?",
+      "answer": "4 Grad",
+      "acceptedAnswers": [
+        "4",
+        "4°",
+        "4 Grad",
+        "ca. 4 Grad",
+        "vier Grad"
+      ],
+      "explanation": "Vor der Stabilisierung in den 1990ern waren es rund 5,5 Grad, heute sind es knapp 4."
+    },
+    {
+      "id": "blf-034",
+      "question": "Wie viele Fächer hat ein Roulette-Kessel in Europa (französisches/europäisches Roulette)?",
+      "answer": "37",
+      "acceptedAnswers": [
+        "37"
+      ],
+      "explanation": "Die Zahlen 1 bis 36 plus die Null. Das amerikanische Roulette hat zusätzlich die Doppelnull."
+    },
+    {
+      "id": "blf-035",
+      "question": "Wie groß ist die Summe aller Zahlen von 1 bis 36 auf einem Roulette-Tisch?",
+      "answer": "666",
+      "acceptedAnswers": [
+        "666"
+      ],
+      "explanation": "Das ist ein bekannter Zufall, kein Geheimnis: Die Summe von 1 bis 36 ergibt genau 666."
+    },
+    {
+      "id": "blf-036",
+      "question": "Welche Zahl liegt auf einer Standard-Dartscheibe direkt gegenüber der 20?",
+      "answer": "3",
+      "acceptedAnswers": [
+        "3",
+        "drei"
+      ],
+      "explanation": "Die Zahlen sind so angeordnet, dass hohe und niedrige Zahlen abwechseln. Wer die 20 knapp verfehlt, trifft die 1 oder 5."
+    },
+    {
+      "id": "blf-037",
+      "question": "Wie groß ist die Summe der Augenzahlen aller sechs Seiten eines normalen Würfels?",
+      "answer": "21",
+      "acceptedAnswers": [
+        "21",
+        "einundzwanzig"
+      ],
+      "explanation": "1 + 2 + 3 + 4 + 5 + 6 = 21. Gegenüberliegende Seiten ergeben immer 7."
+    },
+    {
+      "id": "blf-038",
+      "question": "Wie heißt die heutige Hauptstadt Kasachstans, die von 2019 bis 2022 „Nur-Sultan“ hieß?",
+      "answer": "Astana",
+      "acceptedAnswers": [
+        "Astana",
+        "Astan"
+      ],
+      "explanation": "Der Name bedeutet auf Kasachisch einfach „Hauptstadt“. Die größte Stadt des Landes ist aber Almaty."
+    },
+    {
+      "id": "blf-039",
+      "question": "Welche Farbe hat die Haut eines Eisbären unter dem weißen Fell?",
+      "answer": "Schwarz",
+      "acceptedAnswers": [
+        "Schwarz",
+        "schwarz"
+      ],
+      "explanation": "Die schwarze Haut nimmt Wärme besser auf. Das Fell ist übrigens nicht weiß, sondern durchsichtig und streut das Licht."
+    },
+    {
+      "id": "blf-040",
+      "question": "Wie heißt die Hauptstadt der Mongolei?",
+      "answer": "Ulaanbaatar",
+      "acceptedAnswers": [
+        "Ulaanbaatar",
+        "Ulan Bator",
+        "Ulan-Bator",
+        "Ulanbator"
+      ],
+      "explanation": "Der Name bedeutet „Roter Held“. Ulaanbaatar gilt als kälteste Hauptstadt der Welt."
+    },
+    {
+      "id": "blf-041",
+      "question": "Was bedeutet der Name der äthiopischen Hauptstadt Addis Abeba wörtlich übersetzt?",
+      "answer": "Neue Blume",
+      "acceptedAnswers": [
+        "Neue Blume",
+        "Neue Blüte",
+        "neue Blume"
+      ],
+      "explanation": "Der Name stammt aus der Amtssprache Amharisch. Die Stadt wurde 1886 gegründet."
+    },
+    {
+      "id": "blf-042",
+      "question": "Welches mittelamerikanische Land hat seine Armee 1948/49 abgeschafft?",
+      "answer": "Costa Rica",
+      "acceptedAnswers": [
+        "Costa Rica",
+        "Costarica"
+      ],
+      "explanation": "Das Geld, das sonst ins Militär floss, wird seitdem vor allem für Bildung und Gesundheit ausgegeben."
+    },
+    {
+      "id": "blf-043",
+      "question": "Wie viel Grad kann eine Eule ihren Kopf ungefähr drehen?",
+      "answer": "270 Grad",
+      "acceptedAnswers": [
+        "270",
+        "270°",
+        "270 Grad",
+        "ca. 270 Grad"
+      ],
+      "explanation": "Eulen haben doppelt so viele Halswirbel wie Menschen und besondere Blutgefäße, die bei der Drehung nicht abgeklemmt werden."
+    },
+    {
+      "id": "blf-044",
+      "question": "Wie lange braucht das Licht der Sonne ungefähr, bis es die Erde erreicht?",
+      "answer": "8 Minuten",
+      "acceptedAnswers": [
+        "8",
+        "8 Minuten",
+        "ca. 8 Minuten",
+        "acht Minuten",
+        "8 Minuten 20 Sekunden"
+      ],
+      "explanation": "Genau sind es etwa 8 Minuten und 20 Sekunden. Wir sehen die Sonne also immer so, wie sie vor gut 8 Minuten war."
+    },
+    {
+      "id": "blf-045",
+      "question": "Wie viele Sekunden braucht das Licht vom Mond bis zur Erde ungefähr?",
+      "answer": "1,3 Sekunden",
+      "acceptedAnswers": [
+        "1,3",
+        "1,3 Sekunden",
+        "1,28 Sekunden",
+        "ca. 1,3 Sekunden",
+        "1 Sekunde"
+      ],
+      "explanation": "Der Mond ist im Schnitt rund 384.000 km entfernt, das Licht legt pro Sekunde knapp 300.000 km zurück."
+    },
+    {
+      "id": "blf-046",
+      "question": "Wie heißt der größte Mond im gesamten Sonnensystem?",
+      "answer": "Ganymed",
+      "acceptedAnswers": [
+        "Ganymed",
+        "Ganymede"
+      ],
+      "explanation": "Ganymed umkreist den Jupiter und ist größer als der Planet Merkur."
+    },
+    {
+      "id": "blf-047",
+      "question": "Wie heißt der höchste Vulkan im Sonnensystem?",
+      "answer": "Olympus Mons",
+      "acceptedAnswers": [
+        "Olympus Mons",
+        "Olympos Mons"
+      ],
+      "explanation": "Der Vulkan liegt auf dem Mars und ist mit rund 22 km etwa 2,5-mal so hoch wie der Mount Everest über dem Meer."
+    },
+    {
+      "id": "blf-048",
+      "question": "Welches ist das leichteste Metall?",
+      "answer": "Lithium",
+      "acceptedAnswers": [
+        "Lithium"
+      ],
+      "explanation": "Lithium ist so leicht, dass es auf Wasser schwimmt. Es steckt in fast jedem Handy-Akku."
+    },
+    {
+      "id": "blf-049",
+      "question": "Welches chemische Element hat das Symbol „W“?",
+      "answer": "Wolfram",
+      "acceptedAnswers": [
+        "Wolfram",
+        "Tungsten"
+      ],
+      "explanation": "Das W kommt von „Wolframium“. Wolfram hat von allen Metallen den höchsten Schmelzpunkt und steckt in Glühfäden."
+    },
+    {
+      "id": "blf-050",
+      "question": "Welches Element ist in der Erdkruste am häufigsten?",
+      "answer": "Sauerstoff",
+      "acceptedAnswers": [
+        "Sauerstoff",
+        "O",
+        "Oxygen"
+      ],
+      "explanation": "Rund 46 % der Erdkruste bestehen aus Sauerstoff, gebunden in Mineralien wie Silikaten."
+    },
+    {
+      "id": "blf-051",
+      "question": "Aus welcher Sprache stammt das Wort „Schach“ ursprünglich?",
+      "answer": "Persisch",
+      "acceptedAnswers": [
+        "Persisch",
+        "Farsi",
+        "Persien"
+      ],
+      "explanation": "Es kommt vom persischen „Schah“ (König). „Schachmatt“ bedeutet etwa „der König ist hilflos“."
+    },
+    {
+      "id": "blf-052",
+      "question": "Aus welcher Sprache stammt das Wort „Algebra“?",
+      "answer": "Arabisch",
+      "acceptedAnswers": [
+        "Arabisch",
+        "Arabische"
+      ],
+      "explanation": "Es geht auf „al-dschabr“ zurück, einen Begriff aus dem Mathematikbuch von al-Chwarizmi (ca. 820). Von seinem Namen kommt auch das Wort „Algorithmus“."
+    },
+    {
+      "id": "blf-053",
+      "question": "Was bedeutet „chiocciola“, das italienische Wort für das @-Zeichen, wörtlich?",
+      "answer": "Schnecke",
+      "acceptedAnswers": [
+        "Schnecke",
+        "Schnecken",
+        "Weinbergschnecke"
+      ],
+      "explanation": "In vielen Sprachen heißt das @ nach einem Tier, im Deutschen „Klammeraffe“ und im Niederländischen „Affenschwänzchen“."
+    },
+    {
+      "id": "blf-054",
+      "question": "Welchen Text hatte die allererste SMS der Welt, die 1992 verschickt wurde?",
+      "answer": "Merry Christmas",
+      "acceptedAnswers": [
+        "Merry Christmas",
+        "Frohe Weihnachten",
+        "Fröhliche Weihnachten"
+      ],
+      "explanation": "Neil Papworth schickte sie am 3. Dezember 1992 an das Handy eines Kollegen bei Vodafone."
+    },
+    {
+      "id": "blf-055",
+      "question": "Welches Produkt wurde 1974 als erstes in einem Supermarkt mit einem Strichcode-Scanner gescannt?",
+      "answer": "Kaugummi",
+      "acceptedAnswers": [
+        "Kaugummi",
+        "Kaugummipackung",
+        "Packung Kaugummi",
+        "Wrigley's",
+        "Juicy Fruit"
+      ],
+      "explanation": "Es war eine Packung Wrigley's Juicy Fruit in einem Supermarkt in Troy, Ohio. Die Packung steht heute im Smithsonian-Museum."
+    },
+    {
+      "id": "blf-056",
+      "question": "Welche Internet-Domain war 1985 die erste, die mit der Endung „.com“ registriert wurde?",
+      "answer": "symbolics.com",
+      "acceptedAnswers": [
+        "symbolics.com",
+        "symbolics",
+        "Symbolics"
+      ],
+      "explanation": "Sie gehörte der Computerfirma Symbolics aus Massachusetts. Heute gehört die Domain einem Investor."
+    },
+    {
+      "id": "blf-057",
+      "question": "Wie viele Monate dauert die Tragzeit eines Elefanten ungefähr?",
+      "answer": "22 Monate",
+      "acceptedAnswers": [
+        "22",
+        "22 Monate",
+        "ca. 22 Monate",
+        "zweiundzwanzig Monate"
+      ],
+      "explanation": "Das ist die längste Tragzeit aller Landtiere. Das Elefantenbaby wiegt bei der Geburt schon rund 100 kg."
+    },
+    {
+      "id": "blf-058",
+      "question": "Welches Tier hat laut Messungen den stärksten Biss aller Lebewesen?",
+      "answer": "Salzwasserkrokodil",
+      "acceptedAnswers": [
+        "Salzwasserkrokodil",
+        "Leistenkrokodil",
+        "Krokodil"
+      ],
+      "explanation": "Bei Messungen kam ein Salzwasserkrokodil auf rund 16.000 Newton. Das ist mehr als das Zehnfache eines Menschen."
+    },
+    {
+      "id": "blf-059",
+      "question": "Wie heißt der kleinste Knochen im menschlichen Körper?",
+      "answer": "Steigbügel",
+      "acceptedAnswers": [
+        "Steigbügel",
+        "Stapes"
+      ],
+      "explanation": "Er liegt im Mittelohr und ist nur etwa 3 mm lang. Zusammen mit Hammer und Amboss überträgt er den Schall zum Innenohr."
+    },
+    {
+      "id": "blf-060",
+      "question": "Wie heißt der längste Knochen im menschlichen Körper?",
+      "answer": "Oberschenkelknochen",
+      "acceptedAnswers": [
+        "Oberschenkelknochen",
+        "Oberschenkel",
+        "Femur"
+      ],
+      "explanation": "Er macht etwa ein Viertel der Körpergröße aus und kann das Mehrfache des Körpergewichts tragen."
+    },
+    {
+      "id": "blf-061",
+      "question": "Wie hieß das berühmte Streitross Alexanders des Großen?",
+      "answer": "Bukephalos",
+      "acceptedAnswers": [
+        "Bukephalos",
+        "Bucephalus",
+        "Bukephalus",
+        "Bucephalos"
+      ],
+      "explanation": "Der Name bedeutet „Ochsenkopf“. Alexander soll das Pferd als Jugendlicher gezähmt haben, weil es sich vor dem eigenen Schatten fürchtete."
+    },
+    {
+      "id": "blf-062",
+      "question": "Wie hieß die erste Frau im Weltall (1963)?",
+      "answer": "Walentina Tereschkowa",
+      "acceptedAnswers": [
+        "Tereschkowa",
+        "Walentina Tereschkowa",
+        "Valentina Tereshkova",
+        "Tereshkova"
+      ],
+      "explanation": "Sie umkreiste mit Wostok 6 fast drei Tage lang die Erde. Danach flog 19 Jahre lang keine Frau mehr ins All."
+    },
+    {
+      "id": "blf-063",
+      "question": "Wie viele Jahre dauerte der „Hundertjährige Krieg“ zwischen England und Frankreich tatsächlich?",
+      "answer": "116 Jahre",
+      "acceptedAnswers": [
+        "116",
+        "116 Jahre",
+        "hundertsechzehn"
+      ],
+      "explanation": "Er dauerte von 1337 bis 1453 und bestand aus mehreren Kriegsphasen mit Waffenstillständen."
+    },
+    {
+      "id": "blf-064",
+      "question": "Wie viele Jahre war Elizabeth II. Königin des Vereinigten Königreichs?",
+      "answer": "70 Jahre",
+      "acceptedAnswers": [
+        "70",
+        "70 Jahre",
+        "siebzig"
+      ],
+      "explanation": "Sie regierte von 1952 bis zu ihrem Tod 2022 und damit länger als jeder andere britische Monarch."
+    },
+    {
+      "id": "blf-065",
+      "question": "Welches Land führte 1893 als erstes Land der Welt das Frauenwahlrecht auf nationaler Ebene ein?",
+      "answer": "Neuseeland",
+      "acceptedAnswers": [
+        "Neuseeland",
+        "New Zealand"
+      ],
+      "explanation": "Frauen durften dort 1893 wählen, aber noch nicht gewählt werden. Das passive Wahlrecht kam erst 1919."
+    },
+    {
+      "id": "blf-066",
+      "question": "Wie viele Karten hat ein Skatblatt?",
+      "answer": "32",
+      "acceptedAnswers": [
+        "32",
+        "zweiunddreißig"
+      ],
+      "explanation": "Jeder der drei Spieler bekommt 10 Karten, 2 Karten kommen in den Skat."
+    },
+    {
+      "id": "blf-067",
+      "question": "Wie hoch ist das höchste Gebäude der Welt, der Burj Khalifa, ungefähr?",
+      "answer": "828 Meter",
+      "acceptedAnswers": [
+        "828",
+        "828 m",
+        "828 Meter",
+        "ca. 830 Meter"
+      ],
+      "explanation": "Das Hochhaus in Dubai hat 163 Etagen und wurde 2010 eröffnet."
+    },
+    {
+      "id": "blf-068",
+      "question": "Wie hoch ist die Zugspitze, der höchste Berg Deutschlands, auf den Meter genau gerundet?",
+      "answer": "2962 Meter",
+      "acceptedAnswers": [
+        "2962",
+        "2.962",
+        "2962 m",
+        "2.962 m",
+        "2962 Meter",
+        "2.962 Meter"
+      ],
+      "explanation": "Der Gipfel liegt an der Grenze zu Österreich."
+    },
+    {
+      "id": "blf-069",
+      "question": "Wie hoch ist der Kölner Dom ungefähr?",
+      "answer": "157 Meter",
+      "acceptedAnswers": [
+        "157",
+        "157 m",
+        "157 Meter",
+        "ca. 157 Meter",
+        "157,38 m"
+      ],
+      "explanation": "Der Dom war von 1880 bis 1884 das höchste Gebäude der Welt."
+    },
+    {
+      "id": "blf-070",
+      "question": "Wie lang ist die Chinesische Mauer mit allen Abschnitten laut der offiziellen Vermessung von 2012 ungefähr?",
+      "answer": "21.000 Kilometer",
+      "acceptedAnswers": [
+        "21000",
+        "21.000",
+        "21.000 km",
+        "21000 km",
+        "21.196 km",
+        "ca. 21.000 Kilometer"
+      ],
+      "explanation": "Die Vermessung kam auf 21.196 km, inklusive aller Abschnitte aus verschiedenen Epochen. Die bekannten Teile bei Peking sind nur ein kleiner Teil davon."
+    },
+    {
+      "id": "blf-071",
+      "question": "Welches Land hat die meisten Inseln der Welt?",
+      "answer": "Schweden",
+      "acceptedAnswers": [
+        "Schweden",
+        "Sweden"
+      ],
+      "explanation": "In Schweden liegen rund 267.000 Inseln, die meisten davon sehr klein und unbewohnt."
+    },
+    {
+      "id": "blf-072",
+      "question": "Welcher See ist der tiefste der Welt?",
+      "answer": "Baikalsee",
+      "acceptedAnswers": [
+        "Baikalsee",
+        "Baikal",
+        "Baikal-See"
+      ],
+      "explanation": "Er ist bis zu 1642 m tief und enthält etwa ein Fünftel des gesamten Süßwassers an der Erdoberfläche."
+    },
+    {
+      "id": "blf-073",
+      "question": "Wie heißt die Währung Thailands?",
+      "answer": "Baht",
+      "acceptedAnswers": [
+        "Baht",
+        "Thai Baht"
+      ],
+      "explanation": "Ein Baht war ursprünglich auch eine Gewichtseinheit für Silber und Gold."
+    },
+    {
+      "id": "blf-074",
+      "question": "Wie heißt die Hauptstadt Neuseelands?",
+      "answer": "Wellington",
+      "acceptedAnswers": [
+        "Wellington"
+      ],
+      "explanation": "Wellington ist die südlichste Hauptstadt der Welt. Die größte Stadt des Landes ist Auckland."
+    },
+    {
+      "id": "blf-075",
+      "question": "Welches Gewürz gilt als das teuerste der Welt?",
+      "answer": "Safran",
+      "acceptedAnswers": [
+        "Safran",
+        "Saffron"
+      ],
+      "explanation": "Für ein Kilogramm braucht man rund 150.000 Blüten, die Fäden müssen alle von Hand geerntet werden."
+    },
+    {
+      "id": "blf-076",
+      "question": "Aus welcher Pflanze wird Tequila hergestellt?",
+      "answer": "Agave",
+      "acceptedAnswers": [
+        "Agave",
+        "Blaue Agave",
+        "Weber-Agave"
+      ],
+      "explanation": "Tequila darf nur aus der Blauen Weber-Agave bestehen und nur in bestimmten Regionen Mexikos hergestellt werden."
+    },
+    {
+      "id": "blf-077",
+      "question": "Welche Nuss ist botanisch gar keine Nuss, sondern eine Hülsenfrucht?",
+      "answer": "Erdnuss",
+      "acceptedAnswers": [
+        "Erdnuss",
+        "Erdnüsse",
+        "Peanut"
+      ],
+      "explanation": "Erdnüsse wachsen unter der Erde und sind mit Erbsen und Linsen verwandt."
+    },
+    {
+      "id": "blf-078",
+      "question": "Als was gilt die Tomate botanisch?",
+      "answer": "Beere",
+      "acceptedAnswers": [
+        "Beere",
+        "Eine Beere"
+      ],
+      "explanation": "Tomaten haben mehrere Samen im saftigen Fruchtfleisch, das genügt für die botanische Definition. Im Alltag zählt man sie zum Gemüse."
+    },
+    {
+      "id": "blf-079",
+      "question": "Wie viel wiegt ein Tischtennisball?",
+      "answer": "2,7 Gramm",
+      "acceptedAnswers": [
+        "2,7",
+        "2,7 g",
+        "2,7 Gramm",
+        "2,7g"
+      ],
+      "explanation": "Der Ball hat 40 mm Durchmesser und ist innen hohl."
+    },
+    {
+      "id": "blf-080",
+      "question": "Wie hoch hängt der Korb beim Basketball über dem Boden?",
+      "answer": "3,05 Meter",
+      "acceptedAnswers": [
+        "3,05",
+        "3,05 m",
+        "3,05 Meter",
+        "305 cm",
+        "3 Meter",
+        "10 Fuß"
+      ],
+      "explanation": "Das entspricht genau 10 Fuß. Die Höhe ist seit der Erfindung des Spiels 1891 unverändert."
+    },
+    {
+      "id": "blf-081",
+      "question": "Wie heißt die offizielle Hauptstadt Tansanias (nicht Dar es Salaam)?",
+      "answer": "Dodoma",
+      "acceptedAnswers": [
+        "Dodoma"
+      ],
+      "explanation": "Dodoma ist seit 1996 offiziell Hauptstadt. Die größte Stadt und das Wirtschaftszentrum ist aber weiterhin Dar es Salaam."
+    },
+    {
+      "id": "blf-082",
+      "question": "Wie heißt die offizielle Hauptstadt der Elfenbeinküste (nicht Abidjan)?",
+      "answer": "Yamoussoukro",
+      "acceptedAnswers": [
+        "Yamoussoukro",
+        "Yamussukro"
+      ],
+      "explanation": "Die Hauptstadt seit 1983 war der Geburtsort des ersten Präsidenten. Sie hat eine der größten Kirchen der Welt."
+    },
+    {
+      "id": "blf-083",
+      "question": "Wie heißt die Hauptstadt von Suriname in Südamerika?",
+      "answer": "Paramaribo",
+      "acceptedAnswers": [
+        "Paramaribo"
+      ],
+      "explanation": "Suriname war niederländische Kolonie, deshalb ist Niederländisch die Amtssprache."
+    },
+    {
+      "id": "blf-084",
+      "question": "Wie heißt die Hauptstadt von Kirgisistan?",
+      "answer": "Bischkek",
+      "acceptedAnswers": [
+        "Bischkek",
+        "Bishkek"
+      ],
+      "explanation": "Zu Sowjetzeiten hieß die Stadt bis 1991 Frunse."
+    },
+    {
+      "id": "blf-085",
+      "question": "Wie heißt der längste Fluss Asiens?",
+      "answer": "Jangtse",
+      "acceptedAnswers": [
+        "Jangtse",
+        "Yangtze",
+        "Jangtsekiang",
+        "Chang Jiang"
+      ],
+      "explanation": "Der Jangtse ist rund 6300 km lang und fließt komplett durch China."
+    },
+    {
+      "id": "blf-086",
+      "question": "Wie heißt die größte Insel in einem Süßwassersee der Welt?",
+      "answer": "Manitoulin Island",
+      "acceptedAnswers": [
+        "Manitoulin",
+        "Manitoulin Island",
+        "Manitoulin-Insel"
+      ],
+      "explanation": "Die Insel liegt im Huronsee in Kanada und hat selbst mehrere Seen, in denen wiederum kleine Inseln liegen."
+    },
+    {
+      "id": "blf-087",
+      "question": "Welches Land ist flächenmäßig das kleinste Land Afrikas?",
+      "answer": "Seychellen",
+      "acceptedAnswers": [
+        "Seychellen",
+        "Seychelles"
+      ],
+      "explanation": "Die Inselgruppe im Indischen Ozean ist mit rund 455 km² kleiner als Hamburg."
+    },
+    {
+      "id": "blf-088",
+      "question": "Welches Metall kommt in der Erdkruste am häufigsten vor?",
+      "answer": "Aluminium",
+      "acceptedAnswers": [
+        "Aluminium",
+        "Alu"
+      ],
+      "explanation": "Aluminium macht rund 8 % der Erdkruste aus. Es kommt aber nie rein vor und war lange teurer als Gold."
+    },
+    {
+      "id": "blf-089",
+      "question": "Welches chemische Element hat das Symbol „Sb“?",
+      "answer": "Antimon",
+      "acceptedAnswers": [
+        "Antimon",
+        "Stibium"
+      ],
+      "explanation": "Das Symbol kommt vom lateinischen „Stibium“. Antimon steckt in Flammschutzmitteln und Batterien."
+    },
+    {
+      "id": "blf-090",
+      "question": "Welches Nichtmetall ist bei Raumtemperatur das einzige flüssige Element?",
+      "answer": "Brom",
+      "acceptedAnswers": [
+        "Brom",
+        "Bromine"
+      ],
+      "explanation": "Brom ist rotbraun und riecht stechend. Der Name kommt vom griechischen Wort für „Gestank“."
+    },
+    {
+      "id": "blf-091",
+      "question": "Wie viel Prozent der Luft bestehen aus Stickstoff?",
+      "answer": "78 Prozent",
+      "acceptedAnswers": [
+        "78",
+        "78%",
+        "78 %",
+        "78 Prozent",
+        "ca. 78 Prozent"
+      ],
+      "explanation": "Sauerstoff macht nur etwa 21 % aus, der Rest sind Argon, Kohlendioxid und Spurengase."
+    },
+    {
+      "id": "blf-092",
+      "question": "Wie heißt der größte Himmelskörper im Asteroidengürtel zwischen Mars und Jupiter?",
+      "answer": "Ceres",
+      "acceptedAnswers": [
+        "Ceres"
+      ],
+      "explanation": "Ceres hat rund 940 km Durchmesser und ist seit 2006 als Zwergplanet eingestuft."
+    },
+    {
+      "id": "blf-093",
+      "question": "Wie heißt der größte Mond des Planeten Neptun?",
+      "answer": "Triton",
+      "acceptedAnswers": [
+        "Triton"
+      ],
+      "explanation": "Triton umkreist Neptun entgegen dessen Drehrichtung. Vermutlich wurde er einst eingefangen."
+    },
+    {
+      "id": "blf-094",
+      "question": "Wie heißt der größte Mond des Planeten Uranus?",
+      "answer": "Titania",
+      "acceptedAnswers": [
+        "Titania"
+      ],
+      "explanation": "Titania wurde 1787 von William Herschel entdeckt. Die Uranus-Monde sind nach Figuren von Shakespeare und Pope benannt."
+    },
+    {
+      "id": "blf-095",
+      "question": "Wie heißt der der Sonne am nächsten gelegene Stern?",
+      "answer": "Proxima Centauri",
+      "acceptedAnswers": [
+        "Proxima Centauri",
+        "Proxima",
+        "Proxima Centaurus"
+      ],
+      "explanation": "Er ist rund 4,2 Lichtjahre entfernt und mit bloßem Auge nicht zu sehen."
+    },
+    {
+      "id": "blf-096",
+      "question": "Wie viele Stunden dauert ein Tag auf dem Jupiter ungefähr?",
+      "answer": "10 Stunden",
+      "acceptedAnswers": [
+        "10",
+        "10 Stunden",
+        "ca. 10 Stunden",
+        "zehn Stunden",
+        "9,9 Stunden"
+      ],
+      "explanation": "Jupiter dreht sich trotz seiner Größe in knapp 10 Stunden einmal um sich selbst, schneller als jeder andere Planet."
+    },
+    {
+      "id": "blf-097",
+      "question": "Wer war der zweite Mensch auf dem Mond?",
+      "answer": "Buzz Aldrin",
+      "acceptedAnswers": [
+        "Buzz Aldrin",
+        "Aldrin",
+        "Edwin Aldrin"
+      ],
+      "explanation": "Aldrin stieg 1969 kurz nach Neil Armstrong aus der Landefähre. Michael Collins blieb im Orbit."
+    },
+    {
+      "id": "blf-098",
+      "question": "Wie hieß die Mondlandefähre von Apollo 11?",
+      "answer": "Eagle",
+      "acceptedAnswers": [
+        "Eagle",
+        "Adler",
+        "The Eagle"
+      ],
+      "explanation": "Das Kommandomodul hieß „Columbia“. Die Landefähre „Eagle“ setzte am 20. Juli 1969 auf."
+    },
+    {
+      "id": "blf-099",
+      "question": "Wie viele Chromosomen hat ein Hund?",
+      "answer": "78",
+      "acceptedAnswers": [
+        "78",
+        "achtundsiebzig"
+      ],
+      "explanation": "Hunde haben 39 Chromosomenpaare, der Mensch nur 23 Paare, also 46."
+    },
+    {
+      "id": "blf-100",
+      "question": "Wie viele Herzkammern hat ein Krokodil?",
+      "answer": "4",
+      "acceptedAnswers": [
+        "4",
+        "vier"
+      ],
+      "explanation": "Krokodile sind die einzigen Reptilien mit einem vollständig vierkammerigen Herzen wie Vögel und Säugetiere."
+    },
+    {
+      "id": "blf-101",
+      "question": "Wie heißt der größte lebende Frosch der Welt?",
+      "answer": "Goliathfrosch",
+      "acceptedAnswers": [
+        "Goliathfrosch",
+        "Goliath-Frosch",
+        "Goliath Frosch"
+      ],
+      "explanation": "Er lebt in Kamerun und Äquatorialguinea, wird über 30 cm lang und bis zu etwa 3 kg schwer."
+    },
+    {
+      "id": "blf-102",
+      "question": "Welches Landtier hat die größten Augen?",
+      "answer": "Strauß",
+      "acceptedAnswers": [
+        "Strauß",
+        "Strauss",
+        "Der Strauß"
+      ],
+      "explanation": "Ein Straußenauge misst rund 5 cm und ist größer als sein Gehirn."
+    },
+    {
+      "id": "blf-103",
+      "question": "Welche Baumart stellt mit rund 4800 Jahren die ältesten Einzelbäume der Welt?",
+      "answer": "Grannenkiefer",
+      "acceptedAnswers": [
+        "Grannenkiefer",
+        "Langlebige Kiefer",
+        "Bristlecone Pine",
+        "Kiefer",
+        "Grannen-Kiefer"
+      ],
+      "explanation": "Der Baum „Methusalem“ in den White Mountains in Kalifornien ist über 4800 Jahre alt. Sein genauer Standort wird geheim gehalten."
+    },
+    {
+      "id": "blf-104",
+      "question": "Wer war der erste Kaiser des vereinten China (221 v. Chr.)?",
+      "answer": "Qin Shihuangdi",
+      "acceptedAnswers": [
+        "Qin Shihuangdi",
+        "Qin Shi Huang",
+        "Shi Huangdi",
+        "Qin Shihuang",
+        "Qin Shi Huangdi"
+      ],
+      "explanation": "Sein Grab bei Xi'an ist von der berühmten Terrakotta-Armee bewacht."
+    },
+    {
+      "id": "blf-105",
+      "question": "Welcher US-Präsident war als einziger zweimal im Amt, aber nicht direkt hintereinander?",
+      "answer": "Grover Cleveland",
+      "acceptedAnswers": [
+        "Grover Cleveland",
+        "Cleveland"
+      ],
+      "explanation": "Er war der 22. und der 24. Präsident, dazwischen regierte Benjamin Harrison."
+    },
+    {
+      "id": "blf-106",
+      "question": "Wer ist der jüngste Mensch, der je das Amt des US-Präsidenten übernommen hat (mit 42 Jahren)?",
+      "answer": "Theodore Roosevelt",
+      "acceptedAnswers": [
+        "Theodore Roosevelt",
+        "Teddy Roosevelt",
+        "Roosevelt"
+      ],
+      "explanation": "Er übernahm 1901 nach dem Attentat auf McKinley. John F. Kennedy war mit 43 der jüngste gewählte Präsident."
+    },
+    {
+      "id": "blf-107",
+      "question": "Wie hieß die Hauptstadt des Inka-Reiches?",
+      "answer": "Cusco",
+      "acceptedAnswers": [
+        "Cusco",
+        "Cuzco",
+        "Qosqo"
+      ],
+      "explanation": "Der Name bedeutet in der Sprache der Inka etwa „Nabel“. Machu Picchu liegt nur wenige Tagesmärsche entfernt."
+    },
+    {
+      "id": "blf-108",
+      "question": "Wie hieß die Hauptstadt der Azteken?",
+      "answer": "Tenochtitlán",
+      "acceptedAnswers": [
+        "Tenochtitlan",
+        "Tenochtitlán"
+      ],
+      "explanation": "Die Stadt stand auf einer Insel im Texcoco-See. Heute liegt dort Mexiko-Stadt."
+    },
+    {
+      "id": "blf-109",
+      "question": "Wer war der erste Bundespräsident der Bundesrepublik Deutschland?",
+      "answer": "Theodor Heuss",
+      "acceptedAnswers": [
+        "Theodor Heuss",
+        "Heuss"
+      ],
+      "explanation": "Heuss war von 1949 bis 1959 im Amt."
+    },
+    {
+      "id": "blf-110",
+      "question": "Wer war der zweite Bundeskanzler der Bundesrepublik Deutschland?",
+      "answer": "Ludwig Erhard",
+      "acceptedAnswers": [
+        "Ludwig Erhard",
+        "Erhard"
+      ],
+      "explanation": "Er folgte 1963 auf Konrad Adenauer und gilt als „Vater des Wirtschaftswunders“."
+    },
+    {
+      "id": "blf-111",
+      "question": "In welcher Stadt wurde 1945 die Charta der Vereinten Nationen unterzeichnet?",
+      "answer": "San Francisco",
+      "acceptedAnswers": [
+        "San Francisco",
+        "San Fransisco"
+      ],
+      "explanation": "Die Unterzeichnung war am 26. Juni 1945. Der Hauptsitz der UNO liegt aber in New York."
+    },
+    {
+      "id": "blf-112",
+      "question": "Wie hieß das Schiff, mit dem Charles Darwin von 1831 bis 1836 die Welt umsegelte?",
+      "answer": "HMS Beagle",
+      "acceptedAnswers": [
+        "Beagle",
+        "HMS Beagle",
+        "The Beagle"
+      ],
+      "explanation": "Auf der Reise sammelte Darwin die Beobachtungen, die später zu seiner Evolutionstheorie führten, unter anderem auf den Galápagos-Inseln."
+    },
+    {
+      "id": "blf-113",
+      "question": "Welcher niederländische Maler schuf das Gemälde „Das Mädchen mit dem Perlenohrring“?",
+      "answer": "Jan Vermeer",
+      "acceptedAnswers": [
+        "Vermeer",
+        "Jan Vermeer",
+        "Johannes Vermeer"
+      ],
+      "explanation": "Das Bild entstand um 1665 und wird oft „Mona Lisa des Nordens“ genannt."
+    },
+    {
+      "id": "blf-114",
+      "question": "Wie hieß das Pferd von Don Quijote?",
+      "answer": "Rosinante",
+      "acceptedAnswers": [
+        "Rosinante",
+        "Rocinante"
+      ],
+      "explanation": "Rosinante ist im Roman ein magerer, klappriger Gaul, den Don Quijote für ein edles Streitross hält."
+    },
+    {
+      "id": "blf-115",
+      "question": "Wie hieß das Pferd von Winnetou in den Romanen von Karl May?",
+      "answer": "Iltschi",
+      "acceptedAnswers": [
+        "Iltschi",
+        "Iltchi"
+      ],
+      "explanation": "Old Shatterhands Pferd heißt dagegen Hatatitla."
+    },
+    {
+      "id": "blf-116",
+      "question": "Wie heißt das Pferd von Pippi Langstrumpf?",
+      "answer": "Kleiner Onkel",
+      "acceptedAnswers": [
+        "Kleiner Onkel",
+        "Der kleine Onkel",
+        "Onkel"
+      ],
+      "explanation": "Im schwedischen Original heißt das Pferd „Lilla Gubben“. Pippis Affe heißt Herr Nilsson."
+    },
+    {
+      "id": "blf-117",
+      "question": "Wie nennt man die Löcher in Käsesorten wie Emmentaler fachsprachlich?",
+      "answer": "Käseaugen",
+      "acceptedAnswers": [
+        "Käseaugen",
+        "Augen",
+        "Lochung",
+        "Käse-Augen"
+      ],
+      "explanation": "Die Löcher entstehen durch Kohlendioxid, das Propionsäurebakterien bei der Reifung bilden."
+    },
+    {
+      "id": "blf-118",
+      "question": "Wie nennt man die Wissenschaft, die sich mit Flaggen beschäftigt?",
+      "answer": "Vexillologie",
+      "acceptedAnswers": [
+        "Vexillologie",
+        "Vexillology"
+      ],
+      "explanation": "Der Name kommt vom lateinischen „vexillum“, das war die Fahne der römischen Truppen."
+    },
+    {
+      "id": "blf-119",
+      "question": "Wie hieß die erste Suchmaschine des Internets (1990)?",
+      "answer": "Archie",
+      "acceptedAnswers": [
+        "Archie"
+      ],
+      "explanation": "Alan Emtage entwickelte sie als Student in Montreal. Sie durchsuchte nur Dateinamen auf FTP-Servern."
+    },
+    {
+      "id": "blf-120",
+      "question": "Mit wie vielen Kugeln (inklusive der weißen) beginnt man eine Partie Snooker?",
+      "answer": "22",
+      "acceptedAnswers": [
+        "22",
+        "zweiundzwanzig"
+      ],
+      "explanation": "Es sind 15 rote, 6 farbige und die weiße Spielkugel."
+    }
+  ]
+}

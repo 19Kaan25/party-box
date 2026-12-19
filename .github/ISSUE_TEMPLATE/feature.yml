@@ -6,7 +6,7 @@ body:
     id: game
     attributes:
       label: Spiel / Bereich
-      options: [Imposter, Werwolf, Tabu, Activity, Codenames, Sprücheklopfer, Stadt Land Fluss, Wer bin ich, Neues Spiel, Lobby / Konto / Freunde, Sonstiges]
+      options: [Imposter, Werwolf, Tabu, Activity, Codenames, Finto, Stadt Land Fluss, Wer bin ich, Neues Spiel, Lobby / Konto / Freunde, Sonstiges]
     validations: { required: true }
   - type: textarea
     id: what

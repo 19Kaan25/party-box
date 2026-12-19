@@ -12,7 +12,7 @@ import StadtLandFlussEngine from '../games/StadtLandFlussEngine';
 import WerwolfEngine from '../games/WerwolfEngine';
 import WerBinIchEngine from '../games/WerBinIchEngine';
 import ImposterEngine from '../games/ImposterEngine';
-import SpruecheklopferEngine from '../games/SpruecheklopferEngine';
+import FintoEngine from '../games/FintoEngine';
 import ActivityEngine from '../games/ActivityEngine';
 import TabuEngine from '../games/TabuEngine';
 import JeopardyEngine from '../games/JeopardyEngine';
@@ -119,7 +119,7 @@ export default function GameRouter({ authLogic, lobbyLogic, friendsLogic, uiProp
         case 'WERWOLF': engine = <WerwolfEngine {...engineProps} />; break;
         case 'WER_BIN_ICH': engine = <WerBinIchEngine {...engineProps} />; break;
         case 'IMPOSTER': engine = <ImposterEngine {...engineProps} />; break;
-        case 'SPRUECHE_KLOPFER': engine = <SpruecheklopferEngine {...engineProps} />; break;
+        case 'FINTO': engine = <FintoEngine {...engineProps} />; break;
         // Activity braucht zusaetzlich den Online-Status: ein weggebrochener
         // Darsteller darf den Versuch nicht blockieren.
         case 'ACTIVITY': engine = <ActivityEngine {...engineProps} onlineIds={lobbyLogic.onlineIds} />; break;

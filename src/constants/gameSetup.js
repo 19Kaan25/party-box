@@ -24,7 +24,7 @@ export function createInitialGameState(gameKey) {
                     imposterHint: 'none',
                 },
             };
-        case 'SPRUECHE_KLOPFER':
+        case 'FINTO':
             return { phase: 'SETUP' };
         case 'ACTIVITY':
             return { phase: 'SETUP' };
@@ -93,7 +93,7 @@ export function createRestartGameState(gameKey, previousState = {}) {
         });
     }
 
-    if (gameKey === 'ACTIVITY' || gameKey === 'TABU' || gameKey === 'JEOPARDY') {
+    if (gameKey === 'ACTIVITY' || gameKey === 'TABU' || gameKey === 'JEOPARDY' || gameKey === 'FINTO') {
         // Teams und Einstellungen bleiben, Stapel/Positionen/Versuche nicht.
         return defined({ ...initial, restartVersion, setup: previousState.setup });
     }
