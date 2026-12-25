@@ -19,6 +19,7 @@ Stand: 11.12.2026. Kein Router, kein Redux/Context: vier Hooks in `App.jsx`, Pro
 | `useLobby.ts` | `lobby: LobbyView`, `lobbyId`, `lobbyCode`, `isHost`, `onlineIds`, `handleCreateLobby`/`handleJoinLobby`/`leaveLobby`, `updateLobbyStatus`, `kickPlayer`, `promotePlayer` | ein Realtime-Kanal pro Lobby, Refetch bei jedem Event und bei `SUBSCRIBED`; optimistische Patches |
 | `useFriends.ts` | Freunde, Anfragen, Einladungen, Beitrittsanfragen, `badgeCount` | Realtime auf eigene Zeilen, Polling nur bei offenem Reiter. **Kein** Refetch bei `SUBSCRIBED` (bekannte Lücke) |
 | `usePresence.ts` | `Set` der Online-IDs; `usePresenceHeartbeat` schreibt `touch_presence` | öffentlicher Presence-Kanal |
+| `useWakeLock.ts` | hält den Bildschirm an, solange aktiv | Jeopardy am Fernseher; Tabu und Activity haben noch eigene Fassungen |
 | `useInstallPrompt.ts` | Plattform, Standalone-Erkennung, `promptInstall` | für `InstallBanner` |
 | `usePushNotifications.ts` | Push-Abo anlegen/erneuern | Web Push (VAPID), s. [pwa-push.md](../pwa-push.md) |
 
@@ -29,7 +30,7 @@ Stand: 11.12.2026. Kein Router, kein Redux/Context: vier Hooks in `App.jsx`, Pro
 | `lobby/` | `WelcomeScreen` (Nickname, erstellen/beitreten), `LobbyWaitingScreen` (Spielerliste, Spielekatalog), `GamePausedScreen` |
 | `auth/` | `AuthMenu` (oben rechts), `ProfileModal` (Reiter Profil/Freunde/Einladungen), `AvatarCropModal` |
 | `friends/` | **`Avatar.jsx` (einzige Stelle, die ein Profilbild rendert)**, `FriendsPanel`, `InvitesPanel`, `InviteToasts` |
-| `RosterPanel.jsx` | Mitspielerliste der Ein-Handy-Modi (Gäste ohne Account) |
+| `RosterPanel.jsx` | Mitspielerliste der Ein-Handy-Modi und von Jeopardy am Fernseher (Gäste ohne Account) |
 | `InstallBanner.jsx` | Hinweis „Zum Startbildschirm hinzufügen“ |
 | `dev/DevPlayerLab.jsx` | nur Dev: mehrere Spieler in iframes (`?testSession=spieler-N`), per `postMessage` in eine Lobby |
 

@@ -10,6 +10,7 @@
  * Daily Double (beide Modi): nur das wählende Team, ±Einsatz, kein Abstauben.
  */
 import { CATEGORIES } from './jeopardyCatalog';
+import { seedRoster, type RosterEntry } from '../utils/roster';
 
 export const POINTS = [100, 200, 300, 400, 500];
 export const BOARD_SIZE = 5;
@@ -17,12 +18,17 @@ export const READ_DELAY_MS = 3000;
 export const DEFAULT_SECONDS = 30;
 /** „Der Reihe nach“: so lange dürfen die anderen Teams nach einer falschen Antwort buzzern. */
 export const STEAL_WINDOW_MS = 5000;
+/** Reinrufen (Fernseher): länger, weil der Moderator erst antippen muss, wer gerufen hat. */
+export const SHOUT_WINDOW_MS = 10_000;
 /** Zeitablauf wird erst nach dieser Frist verbucht, damit ein knapper „Richtig“-Tipp zuerst ankommt. */
 export const TIMEOUT_GRACE_MS = 1500;
 
 export type Mode = 'TURNS' | 'BUZZER';
 /** WAGER: Daily-Double-Einsatz · ANSWER: Team am Zug antwortet · OPEN: Buzzer offen · REVEAL: Lösung. */
 export type Stage = 'WAGER' | 'ANSWER' | 'OPEN' | 'REVEAL';
+
+/** Abstauben auf dem Fernseher: SHOUT = reinrufen, BUZZ = Buzzer am Handy, NONE = gar nicht. */
+export type Steal = 'SHOUT' | 'BUZZ' | 'NONE';
 
 export interface Clue {
     id: string;
@@ -49,23 +55,59 @@ export interface Setup {
     dailyDouble: boolean;
     negative: boolean;
     categories: string[];
+    /** „Auf Fernseher spielen“: tvId zeigt das Brett, moderatorId ist das Handy, das alles bedient. */
+    tv: boolean;
+    tvId: string | null;
+    /** Das Moderator-Handy wandert, alle spielen mit. Sonst spielt sein Besitzer nicht mit. */
+    handOver: boolean;
+    steal: Steal;
+    /** Mitspieler auf dem Fernseher, auch Gäste ohne Handy; null = alle in der Lobby. */
+    roster: RosterEntry[] | null;
 }
 
 /** Gespeicherte Rohwerte plus Standardwerte; ein Moderator, der weg ist, fällt raus. */
 export function effectiveSetup(raw: Partial<Setup> = {}, playerIds: string[], categories: Category[] = CATEGORIES): Setup {
     const known = categories.map((c) => c.id);
     const seconds = Number.isFinite(raw.seconds) ? Math.round(raw.seconds as number) : DEFAULT_SECONDS;
+    const tv = raw.tv ?? false;
+    const tvId = raw.tvId && playerIds.includes(raw.tvId) ? raw.tvId : null;
     return {
-        mode: raw.mode ?? 'TURNS',
+        mode: tv ? 'TURNS' : raw.mode ?? 'TURNS',
         play: raw.play ?? 'SOLO',
         teamCount: raw.teamCount ?? 2,
         teams: raw.teams ?? {},
         seconds: Math.min(300, Math.max(5, seconds)),
         moderatorId: raw.moderatorId && playerIds.includes(raw.moderatorId) ? raw.moderatorId : null,
-        dailyDouble: raw.dailyDouble ?? true,
+        dailyDouble: !tv && (raw.dailyDouble ?? true),
         negative: raw.negative ?? true,
         categories: raw.categories ? raw.categories.filter((id) => known.includes(id)) : known,
+        tv,
+        tvId,
+        handOver: raw.handOver ?? false,
+        steal: raw.steal ?? 'SHOUT',
+        roster: raw.roster ?? null,
     };
+}
+
+export interface Devices { tvId: string | null; moderatorId: string | null }
+
+/** Ein Handy hat nur eine Rolle: Wer das der anderen Rolle wählt, tauscht die beiden. */
+export function assignDevice(now: Devices, role: 'tv' | 'moderator', id: string): Devices {
+    return role === 'tv'
+        ? { tvId: id, moderatorId: now.moderatorId === id ? now.tvId : now.moderatorId }
+        : { moderatorId: id, tvId: now.tvId === id ? now.moderatorId : now.tvId };
+}
+
+/** Wer mitspielt. Auf dem Fernseher auch Gäste (id = `key`, bei Lobby-Mitgliedern deren uid). */
+export function contestantsOf(setup: Pick<Setup, 'tv' | 'handOver' | 'roster' | 'moderatorId'>, players: { id: string; name: string }[]): { id: string; name: string }[] {
+    const all = setup.tv ? seedRoster(setup.roster, players).map((r) => ({ id: r.key, name: r.name })) : players;
+    return setup.tv && setup.handOver ? all : all.filter((p) => p.id !== setup.moderatorId);
+}
+
+/** Seiten ohne eigenes Buzzer-Handy. Fernseher- und Moderator-Handy können nicht buzzern. */
+export function buzzerGaps({ sides, playerIds, tvId, moderatorId }: Devices & { sides: Record<string, string[]>; playerIds: string[] }): string[] {
+    const phones = playerIds.filter((id) => id !== tvId && id !== moderatorId);
+    return Object.keys(sides).filter((k) => !sides[k].some((id) => phones.includes(id)));
 }
 
 export const cellKey = (ci: number, pi: number) => `${ci}-${pi}`;
@@ -135,9 +177,9 @@ export function teamsLeftAfter({ mode, stage, windowOpen, order, out, nextQueued
     return order.filter((t) => !out.includes(t)).length;
 }
 
-/** Ende des Buzz-Fensters nach einer falschen Antwort: Abstauben 5 s ab der ersten Falschantwort, Buzzer-Modus neu. */
-export function windowEnd({ mode, stage, now, endsAt, seconds }: { mode: Mode; stage: 'ANSWER' | 'OPEN'; now: number; endsAt: number; seconds: number }): number {
-    if (mode === 'TURNS') return stage === 'ANSWER' ? now + STEAL_WINDOW_MS : endsAt;
+/** Ende des Buzz-Fensters nach einer falschen Antwort: Abstauben 5 s (Reinrufen 10 s) ab der ersten Falschantwort, Buzzer-Modus neu. */
+export function windowEnd({ mode, stage, now, endsAt, seconds, stealMs = STEAL_WINDOW_MS }: { mode: Mode; stage: 'ANSWER' | 'OPEN'; now: number; endsAt: number; seconds: number; stealMs?: number }): number {
+    if (mode === 'TURNS') return stage === 'ANSWER' ? now + stealMs : endsAt;
     return now + seconds * 1000;
 }
 

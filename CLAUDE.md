@@ -28,7 +28,7 @@ Aktuell: #11 Tabu/Activity Mehrfach-Meldung, #13 Pantomime, #14 Jeopardy/Quizdue
 - **Branch-Schutz für `main`** fehlt noch; Pflicht-Checks: `pnpm verify` und „Migrationen, DB-Prüfungen, E2E“.
 - **Firebase-Deploy-Workflow** ist vorbereitet, aber inaktiv, bis Secret und Variablen gesetzt sind
   ([RUNBOOK](docs/RUNBOOK.md) „Firebase-Deploy per GitHub Actions einrichten“). Danach den Abschnitt „Hosting“ unten anpassen.
-- **E2E deckt nur Imposter, Stadt Land Fluss und Finto ab** (`e2e/imposter.spec.ts`, `e2e/slf.spec.ts`, `e2e/finto.spec.ts`); die anderen 6 Spiele haben keinen Mehrspieler-Test.
+- **E2E deckt nur Imposter, Stadt Land Fluss, Finto und Jeopardy am Fernseher ab** (`e2e/*.spec.ts`); die anderen 5 Spiele haben keinen Mehrspieler-Test.
 - Grund für das zweite Hosting (Firebase) in [ARCHITECTURE.md](docs/ARCHITECTURE.md) §7 nachtragen.
 
 ## Identität: es gibt genau zwei Namen

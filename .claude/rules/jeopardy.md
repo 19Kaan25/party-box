@@ -31,6 +31,18 @@ Engine, Setup und Moderator-Bausteine sind die ersten Spiele-Dateien in TypeScri
   „… hat gebuzzert“) und die Buzz-Reihenfolge mit Status. Teams immer mit Form (`TeamToken`) plus Farbe.
 - **Moderator** (Setup, beliebiger Spieler): spielt nicht mit, sieht immer die Lösung, wertet, darf
   für das Team am Zug wählen, Punkte von Hand setzen (absolute Werte) und Fragen ohne Punkte auflösen.
+- **Auf Fernseher spielen** (`setup.tv`, im Spiel `cfg.tv`): ab 2 Handys. Immer `TURNS`, kein Daily Double
+  (`effectiveSetup` erzwingt beides, die Rohwerte bleiben). Das **Fernseher-Handy** (`cfg.tv.deviceId`) rendert nur
+  [JeopardyTv.tsx](../../src/games/JeopardyTv.tsx), quer und ohne Spielknöpfe; die Lösung reicht die Engine erst bei
+  `REVEAL` hinein. Das **Moderator-Handy** ist `cfg.moderatorId`: hier ein *Gerät*, sein Besitzer spielt bei
+  `handOver` („Handy wird weitergegeben“) mit. Wer es gerade hält, weiß die App absichtlich nicht. `myTeam` ist auf
+  beiden Geräten `null`. Nur der Moderator wählt Felder.
+  - **Abstauben** (`cfg.tv.steal`): `SHOUT` Reinrufen (10 s, `SHOUT_WINDOW_MS`; der Moderator trägt die *Seite* in
+    `buzz.{n}` ein, deshalb kennt `teamOf` auch Seiten-Schlüssel), `BUZZ` Buzzer am Handy (5 s, jede Seite braucht ein
+    Handy außer den beiden Geräten, `buzzerGaps`), `NONE` sofort Lösung.
+  - **Gäste ohne Handy** stehen in `setup.roster` (`RosterPanel`, max. 20) mit `guest-…` als id in `members`. Namen aller
+    Mitspieler liegen in `cfg.tv.names`, sonst hieße ein Gast „Weg“. Einzelspieler sind in Listenreihenfolge dran.
+  - **Gerät fällt aus:** Der Host vergibt es über `DevicePanel` neu (öffnet sich von selbst, wenn es in der Lobby fehlt).
 - **Schreibrechte:** Buzzern schreibt nur `buzz.{n}` per arrayUnion (n = Fragennummer, ein später Buzz
   trifft nie die nächste Frage). Stufenwechsel tragen `gameState.phase` (nicht optimistisch). Zeitablauf,
   „Weiter“, Auflösen, Beenden: Moderator **und** Host; Zeitablauf erst nach `TIMEOUT_GRACE_MS`, damit

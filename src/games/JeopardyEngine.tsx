@@ -8,11 +8,14 @@ import { shuffled, rankOf, globalPointsFor } from './activityLogic';
 import { TEAM_INFO } from './activityUi';
 import { TeamToken } from './ActivityBoard';
 import JeopardySetup from './JeopardySetup';
-import { Solution, RulingButtons, SkipClueButton, ScoreEditor } from './JeopardyModerator';
+import JeopardyTv from './JeopardyTv';
+import { DevicePanel } from './JeopardyDevices';
+import { Solution, RulingButtons, ShoutButtons, SkipClueButton, ScoreEditor, TeamsButton } from './JeopardyModerator';
+import { useWakeLock } from '../hooks/useWakeLock';
 import {
-    CATEGORIES, POINTS, READ_DELAY_MS, TIMEOUT_GRACE_MS,
-    activeBuzzer, buildBoard, cellKey, clampWager, isBoardDone, judge, judgeFor, maxWager, nextPicker, teamsLeftAfter, timeoutAction, windowEnd,
-    type Board, type Mode, type Setup, type Stage,
+    CATEGORIES, POINTS, READ_DELAY_MS, SHOUT_WINDOW_MS, STEAL_WINDOW_MS, TIMEOUT_GRACE_MS,
+    activeBuzzer, buildBoard, buzzerGaps, contestantsOf, cellKey, clampWager, isBoardDone, judge, judgeFor, maxWager, nextPicker, teamsLeftAfter, timeoutAction, windowEnd,
+    type Board, type Mode, type Devices, type Setup, type Stage, type Steal,
 } from './jeopardyLogic';
 
 /**
@@ -28,10 +31,15 @@ import {
  *    nächsten Team. Punkte werden als absolute Werte geschrieben.
  *  - Zeitablauf, „Weiter“, Auflösen, Beenden: Moderator und Host. Zeitablauf erst nach
  *    TIMEOUT_GRACE_MS, damit ein knapper „Richtig“-Tipp zuerst ankommt.
+ * Auf dem Fernseher (`cfg.tv`): Das Fernseher-Handy zeigt nur an (JeopardyTv), alles andere macht
+ * das Moderator-Handy (`moderatorId` ist hier ein Gerät, sein Besitzer kann mitspielen). Beim
+ * Reinrufen trägt es das Team selbst in `buzz.{n}` ein. Mitspieler können Gäste ohne uid sein.
  * Alle Wechsel der Frage-Stufe tragen `gameState.phase` mit (nicht optimistisch, isSyncedMoment).
  */
 
-interface Cfg { mode: Mode; seconds: number; dailyDouble: boolean; negative: boolean; moderatorId: string | null; solo: boolean }
+/** names: alle Mitspieler, auch Gäste und wer die Lobby verlassen hat. */
+interface TvCfg { deviceId: string; steal: Steal; handOver: boolean; names: Record<string, string> }
+interface Cfg { mode: Mode; seconds: number; dailyDouble: boolean; negative: boolean; moderatorId: string | null; solo: boolean; tv?: TvCfg }
 interface ClueState {
     n: number;
     cell: string;
@@ -109,8 +117,11 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     /** Gemeinsamer Moment: mit gameState.phase, damit niemand ihn früher sieht. */
     const writeSynced = (patch: LegacyPatch) => updateDoc(ref(), { 'gameState.phase': 'PLAYING', ...patch });
 
-    const nameOf = (id: string) => players.find((p) => p.id === id)?.name || 'Weg';
-    const teamOf = (id: string) => Object.keys(members).find((k) => members[k].includes(id)) ?? null;
+    const tv = cfg.tv ?? null;
+    const isTv = !!tv && tv.deviceId === me;
+    const nameOf = (id: string) => players.find((p) => p.id === id)?.name || tv?.names[id] || 'Weg';
+    /** Auch die Seite selbst (`red`) zählt: So trägt der Moderator beim Reinrufen ein Team ein. */
+    const teamOf = (id: string) => Object.keys(members).find((k) => k === id || members[k].includes(id)) ?? null;
     const sideName = (k: string) => (cfg.solo ? nameOf(k) : `Team ${TEAMS[k]?.label ?? '?'}`);
     const sideText = (k: string) => (cfg.solo ? 'text-amber-300' : TEAMS[k]?.text ?? '');
     /** Kräftige Teamfarbe für Banner; im Modus „Jeder gegen jeden“ einheitlich Amber. */
@@ -118,8 +129,10 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     const sideRing = (k: string) => (cfg.solo ? 'border-amber-400' : TEAMS[k]?.ring ?? 'border-slate-600');
     /** Form + Farbe des Teams (auch ohne Farbsehen unterscheidbar); bei „Jeder gegen jeden“ keine. */
     const token = (k: string, size = 18) => (cfg.solo ? null : <TeamToken team={k} size={size} letter={undefined} />);
-    const myTeam = teamOf(me);
     const isModerator = !!cfg.moderatorId && cfg.moderatorId === me;
+    // Fernseher- und Moderator-Handy sind Geräte der Runde, auch wenn ihr Besitzer mitspielt.
+    const myTeam = tv && (isTv || isModerator) ? null : teamOf(me);
+    useWakeLock(playing && !!tv && (isTv || isModerator));
     const isController = isModerator || isHost;
     const catName = (ci: number) => CATEGORIES.find((c) => c.id === board.cats[ci])?.name ?? '?';
 
@@ -142,7 +155,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
         const tried = [...clue.tried, answering];
         const gone = [...tried, ...(clue.peek || [])];
         const t = serverNowMs();
-        const teamsLeft = teamsLeftAfter({
+        const teamsLeft = tv?.steal === 'NONE' ? 0 : teamsLeftAfter({
             mode: cfg.mode, stage: clue.stage, windowOpen: t < clue.endsAt, order, out: gone, nextQueued: activeBuzzer(buzzes, teamOf, gone),
         });
         const out = judge({
@@ -158,7 +171,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
             Object.assign(patch, {
                 'gameState.clue.stage': 'OPEN',
                 'gameState.clue.openAt': keep ? clue.openAt : t,
-                'gameState.clue.endsAt': windowEnd({ mode: cfg.mode, stage: clue.stage, now: t, endsAt: clue.endsAt, seconds: cfg.seconds }),
+                'gameState.clue.endsAt': windowEnd({ mode: cfg.mode, stage: clue.stage, now: t, endsAt: clue.endsAt, seconds: cfg.seconds, stealMs: tv?.steal === 'SHOUT' ? SHOUT_WINDOW_MS : STEAL_WINDOW_MS }),
             });
         } else {
             Object.assign(patch, { 'gameState.clue.stage': 'REVEAL', 'gameState.clue.winner': correct ? answering : null });
@@ -181,11 +194,12 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
 
     const startGame = async (setup: Setup) => {
         if (!isHost) return;
-        const contestants = players.filter((p) => p.id !== setup.moderatorId);
+        const contestants = contestantsOf(setup, players);
         const sides: Record<string, string[]> = setup.play === 'SOLO'
             ? Object.fromEntries(contestants.map((p) => [p.id, [p.id]]))
             : Object.fromEntries(Object.entries(setup.teams).filter(([, m]) => m.length > 0));
-        const keys: string[] = shuffled(Object.keys(sides));
+        // Am Fernseher legt der Host die Reihenfolge der Einzelspieler in der Liste fest.
+        const keys: string[] = setup.tv && setup.play === 'SOLO' ? Object.keys(sides) : shuffled(Object.keys(sides));
         const state: PlayState = {
             phase: 'PLAYING',
             setup: gs.setup,                 // Rohwerte, überleben „Nochmal“
@@ -194,6 +208,9 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
             cfg: {
                 mode: setup.mode, seconds: setup.seconds, dailyDouble: setup.dailyDouble, negative: setup.negative,
                 moderatorId: setup.moderatorId, solo: setup.play === 'SOLO',
+                ...(setup.tv && setup.tvId && {
+                    tv: { deviceId: setup.tvId, steal: setup.steal, handOver: setup.handOver, names: Object.fromEntries(contestants.map((p) => [p.id, p.name])) },
+                }),
             },
             members: sides,
             order: keys,
@@ -208,7 +225,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
         await updateDoc(ref(), { gameState: state });
     };
 
-    const canPick = playing && !clue && (isModerator || (!!myTeam && myTeam === picker));
+    const canPick = playing && !clue && (isModerator || (!tv && !!myTeam && myTeam === picker));
     const pick = (cIdx: number, pIdx: number) => {
         const cell = cellKey(cIdx, pIdx);
         if (!canPick || used[cell]) return;
@@ -236,12 +253,20 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     };
 
     const buzzOpen = clue?.stage === 'OPEN' && now >= clue.openAt && now < clue.endsAt;
-    const mayBuzz = clue?.stage === 'OPEN' && !!myTeam && !excluded.includes(myTeam);
+    const mayBuzz = clue?.stage === 'OPEN' && (!tv || tv.steal === 'BUZZ') && !!myTeam && !excluded.includes(myTeam);
     const buzzed = !!buzzes?.includes(me);
     const buzz = () => {
         if (!clue || !mayBuzz || !buzzOpen || buzzed) return;
         vibrate(60);
         writeSynced({ [`gameState.buzz.${clue.n}`]: arrayUnion(me) });
+    };
+
+    /** Reinrufen: Seiten, die noch antworten dürfen und noch nicht eingetragen sind. */
+    const shoutSides = isModerator && tv?.steal === 'SHOUT' && clue?.stage === 'OPEN' && now < clue.endsAt
+        ? order.filter((k) => !excluded.includes(k) && !buzzes?.includes(k))
+        : [];
+    const shout = (side: string) => {
+        if (clue) writeSynced({ [`gameState.buzz.${clue.n}`]: arrayUnion(side) });
     };
 
     const rule = (correct: boolean) => {
@@ -276,6 +301,26 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
         if (isModerator) write({ [`gameState.scores.${team}`]: v });
     };
 
+    // ---- Geräte im laufenden Spiel ändern (Host); im Setup mitschreiben, damit „Nochmal“ sie behält ----
+    const assign = (next: Devices) => {
+        if (!isHost) return;
+        write({
+            'gameState.cfg.tv.deviceId': next.tvId, 'gameState.cfg.moderatorId': next.moderatorId,
+            'gameState.setup.tvId': next.tvId, 'gameState.setup.moderatorId': next.moderatorId,
+        });
+    };
+    const devicePanel = isHost && tv && (
+        <DevicePanel
+            players={players}
+            tvId={tv.deviceId}
+            moderatorId={cfg.moderatorId}
+            steal={tv.steal}
+            gaps={buzzerGaps({ sides: members, playerIds: players.map((p) => p.id), tvId: tv.deviceId, moderatorId: cfg.moderatorId }).map(sideName)}
+            onAssign={assign}
+            onSteal={(v) => write({ 'gameState.cfg.tv.steal': v, 'gameState.setup.steal': v })}
+        />
+    );
+
     // ---- Rangliste ----
     const values = order.map((k) => scores[k] || 0);
     const ranking = [...order].sort((a, b) => (scores[b] || 0) - (scores[a] || 0));
@@ -300,10 +345,38 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
         return (
             <JeopardySetup
                 players={players}
+                me={me}
                 setup={gs.setup}
                 isHost={isHost}
                 updateSetup={(key, v) => { if (isHost) write({ [`gameState.setup.${key}`]: v }); }}
                 onStart={startGame}
+            />
+        );
+    }
+
+    const membersOf = (k: string) => (members[k] || []).map(nameOf).join(', ');
+    const tvBase = {
+        sides: order.map((k) => ({
+            key: k, name: sideName(k), text: sideText(k), ring: sideRing(k), score: scores[k] || 0, token: token(k, 22),
+            members: cfg.solo ? '' : membersOf(k), rank: rankOf(scores[k] || 0, values), active: k === (clue ? answering : picker),
+        })),
+        categories: board.cats.map((_, i) => catName(i)),
+        used,
+    };
+
+    if (gs.phase === 'END' && isTv) {
+        return (
+            <JeopardyTv
+                {...tvBase}
+                ended
+                clue={null}
+                banner={{ title: '', sub: '', bg: '', token: null }}
+                controls={isHost && (
+                    <div className="flex gap-2 text-sm font-bold">
+                        <button onClick={() => finishGame(true)} className="bg-amber-600 px-4 py-2 rounded-xl">Nochmal</button>
+                        <button onClick={() => finishGame()} className="bg-slate-800 border border-slate-600 px-4 py-2 rounded-xl">Zurück zur Lobby</button>
+                    </div>
+                )}
             />
         );
     }
@@ -324,7 +397,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
                                     {rank === 1 && <Crown size={20} className="text-yellow-400 shrink-0" />}
                                     <div className="min-w-0 flex-1">
                                         <p className={`font-bold truncate ${sideText(k)}`}>{sideName(k)}</p>
-                                        {!cfg.solo && <p className="text-xs text-slate-500 truncate">{(members[k] || []).map(nameOf).join(', ')}</p>}
+                                        {!cfg.solo && <p className="text-xs text-slate-500 truncate">{membersOf(k)}</p>}
                                     </div>
                                     <span className="font-mono text-xl text-amber-300 shrink-0">{scores[k] || 0}</span>
                                 </div>
@@ -359,18 +432,19 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     const seesSolution = isModerator || (isJudge && !!myTeam && !!clue?.peek?.includes(myTeam));
 
     // ---- Wer ist gerade dran? Ein Banner in der Farbe des handelnden Teams ----
-    const buzzedBy = (id: string, team: string) => `${nameOf(id)}${cfg.solo ? '' : ` (${sideName(team)})`}`;
+    // Am Fernseher buzzert ein Handy für das ganze Team, wer gedrückt hat, ist egal.
+    const buzzedBy = (id: string, team: string) => (cfg.solo || tv ? sideName(team) : `${nameOf(id)} (${sideName(team)})`);
     let turn: { team: string | null; title: string; sub: string };
     if (!clue) {
-        turn = { team: picker, title: `${sideName(picker)} wählt`, sub: myTeam === picker ? (cfg.solo ? 'Du bist dran — tippe ein Feld an.' : 'Ihr seid dran — tippt ein Feld an.') : isModerator ? 'Du kannst auch für sie tippen.' : '' };
+        turn = { team: picker, title: `${sideName(picker)} wählt`, sub: myTeam === picker ? (cfg.solo ? 'Du bist dran — tippe ein Feld an.' : 'Ihr seid dran — tippt ein Feld an.') : isModerator ? (tv ? 'Lass dir das Feld ansagen und tippe es an.' : 'Du kannst auch für sie tippen.') : '' };
     } else if (clue.stage === 'WAGER') {
         turn = { team: clue.team, title: 'Daily Double!', sub: canWager ? 'Setzt euren Einsatz.' : `${sideName(clue.team)} setzt den Einsatz…` };
     } else if (clue.stage === 'ANSWER') {
         turn = { team: clue.team, title: `${sideName(clue.team)} antwortet`, sub: myTeam === clue.team ? 'Ihr seid dran — laut antworten!' : '' };
     } else if (clue.stage === 'OPEN' && active) {
-        turn = { team: active.team, title: `${buzzedBy(active.id, active.team)} hat gebuzzert`, sub: active.team === myTeam ? (active.id === me ? 'Du antwortest — laut!' : 'Dein Team antwortet!') : 'antwortet jetzt' };
+        turn = { team: active.team, title: `${buzzedBy(active.id, active.team)} ${tv?.steal === 'SHOUT' ? 'war zuerst' : 'hat gebuzzert'}`, sub: active.team === myTeam ? (active.id === me ? 'Du antwortest — laut!' : 'Dein Team antwortet!') : 'antwortet jetzt' };
     } else if (clue.stage === 'OPEN') {
-        turn = { team: null, title: reading ? 'Gleich geht’s los…' : cfg.mode === 'TURNS' ? 'Abstauben!' : 'Buzzer frei!', sub: reading ? 'Erst lesen, dann buzzern.' : cfg.mode === 'TURNS' ? `${sideName(clue.team)} lag falsch — wer weiß es?` : 'Wer zuerst drückt, antwortet.' };
+        turn = { team: null, title: reading ? 'Gleich geht’s los…' : tv?.steal === 'SHOUT' ? 'Reinrufen!' : cfg.mode === 'TURNS' ? 'Abstauben!' : 'Buzzer frei!', sub: reading ? 'Erst lesen, dann buzzern.' : cfg.mode === 'TURNS' ? `${sideName(clue.team)} lag falsch — wer weiß es?` : 'Wer zuerst drückt, antwortet.' };
     } else {
         turn = { team: clue.winner ?? null, title: clue.winner ? `${sideName(clue.winner)} hatte recht` : 'Niemand hatte recht', sub: '' };
     }
@@ -387,6 +461,28 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
         return { label: 'wartet', cls: 'text-slate-300' };
     };
 
+    if (isTv) {
+        const reveal = clue?.stage === 'REVEAL';
+        return (
+            <JeopardyTv
+                {...tvBase}
+                ended={false}
+                banner={{ title: turn.title, sub: turn.sub, bg: turn.team ? sideBg(turn.team) : 'bg-slate-800', token: turn.team && token(turn.team, 28) }}
+                clue={clue && {
+                    category: catName(ci),
+                    value,
+                    question: clueData?.question ?? 'Frage nicht gefunden',
+                    hint: clueCat?.hint,
+                    solution: reveal ? clueData?.answer ?? '' : null,
+                    seconds: showTimer ? secondsLeft : null,
+                    queue: queue.map((b) => ({ id: b.id, name: buzzedBy(b.id, b.team), ...queueState(b) })),
+                    log: reveal ? (clue.log || []).map((e) => ({ name: sideName(e.team), text: sideText(e.team), delta: signed(e.delta) })) : [],
+                }}
+                controls={devicePanel}
+            />
+        );
+    }
+
     return (
         <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center p-2 sm:p-6 pb-24">
             <div className="w-full max-w-2xl mt-14 space-y-3">
@@ -399,6 +495,10 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
                     </p>
                 ) : (
                     <p className="rounded-2xl bg-slate-700 text-slate-200 text-center py-2">Du schaust zu</p>
+                )}
+
+                {tv && isModerator && !cfg.solo && (
+                    <TeamsButton teams={order.map((k) => ({ key: k, name: sideName(k), text: sideText(k), members: membersOf(k) }))} />
                 )}
 
                 {/* Spielstand; im Teammodus antippen = Mitglieder zeigen */}
@@ -459,6 +559,12 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
                             );
                         })}
                     </ol>
+                )}
+
+                {tv?.handOver && isModerator && !clue && (
+                    <p className="rounded-2xl border border-amber-500/50 bg-amber-500/10 text-amber-200 text-center text-sm p-3">
+                        {sideName(picker)} ist dran. Hat {cfg.solo ? sideName(picker) : `jemand aus ${sideName(picker)}`} das Handy? Dann jetzt weitergeben.
+                    </p>
                 )}
 
                 {!clue ? (
@@ -543,6 +649,11 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
                             </button>
                         )}
 
+                        <ShoutButtons sides={shoutSides.map((k) => ({ key: k, name: sideName(k), bg: sideBg(k) }))} onShout={shout} />
+                        {tv?.handOver && isModerator && clue.stage === 'OPEN' && (
+                            <p className="text-xs text-center text-slate-400">Wer dieses Handy hält, kennt die Lösung und staubt nicht mit ab.</p>
+                        )}
+
                         {seesSolution && clueData && <Solution clue={clueData} />}
 
                         {isJudge && answering && (clue.stage === 'ANSWER' || clue.stage === 'OPEN') && (
@@ -554,7 +665,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
                                     </button>
                                 )}
                                 <RulingButtons
-                                    label={active ? `${nameOf(active.id)}${cfg.solo ? '' : ` (${sideName(active.team)})`}` : sideName(answering)}
+                                    label={active ? buzzedBy(active.id, active.team) : sideName(answering)}
                                     onRule={rule}
                                     disabled={clue.stage === 'ANSWER' && now > clue.endsAt}
                                 />
@@ -597,6 +708,8 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
                         <Mic size={12} /> Laut antworten — gewertet wird auf einem anderen Handy.
                     </p>
                 )}
+
+                {devicePanel && <div className="flex justify-center">{devicePanel}</div>}
 
                 {isController && (
                     <button onClick={endGame} className="mx-auto text-sm text-slate-400 underline flex items-center gap-1">
