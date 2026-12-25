@@ -355,7 +355,7 @@ describe('Randfälle Moderator- und Fernseher-Handy', () => {
         const before = Date.now();
         renderAs('mod', tvLobby(stealClue, {}, { buzz: { 1: ['blue'] } }));
         await userEvent.click(screen.getByRole('button', { name: 'Team Blau zurücknehmen' }));
-        const patch = vi.mocked(updateDoc).mock.calls[0][1] as Record<string, unknown>;
+        const patch = vi.mocked(updateDoc).mock.lastCall![1] as Record<string, unknown>;
         expect(patch['gameState.buzz.1']).toEqual([]);
         expect(patch['gameState.clue.endsAt'] as number).toBeGreaterThanOrEqual(before + 9_000);
     });
@@ -408,5 +408,69 @@ describe('Randfälle Moderator- und Fernseher-Handy', () => {
         renderAs('mod', lobby);
         await userEvent.click(screen.getByRole('button', { name: /Falsch/ }));
         expect(updateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ 'gameState.clue.stage': 'REVEAL' }));
+    });
+});
+
+describe('Abstauben: 8 Sekunden zum Antworten, mit und ohne Fernseher', () => {
+    const queue = { 1: ['b1', 'g1'] };
+    /** Ohne Fernseher; Blau hat gebuzzert, `left` ms bleiben zum Antworten. */
+    const stealing = (left: number, cfg: Record<string, unknown> = {}) => {
+        const lobby = lobbyWith({ ...stealClue, endsAt: Date.now() - 5_000 }, queue);
+        lobby.gameState.cfg = { ...(lobby.gameState.cfg as object), ...cfg };
+        lobby.gameState.answerBy = { key: '1:blue', endsAt: Date.now() + left };
+        return lobby;
+    };
+
+    test('der Wertende startet die Uhr, sobald jemand gebuzzert hat', () => {
+        const before = Date.now();
+        renderAs('mod', lobbyWith(stealClue, queue));
+        const patch = vi.mocked(updateDoc).mock.calls[0][1] as Record<string, { key: string; endsAt: number }>;
+        expect(patch['gameState.answerBy'].key).toBe('1:blue');
+        expect(patch['gameState.answerBy'].endsAt - before).toBeGreaterThanOrEqual(7_900);
+        expect(patch['gameState.answerBy'].endsAt - before).toBeLessThan(9_000);
+    });
+
+    test('beim Reinrufen am Fernseher genauso', () => {
+        renderAs('mod', tvLobby(stealClue, {}, { buzz: { 1: ['blue'] } }));
+        expect(updateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+            'gameState.answerBy': expect.objectContaining({ key: '1:blue' }),
+        }));
+    });
+
+    test('nur der Wertende startet sie, und nur einmal', () => {
+        renderAs('r1', lobbyWith(stealClue, queue));
+        renderAs('mod', stealing(6_000));
+        expect(updateDoc).not.toHaveBeenCalled();
+    });
+
+    test('alle sehen die Restzeit', () => {
+        renderAs('b1', stealing(6_500));
+        expect(screen.getByText('7 s')).toBeInTheDocument();
+    });
+
+    test('Zeit um: falsch, das nächste Team in der Reihenfolge ist dran', () => {
+        renderAs('mod', stealing(-10_000));
+        expect(updateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+            'gameState.scores.blue': -150, 'gameState.clue.tried': ['red', 'blue'], 'gameState.clue.stage': 'OPEN',
+        }));
+    });
+
+    test('knapp rechtzeitig geantwortet: der Wertende darf kurz danach noch „Richtig“ tippen', async () => {
+        renderAs('mod', stealing(-500));
+        await userEvent.click(screen.getByRole('button', { name: /Richtig/ }));
+        expect(updateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+            'gameState.scores.blue': 350, 'gameState.clue.stage': 'REVEAL',
+        }));
+    });
+
+    test('Modus „Buzzer“ bleibt ohne diese Uhr', () => {
+        renderAs('mod', stealing(-10_000, { mode: 'BUZZER' }));
+        expect(updateDoc).not.toHaveBeenCalled();
+    });
+
+    test('Reinrufen zurücknehmen löscht die Uhr', async () => {
+        renderAs('mod', tvLobby(stealClue, {}, { buzz: { 1: ['blue'] }, answerBy: { key: '1:blue', endsAt: Date.now() + 5_000 } }));
+        await userEvent.click(screen.getByRole('button', { name: 'Team Blau zurücknehmen' }));
+        expect(updateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ 'gameState.answerBy': null }));
     });
 });

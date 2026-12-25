@@ -139,8 +139,8 @@ describe('timeoutAction', () => {
     test('niemand buzzert: Lösung zeigen', () => {
         expect(timeoutAction('OPEN', false)).toBe('REVEAL');
     });
-    test('es wurde gebuzzert: der Wertende entscheidet, keine Zeitstrafe', () => {
-        expect(timeoutAction('OPEN', true)).toBeNull();
+    test('abgestaubt, aber zu langsam geantwortet: zählt als falsch', () => {
+        expect(timeoutAction('OPEN', true)).toBe('WRONG');
     });
 });
 

@@ -20,6 +20,10 @@ export const DEFAULT_SECONDS = 30;
 export const STEAL_WINDOW_MS = 5000;
 /** Reinrufen (Fernseher): länger, weil der Moderator erst antippen muss, wer gerufen hat. */
 export const SHOUT_WINDOW_MS = 10_000;
+/** Abstauben: so lange hat, wer gebuzzert oder gerufen hat, um die Antwort zu sagen. */
+export const STEAL_ANSWER_MS = 8000;
+/** … und so lange darf der Wertende danach noch tippen: Gesagt war die Antwort ja rechtzeitig. */
+export const STEAL_JUDGE_MS = 2000;
 /** Zeitablauf wird erst nach dieser Frist verbucht, damit ein knapper „Richtig“-Tipp zuerst ankommt. */
 export const TIMEOUT_GRACE_MS = 1500;
 
@@ -217,9 +221,9 @@ export function judgeFor({ moderatorId, hostId, members, order, answering }: {
 
 export const isBoardDone = (used: Record<string, unknown>, cats: number) => Object.keys(used).length >= cats * POINTS.length;
 
-/** Was bei abgelaufener Zeit passiert: zu langsam = falsch, niemand gebuzzert = Lösung. */
+/** Was bei abgelaufener Zeit passiert: zu langsam = falsch (am Zug und beim Abstauben), niemand gebuzzert = Lösung. */
 export function timeoutAction(stage: Stage, buzzed: boolean): 'WRONG' | 'REVEAL' | null {
     if (stage === 'ANSWER') return 'WRONG';
-    if (stage === 'OPEN' && !buzzed) return 'REVEAL';
+    if (stage === 'OPEN') return buzzed ? 'WRONG' : 'REVEAL';
     return null;
 }

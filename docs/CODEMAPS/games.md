@@ -175,6 +175,7 @@ members: { [Seite]: uid[] }   order: Seite[]   scores: { [Seite]: number }   (Se
 board: { cats: Kategorie-id[5], ids: Fragen-id[5][5] (aus dem Pool gezogen), dd: 'ci-pi' | null }   used: { ['ci-pi']: { team | null } }   picker: Seite   n: Fragenzähler
 clue: { n, cell 'ci-pi', stage, team (am Zug), openAt, endsAt, tried: Seite[], peek: Seite[], wager, winner, log: [{ team, delta }] }
 buzz: { [n]: (uid | Seite)[] }   ← arrayUnion, Reihenfolge = Ankunft beim Server; Seite beim Reinrufen
+answerBy: { key 'n:Seite', endsAt } | null   ← 8 s Antwortzeit beim Abstauben, schreibt nur der Wertende
 ```
 
 

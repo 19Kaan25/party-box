@@ -13,7 +13,7 @@ import { DevicePanel } from './JeopardyDevices';
 import { Solution, RulingButtons, ShoutButtons, SkipClueButton, ScoreEditor, TeamsButton } from './JeopardyModerator';
 import { useWakeLock } from '../hooks/useWakeLock';
 import {
-    CATEGORIES, POINTS, READ_DELAY_MS, SHOUT_WINDOW_MS, STEAL_WINDOW_MS, TIMEOUT_GRACE_MS,
+    CATEGORIES, POINTS, READ_DELAY_MS, SHOUT_WINDOW_MS, STEAL_ANSWER_MS, STEAL_JUDGE_MS, STEAL_WINDOW_MS, TIMEOUT_GRACE_MS,
     activeBuzzer, buildBoard, buzzerGaps, contestantsOf, cellKey, clampWager, isBoardDone, judge, judgeFor, maxWager, nextPicker, teamsLeftAfter, timeoutAction, windowEnd,
     type Board, type Mode, type Devices, type Setup, type Stage, type Steal,
 } from './jeopardyLogic';
@@ -70,6 +70,8 @@ interface PlayState {
     picker: string;
     clue: ClueState | null;
     buzz?: Record<string, string[]>;
+    /** Antwortzeit beim Abstauben; key = `Fragennummer:Seite`, ein alter Eintrag passt also nie. */
+    answerBy?: { key: string; endsAt: number } | null;
     n: number;
 }
 interface Props {
@@ -94,6 +96,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     const [wagerText, setWagerText] = useState('');
     const [shownTeam, setShownTeam] = useState<string | null>(null);
     const expiredRef = useRef('');
+    const clockRef = useRef('');
 
     const playing = gs.phase === 'PLAYING';
     const clue = playing ? gs.clue ?? null : null;
@@ -154,6 +157,12 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     const answering = clue?.stage === 'ANSWER' ? clue.team : active?.team ?? null;
     const judgeId = answering ? judgeFor({ moderatorId: cfg.moderatorId, hostId: lobby.hostId, members, order, answering }) : null;
     const isJudge = !!judgeId && judgeId === me;
+    // Abstauben („Der Reihe nach“): 8 s ab dem Buzz. Im Modus „Buzzer“ gibt es diese Uhr nicht.
+    const stealKey = clue && active && cfg.mode === 'TURNS' ? `${clue.n}:${active.team}` : '';
+    const stealEndsAt = stealKey && gs.answerBy?.key === stealKey ? gs.answerBy.endsAt : null;
+    /** Ende der laufenden Uhr; null = gebuzzert, aber (noch) ohne Uhr. */
+    const deadline = !clue ? null : active ? stealEndsAt : clue.endsAt;
+    const lastRuling = clue?.stage === 'ANSWER' ? clue.endsAt : stealEndsAt !== null ? stealEndsAt + STEAL_JUDGE_MS : Infinity;
 
     // ---- Aktionen ----
 
@@ -186,18 +195,27 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
         writeSynced(patch);
     };
 
+    // ---- Antwortzeit beim Abstauben starten: nur der Wertende, damit alle dieselbe Uhr sehen ----
+    useEffect(() => {
+        if (!stealKey) clockRef.current = '';
+        if (!stealKey || !isJudge || stealEndsAt !== null || clockRef.current === stealKey) return;
+        clockRef.current = stealKey;
+        writeSynced({ 'gameState.answerBy': { key: stealKey, endsAt: serverNowMs() + STEAL_ANSWER_MS } });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [stealKey, isJudge, stealEndsAt]);
+
     // ---- Zeitablauf: Moderator und Host (gleicher Stand -> gleicher, idempotenter Patch) ----
     useEffect(() => {
         if (!clue || !isController || (clue.stage !== 'ANSWER' && clue.stage !== 'OPEN')) return;
-        if (now < clue.endsAt + TIMEOUT_GRACE_MS) return;
-        const key = `${clue.n}:${clue.stage}:${clue.endsAt}`;
+        if (deadline === null || now < deadline + TIMEOUT_GRACE_MS + (active ? STEAL_JUDGE_MS : 0)) return;
+        const key = `${clue.n}:${clue.stage}:${deadline}`;
         const action = timeoutAction(clue.stage, !!active);
         if (!action || expiredRef.current === key) return;
         expiredRef.current = key;
         if (action === 'WRONG') applyRuling(false);
         else writeSynced({ 'gameState.clue.stage': 'REVEAL', 'gameState.clue.winner': null });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [now, clue?.n, clue?.stage, clue?.endsAt, !!active, isController]);
+    }, [now, clue?.n, clue?.stage, deadline, !!active, isController]);
 
     const startGame = async (setup: Setup) => {
         if (!isHost) return;
@@ -277,12 +295,12 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     };
     /** Vertippt: Nur der Moderator schreibt beim Reinrufen, die Liste darf also ersetzt werden. Das Fenster startet neu. */
     const unshout = (side: string) => {
-        if (clue) writeSynced({ [`gameState.buzz.${clue.n}`]: (buzzes || []).filter((id) => id !== side), 'gameState.clue.endsAt': serverNowMs() + SHOUT_WINDOW_MS });
+        if (clue) writeSynced({ [`gameState.buzz.${clue.n}`]: (buzzes || []).filter((id) => id !== side), 'gameState.clue.endsAt': serverNowMs() + SHOUT_WINDOW_MS, 'gameState.answerBy': null });
     };
 
     const rule = (correct: boolean) => {
         if (!isJudge || !clue) return;
-        if (clue.stage === 'ANSWER' && serverNowMs() > clue.endsAt) return; // Zeit um: der Zeitablauf wertet
+        if (serverNowMs() > lastRuling) return; // Zeit um: der Zeitablauf wertet
         applyRuling(correct);
     };
     const peek = () => {
@@ -436,9 +454,9 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
 
     // ---- PLAYING ----
     const highlight = clue ? answering : picker;
-    const secondsLeft = clue ? Math.max(0, Math.ceil((clue.endsAt - now) / 1000)) : 0;
+    const secondsLeft = deadline !== null ? Math.max(0, Math.ceil((deadline - now) / 1000)) : 0;
     const reading = clue?.stage === 'OPEN' && now < clue.openAt;
-    const showTimer = clue && (clue.stage === 'ANSWER' || (clue.stage === 'OPEN' && !active));
+    const showTimer = clue && (clue.stage === 'ANSWER' || (clue.stage === 'OPEN' && deadline !== null));
     const isDD = !!clue && clue.cell === board.dd;
     const seesSolution = isModerator || (isJudge && !!myTeam && !!clue?.peek?.includes(myTeam));
 
@@ -685,7 +703,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
                                 <RulingButtons
                                     label={active ? buzzedBy(active.id, active.team) : sideName(answering)}
                                     onRule={rule}
-                                    disabled={clue.stage === 'ANSWER' && now > clue.endsAt}
+                                    disabled={now > lastRuling}
                                 />
                             </div>
                         )}

@@ -22,7 +22,9 @@ Engine, Setup und Moderator-Bausteine sind die ersten Spiele-Dateien in TypeScri
   wählende Team, Einsatz 5 bis max(eigene Punkte, 500), kein Abstauben. Keine Pflicht zur Frageform.
 - **Antwortzeit** (`cfg.seconds`, frei eintippbar 5–300, Standard 30) gilt für das Team am Zug und im
   Buzzer-Modus für das Buzzer-Fenster (nach jeder Falschantwort neu). Ist sie ohne Wertung abgelaufen, zählt das als falsch bzw. ohne Buzz wird aufgelöst
-  (`timeoutAction`). Wer gebuzzert hat, steht nicht mehr unter Zeitdruck, der Wertende entscheidet.
+  (`timeoutAction`). **Beim Abstauben** (`TURNS`, mit und ohne Fernseher) hat, wer gebuzzert oder gerufen hat, **8 s**
+  zum Antworten (`STEAL_ANSWER_MS`), sonst falsch und der Nächste aus der Liste. Die Uhr (`gameState.answerBy`) startet nur
+  der Wertende; er darf nach Ablauf noch 2 s werten (`STEAL_JUDGE_MS`). Im Modus `BUZZER` steht, wer gebuzzert hat, nicht unter Zeitdruck.
 - **Genau eine Person wertet** (`judgeFor`): der Moderator, sonst der Host, sonst (sein Team antwortet)
   jemand aus dem nächsten Team. Ohne Moderator sieht der Wertende die Lösung erst nach „Lösung ansehen“,
   dann darf sein Team bei dieser Frage nicht mehr buzzern (`clue.peek`).
