@@ -349,3 +349,64 @@ describe('Start am Fernseher', () => {
         expect(screen.getAllByText(/Noch kein Handy zum Buzzern: Oma, TV/).length).toBeGreaterThan(0);
     });
 });
+
+describe('Randfälle Moderator- und Fernseher-Handy', () => {
+    test('Reinrufen vertippt: Eintrag lässt sich zurücknehmen, das Fenster startet neu', async () => {
+        const before = Date.now();
+        renderAs('mod', tvLobby(stealClue, {}, { buzz: { 1: ['blue'] } }));
+        await userEvent.click(screen.getByRole('button', { name: 'Team Blau zurücknehmen' }));
+        const patch = vi.mocked(updateDoc).mock.calls[0][1] as Record<string, unknown>;
+        expect(patch['gameState.buzz.1']).toEqual([]);
+        expect(patch['gameState.clue.endsAt'] as number).toBeGreaterThanOrEqual(before + 9_000);
+    });
+
+    test('wer schon gewertet ist, lässt sich nicht mehr zurücknehmen', () => {
+        renderAs('mod', tvLobby({ ...stealClue, tried: ['red', 'blue'] }, {}, { buzz: { 1: ['blue'] } }));
+        expect(screen.queryByRole('button', { name: /zurücknehmen/ })).not.toBeInTheDocument();
+    });
+
+    test('zwei Handys eines Teams buzzern: der Fernseher zeigt das Team nur einmal', () => {
+        const lobby = tvLobby(stealClue, { steal: 'BUZZ' }, { members: { red: ['tv'], blue: ['b1', 'b2'] }, buzz: { 1: ['b1', 'b2'] } });
+        renderAs('tv', lobby);
+        expect(within(screen.getByRole('list', { name: 'Buzz-Reihenfolge' })).getAllByRole('listitem')).toHaveLength(1);
+    });
+
+    test('Buzzer-Handy eines Teams fällt aus: der Moderator kann das Team eintragen', async () => {
+        const lobby = tvLobby(stealClue, { steal: 'BUZZ' });
+        lobby.players = lobby.players.filter((p) => p.id !== 'b1');
+        renderAs('mod', lobby);
+        await userEvent.click(within(screen.getByRole('group', { name: 'Wer war zuerst?' })).getByRole('button', { name: 'Team Blau' }));
+        expect(updateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+            'gameState.buzz.1': { __op: 'arrayUnion', values: ['blue'] },
+        }));
+    });
+
+    test('Buzzer am Handy: hat jedes Team ein Handy, trägt der Moderator niemanden ein', () => {
+        renderAs('mod', tvLobby(stealClue, { steal: 'BUZZ' }));
+        expect(screen.queryByRole('group', { name: 'Wer war zuerst?' })).not.toBeInTheDocument();
+    });
+
+    test('Fester Moderator fällt aus, ein Mitspieler übernimmt: Hinweis zum Weitergeben', () => {
+        const lobby = tvLobby(null, {}, { picker: 'blue' });
+        lobby.gameState.cfg = { ...(lobby.gameState.cfg as object), moderatorId: 'b1' };
+        renderAs('b1', lobby);
+        expect(screen.getByText(/Hat jemand aus Team Blau das Handy\?/)).toBeInTheDocument();
+    });
+
+    test('Fernseher-Handy weg: die Frage danach steht beim Host ganz oben, vor dem Brett', () => {
+        const lobby = tvLobby(null);
+        lobby.players = lobby.players.filter((p) => p.id !== 'tv');
+        renderAs('mod', lobby);
+        const prompt = screen.getByText(/Das Fernseher-Handy fehlt/);
+        const cell = screen.getByRole('button', { name: 'Kategorie A für 100' });
+        expect(prompt.compareDocumentPosition(cell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('zwei Einzelspieler, Handy wandert: kein Abstauben, der andere kennt die Lösung', async () => {
+        const lobby = tvLobby({ ...answerClue, team: 'tv' }, { handOver: true }, { members: { tv: ['tv'], mod: ['mod'] }, order: ['tv', 'mod'], scores: { tv: 0, mod: 0 }, picker: 'tv' });
+        lobby.gameState.cfg = { ...(lobby.gameState.cfg as object), solo: true };
+        renderAs('mod', lobby);
+        await userEvent.click(screen.getByRole('button', { name: /Falsch/ }));
+        expect(updateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ 'gameState.clue.stage': 'REVEAL' }));
+    });
+});

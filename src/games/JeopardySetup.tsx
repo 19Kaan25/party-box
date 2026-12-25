@@ -63,7 +63,7 @@ export default function JeopardySetup({ players, me, setup: rawSetup, isHost, up
     else if (setup.categories.length < BOARD_SIZE) blockReason = `Wähle mindestens ${BOARD_SIZE} Kategorien.`;
     else if (!solo && unassigned.length > 0) blockReason = `Noch nicht in einem Team: ${unassigned.map(nameOf).join(', ')} — „Neu mischen“ oder antippen.`;
     else if (!solo && teamKeys.some((k: string) => teams[k].length < 2)) blockReason = 'Jedes Team braucht mindestens 2 Personen.';
-    else if (setup.tv && setup.steal === 'BUZZ' && gaps.length > 0) blockReason = `Noch kein Handy zum Buzzern: ${gaps.join(', ')} — tretet der Lobby bei oder wählt „Reinrufen“.`;
+    else if (setup.tv && setup.steal === 'BUZZ' && gaps.length > 0) blockReason = `Noch kein Handy zum Buzzern: ${gaps.join(', ')} — nötig ist ein Handy in der Lobby, das nicht Fernseher oder Moderator ist. Sonst „Reinrufen“ wählen oder aus der Mitspielerliste nehmen.`;
 
     const commitSeconds = () => {
         if (secondsText == null) return;

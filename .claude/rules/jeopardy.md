@@ -39,7 +39,9 @@ Engine, Setup und Moderator-Bausteine sind die ersten Spiele-Dateien in TypeScri
   beiden Geräten `null`. Nur der Moderator wählt Felder.
   - **Abstauben** (`cfg.tv.steal`): `SHOUT` Reinrufen (10 s, `SHOUT_WINDOW_MS`; der Moderator trägt die *Seite* in
     `buzz.{n}` ein, deshalb kennt `teamOf` auch Seiten-Schlüssel), `BUZZ` Buzzer am Handy (5 s, jede Seite braucht ein
-    Handy außer den beiden Geräten, `buzzerGaps`), `NONE` sofort Lösung.
+    Handy außer den beiden Geräten, `buzzerGaps`), `NONE` sofort Lösung. Fällt ein Buzzer-Handy im Spiel aus, trägt
+    der Moderator diese Seite ein. Beim Reinrufen kann er einen Eintrag zurücknehmen (✕), das Fenster startet dann neu.
+    Zu zweit mit wanderndem Handy gibt es kein Abstauben: Der einzige Gegner kennt die Lösung.
   - **Gäste ohne Handy** stehen in `setup.roster` (`RosterPanel`, max. 20) mit `guest-…` als id in `members`. Namen aller
     Mitspieler liegen in `cfg.tv.names`, sonst hieße ein Gast „Weg“. Einzelspieler sind in Listenreihenfolge dran.
   - **Gerät fällt aus:** Der Host vergibt es über `DevicePanel` neu (öffnet sich von selbst, wenn es in der Lobby fehlt).

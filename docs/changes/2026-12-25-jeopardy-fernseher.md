@@ -6,6 +6,7 @@
 - „Fester Moderator“ oder „Handy wird weitergegeben“: dann spielen alle mit, vor jeder Frage erinnert ein Hinweis ans Weitergeben.
 - Abstauben nach falscher Antwort: Reinrufen (Moderator tippt an, wer zuerst war, 10 s), Buzzer am Handy (ein Handy pro Team oder Spieler, 5 s) oder gar nicht.
 - Kleine Taste „Teams“ auf dem Moderator-Handy zeigt, wer in welchem Team ist.
+- Reinrufen vertippt: Der Moderator nimmt den Eintrag mit ✕ zurück. Fällt ein Buzzer-Handy aus, trägt er das Team selbst ein.
 - Der Host kann Geräte und Abstauben im laufenden Spiel ändern. Fehlt ein Gerät, wird er direkt gefragt.
 
 **Warum:** Jeopardy im Wohnzimmer spielen, auch wenn nur zwei Handys in der Lobby sind.

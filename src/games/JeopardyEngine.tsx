@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Crown, Trophy, RotateCcw, Hourglass, Flag, ArrowRight, Eye, Mic } from 'lucide-react';
+import { Crown, Trophy, RotateCcw, Hourglass, Flag, ArrowRight, Eye, Mic, X } from 'lucide-react';
 import { doc, updateDoc, arrayUnion } from '../lib/firestoreBridge';
 import { serverNowMs } from '../lib/supabase';
 import { createRestartGameState } from '../constants/gameSetup';
@@ -134,6 +134,13 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     const myTeam = tv && (isTv || isModerator) ? null : teamOf(me);
     useWakeLock(playing && !!tv && (isTv || isModerator));
     const isController = isModerator || isHost;
+    // Zu zweit mit wanderndem Handy kennt der einzige Gegner die Lösung: dann gibt es kein Abstauben.
+    const steal: Steal | null = !tv ? null : cfg.solo && tv.handOver && order.length < 3 ? 'NONE' : tv.steal;
+    /** Seiten ohne (noch vorhandenes) Buzzer-Handy; für sie trägt der Moderator ein. */
+    const phoneless = tv ? buzzerGaps({ sides: members, playerIds: players.map((p) => p.id), tvId: tv.deviceId, moderatorId: cfg.moderatorId }) : [];
+    /** Das Moderator-Handy gehört einem Mitspieler, auch wenn er für einen festen Moderator eingesprungen ist. */
+    const sharedPhone = !!tv && isModerator && (tv.handOver || !!teamOf(me));
+    const deviceMissing = !!tv && ![tv.deviceId, cfg.moderatorId].every((id) => players.some((p) => p.id === id));
     const catName = (ci: number) => CATEGORIES.find((c) => c.id === board.cats[ci])?.name ?? '?';
 
     // ---- Die offene Frage ----
@@ -155,7 +162,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
         const tried = [...clue.tried, answering];
         const gone = [...tried, ...(clue.peek || [])];
         const t = serverNowMs();
-        const teamsLeft = tv?.steal === 'NONE' ? 0 : teamsLeftAfter({
+        const teamsLeft = steal === 'NONE' ? 0 : teamsLeftAfter({
             mode: cfg.mode, stage: clue.stage, windowOpen: t < clue.endsAt, order, out: gone, nextQueued: activeBuzzer(buzzes, teamOf, gone),
         });
         const out = judge({
@@ -171,7 +178,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
             Object.assign(patch, {
                 'gameState.clue.stage': 'OPEN',
                 'gameState.clue.openAt': keep ? clue.openAt : t,
-                'gameState.clue.endsAt': windowEnd({ mode: cfg.mode, stage: clue.stage, now: t, endsAt: clue.endsAt, seconds: cfg.seconds, stealMs: tv?.steal === 'SHOUT' ? SHOUT_WINDOW_MS : STEAL_WINDOW_MS }),
+                'gameState.clue.endsAt': windowEnd({ mode: cfg.mode, stage: clue.stage, now: t, endsAt: clue.endsAt, seconds: cfg.seconds, stealMs: steal === 'SHOUT' ? SHOUT_WINDOW_MS : STEAL_WINDOW_MS }),
             });
         } else {
             Object.assign(patch, { 'gameState.clue.stage': 'REVEAL', 'gameState.clue.winner': correct ? answering : null });
@@ -253,7 +260,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     };
 
     const buzzOpen = clue?.stage === 'OPEN' && now >= clue.openAt && now < clue.endsAt;
-    const mayBuzz = clue?.stage === 'OPEN' && (!tv || tv.steal === 'BUZZ') && !!myTeam && !excluded.includes(myTeam);
+    const mayBuzz = clue?.stage === 'OPEN' && (!tv || steal === 'BUZZ') && !!myTeam && !excluded.includes(myTeam);
     const buzzed = !!buzzes?.includes(me);
     const buzz = () => {
         if (!clue || !mayBuzz || !buzzOpen || buzzed) return;
@@ -261,12 +268,16 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
         writeSynced({ [`gameState.buzz.${clue.n}`]: arrayUnion(me) });
     };
 
-    /** Reinrufen: Seiten, die noch antworten dürfen und noch nicht eingetragen sind. */
-    const shoutSides = isModerator && tv?.steal === 'SHOUT' && clue?.stage === 'OPEN' && now < clue.endsAt
-        ? order.filter((k) => !excluded.includes(k) && !buzzes?.includes(k))
+    /** Wen der Moderator eintragen kann: beim Reinrufen alle, die noch dürfen, bei Buzzern nur Seiten ohne Handy. */
+    const shoutSides = isModerator && tv && clue?.stage === 'OPEN' && now < clue.endsAt
+        ? order.filter((k) => (steal === 'SHOUT' || (steal === 'BUZZ' && phoneless.includes(k))) && !excluded.includes(k) && !buzzes?.includes(k))
         : [];
     const shout = (side: string) => {
         if (clue) writeSynced({ [`gameState.buzz.${clue.n}`]: arrayUnion(side) });
+    };
+    /** Vertippt: Nur der Moderator schreibt beim Reinrufen, die Liste darf also ersetzt werden. Das Fenster startet neu. */
+    const unshout = (side: string) => {
+        if (clue) writeSynced({ [`gameState.buzz.${clue.n}`]: (buzzes || []).filter((id) => id !== side), 'gameState.clue.endsAt': serverNowMs() + SHOUT_WINDOW_MS });
     };
 
     const rule = (correct: boolean) => {
@@ -315,7 +326,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
             tvId={tv.deviceId}
             moderatorId={cfg.moderatorId}
             steal={tv.steal}
-            gaps={buzzerGaps({ sides: members, playerIds: players.map((p) => p.id), tvId: tv.deviceId, moderatorId: cfg.moderatorId }).map(sideName)}
+            gaps={phoneless.map(sideName)}
             onAssign={assign}
             onSteal={(v) => write({ 'gameState.cfg.tv.steal': v, 'gameState.setup.steal': v })}
         />
@@ -442,9 +453,9 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     } else if (clue.stage === 'ANSWER') {
         turn = { team: clue.team, title: `${sideName(clue.team)} antwortet`, sub: myTeam === clue.team ? 'Ihr seid dran — laut antworten!' : '' };
     } else if (clue.stage === 'OPEN' && active) {
-        turn = { team: active.team, title: `${buzzedBy(active.id, active.team)} ${tv?.steal === 'SHOUT' ? 'war zuerst' : 'hat gebuzzert'}`, sub: active.team === myTeam ? (active.id === me ? 'Du antwortest — laut!' : 'Dein Team antwortet!') : 'antwortet jetzt' };
+        turn = { team: active.team, title: `${buzzedBy(active.id, active.team)} ${steal === 'SHOUT' ? 'war zuerst' : 'hat gebuzzert'}`, sub: active.team === myTeam ? (active.id === me ? 'Du antwortest — laut!' : 'Dein Team antwortet!') : 'antwortet jetzt' };
     } else if (clue.stage === 'OPEN') {
-        turn = { team: null, title: reading ? 'Gleich geht’s los…' : tv?.steal === 'SHOUT' ? 'Reinrufen!' : cfg.mode === 'TURNS' ? 'Abstauben!' : 'Buzzer frei!', sub: reading ? 'Erst lesen, dann buzzern.' : cfg.mode === 'TURNS' ? `${sideName(clue.team)} lag falsch — wer weiß es?` : 'Wer zuerst drückt, antwortet.' };
+        turn = { team: null, title: reading ? 'Gleich geht’s los…' : steal === 'SHOUT' ? 'Reinrufen!' : cfg.mode === 'TURNS' ? 'Abstauben!' : 'Buzzer frei!', sub: reading ? 'Erst lesen, dann buzzern.' : cfg.mode === 'TURNS' ? `${sideName(clue.team)} lag falsch — wer weiß es?` : 'Wer zuerst drückt, antwortet.' };
     } else {
         turn = { team: clue.winner ?? null, title: clue.winner ? `${sideName(clue.winner)} hatte recht` : 'Niemand hatte recht', sub: '' };
     }
@@ -452,6 +463,8 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     // Buzz-Reihenfolge der offenen Frage: wer schon geantwortet hat, wer gerade, wer wartet.
     const queue = clue && clue.stage !== 'REVEAL'
         ? (buzzes || []).map((id) => ({ id, team: teamOf(id) })).filter((b): b is { id: string; team: string } => !!b.team)
+            // Am Fernseher zählt das Team, nicht wer gedrückt hat: jedes nur einmal.
+            .filter((b, i, all) => !tv || all.findIndex((x) => x.team === b.team) === i)
         : [];
     const queueState = (b: { id: string; team: string }) => {
         if (active?.id === b.id) return { label: 'antwortet', cls: 'text-white font-bold' };
@@ -486,6 +499,8 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     return (
         <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center p-2 sm:p-6 pb-24">
             <div className="w-full max-w-2xl mt-14 space-y-3">
+                {deviceMissing && devicePanel}
+
                 {/* Wer bin ich? */}
                 {isModerator ? (
                     <p className="rounded-2xl bg-amber-600 text-white font-bold text-center py-2">Du moderierst</p>
@@ -555,13 +570,16 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
                                     {token(b.team, 14)}
                                     <span className={`flex-1 truncate ${active?.id === b.id ? '' : sideText(b.team)}`}>{buzzedBy(b.id, b.team)}{b.id === me ? ' – du' : ''}</span>
                                     <span className="text-xs">{st.label}</span>
+                                    {isModerator && steal === 'SHOUT' && !clue?.tried.includes(b.team) && (
+                                        <button onClick={() => unshout(b.id)} aria-label={`${sideName(b.team)} zurücknehmen`} className="p-2 -my-1 text-slate-300 hover:text-white"><X size={16} /></button>
+                                    )}
                                 </li>
                             );
                         })}
                     </ol>
                 )}
 
-                {tv?.handOver && isModerator && !clue && (
+                {sharedPhone && !clue && (
                     <p className="rounded-2xl border border-amber-500/50 bg-amber-500/10 text-amber-200 text-center text-sm p-3">
                         {sideName(picker)} ist dran. Hat {cfg.solo ? sideName(picker) : `jemand aus ${sideName(picker)}`} das Handy? Dann jetzt weitergeben.
                     </p>
@@ -650,7 +668,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
                         )}
 
                         <ShoutButtons sides={shoutSides.map((k) => ({ key: k, name: sideName(k), bg: sideBg(k) }))} onShout={shout} />
-                        {tv?.handOver && isModerator && clue.stage === 'OPEN' && (
+                        {sharedPhone && clue.stage === 'OPEN' && (
                             <p className="text-xs text-center text-slate-400">Wer dieses Handy hält, kennt die Lösung und staubt nicht mit ab.</p>
                         )}
 
@@ -709,7 +727,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
                     </p>
                 )}
 
-                {devicePanel && <div className="flex justify-center">{devicePanel}</div>}
+                {!deviceMissing && devicePanel && <div className="flex justify-center">{devicePanel}</div>}
 
                 {isController && (
                     <button onClick={endGame} className="mx-auto text-sm text-slate-400 underline flex items-center gap-1">
