@@ -22,7 +22,9 @@ Engine, Setup und Moderator-Bausteine sind die ersten Spiele-Dateien in TypeScri
   wählende Team, Einsatz 5 bis max(eigene Punkte, 500), kein Abstauben. Keine Pflicht zur Frageform.
 - **Antwortzeit** (`cfg.seconds`, frei eintippbar 5–300, Standard 30) gilt für das Team am Zug und im
   Buzzer-Modus für das Buzzer-Fenster (nach jeder Falschantwort neu). Ist sie ohne Wertung abgelaufen, zählt das als falsch bzw. ohne Buzz wird aufgelöst
-  (`timeoutAction`). Wer gebuzzert hat, steht nicht mehr unter Zeitdruck, der Wertende entscheidet.
+  (`timeoutAction`). **Beim Abstauben** (`TURNS`, mit und ohne Fernseher) hat, wer gebuzzert oder gerufen hat, **8 s**
+  zum Antworten (`STEAL_ANSWER_MS`), sonst falsch und der Nächste aus der Liste. Die Uhr (`gameState.answerBy`) startet nur
+  der Wertende; er darf nach Ablauf noch 2 s werten (`STEAL_JUDGE_MS`). Im Modus `BUZZER` steht, wer gebuzzert hat, nicht unter Zeitdruck.
 - **Genau eine Person wertet** (`judgeFor`): der Moderator, sonst der Host, sonst (sein Team antwortet)
   jemand aus dem nächsten Team. Ohne Moderator sieht der Wertende die Lösung erst nach „Lösung ansehen“,
   dann darf sein Team bei dieser Frage nicht mehr buzzern (`clue.peek`).
@@ -31,6 +33,20 @@ Engine, Setup und Moderator-Bausteine sind die ersten Spiele-Dateien in TypeScri
   „… hat gebuzzert“) und die Buzz-Reihenfolge mit Status. Teams immer mit Form (`TeamToken`) plus Farbe.
 - **Moderator** (Setup, beliebiger Spieler): spielt nicht mit, sieht immer die Lösung, wertet, darf
   für das Team am Zug wählen, Punkte von Hand setzen (absolute Werte) und Fragen ohne Punkte auflösen.
+- **Auf Fernseher spielen** (`setup.tv`, im Spiel `cfg.tv`): ab 2 Handys. Immer `TURNS`, kein Daily Double
+  (`effectiveSetup` erzwingt beides, die Rohwerte bleiben). Das **Fernseher-Handy** (`cfg.tv.deviceId`) rendert nur
+  [JeopardyTv.tsx](../../src/games/JeopardyTv.tsx), quer und ohne Spielknöpfe; die Lösung reicht die Engine erst bei
+  `REVEAL` hinein. Das **Moderator-Handy** ist `cfg.moderatorId`: hier ein *Gerät*, sein Besitzer spielt bei
+  `handOver` („Handy wird weitergegeben“) mit. Wer es gerade hält, weiß die App absichtlich nicht. `myTeam` ist auf
+  beiden Geräten `null`. Nur der Moderator wählt Felder.
+  - **Abstauben** (`cfg.tv.steal`): `SHOUT` Reinrufen (10 s, `SHOUT_WINDOW_MS`; der Moderator trägt die *Seite* in
+    `buzz.{n}` ein, deshalb kennt `teamOf` auch Seiten-Schlüssel), `BUZZ` Buzzer am Handy (5 s, jede Seite braucht ein
+    Handy außer den beiden Geräten, `buzzerGaps`), `NONE` sofort Lösung. Fällt ein Buzzer-Handy im Spiel aus, trägt
+    der Moderator diese Seite ein. Beim Reinrufen kann er einen Eintrag zurücknehmen (✕), das Fenster startet dann neu.
+    Zu zweit mit wanderndem Handy gibt es kein Abstauben: Der einzige Gegner kennt die Lösung.
+  - **Gäste ohne Handy** stehen in `setup.roster` (`RosterPanel`, max. 20) mit `guest-…` als id in `members`. Namen aller
+    Mitspieler liegen in `cfg.tv.names`, sonst hieße ein Gast „Weg“. Einzelspieler sind in Listenreihenfolge dran.
+  - **Gerät fällt aus:** Der Host vergibt es über `DevicePanel` neu (öffnet sich von selbst, wenn es in der Lobby fehlt).
 - **Schreibrechte:** Buzzern schreibt nur `buzz.{n}` per arrayUnion (n = Fragennummer, ein später Buzz
   trifft nie die nächste Frage). Stufenwechsel tragen `gameState.phase` (nicht optimistisch). Zeitablauf,
   „Weiter“, Auflösen, Beenden: Moderator **und** Host; Zeitablauf erst nach `TIMEOUT_GRACE_MS`, damit

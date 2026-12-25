@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, X, SkipForward, Minus, Plus, Eye } from 'lucide-react';
+import { Check, X, SkipForward, Minus, Plus, Eye, Users } from 'lucide-react';
 import type { Clue } from './jeopardyLogic';
 
 /** Lösung für Moderator bzw. Wertenden: Antwort und weitere zulässige Antworten. */
@@ -28,6 +28,38 @@ export function RulingButtons({ label, onRule, disabled }: { label: string; onRu
                     <X size={22} /> Falsch
                 </button>
             </div>
+        </div>
+    );
+}
+
+/** Reinrufen (Fernseher): Der Moderator tippt an, wer zuerst gerufen hat, auch mehrere nacheinander. */
+export function ShoutButtons({ sides, onShout }: { sides: { key: string; name: string; bg: string }[]; onShout: (side: string) => void }) {
+    if (sides.length === 0) return null;
+    return (
+        <div role="group" aria-label="Wer war zuerst?" className="bg-slate-800 rounded-3xl p-4 border border-slate-700">
+            <p className="text-sm text-slate-300 mb-2 text-center">Wer hat zuerst gerufen?</p>
+            <div className="grid grid-cols-2 gap-2">
+                {sides.map((s) => (
+                    <button key={s.key} onClick={() => onShout(s.key)} className={`${s.bg} rounded-2xl py-3 px-2 font-bold truncate active:scale-95`}>{s.name}</button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+/** Kleine Taste: wer ist in welchem Team? */
+export function TeamsButton({ teams }: { teams: { key: string; name: string; text: string; members: string }[] }) {
+    const [open, setOpen] = useState(false);
+    return (
+        <div>
+            <button onClick={() => setOpen(!open)} aria-expanded={open} className="mx-auto px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-sm font-bold flex items-center gap-1.5">
+                <Users size={14} /> Teams
+            </button>
+            {open && (
+                <div role="region" aria-label="Teams" className="mt-2 rounded-2xl bg-slate-800 border border-slate-600 p-3 space-y-1.5">
+                    {teams.map((t) => <p key={t.key}><b className={t.text}>{t.name}:</b> {t.members}</p>)}
+                </div>
+            )}
         </div>
     );
 }
