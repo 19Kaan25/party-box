@@ -1,7 +1,7 @@
 # Activity-Prüfbogen
 
-Erzeugt aus der blinden Bewertung (3 unabhängige Sonnet-Bewerter pro Begriff, Median der geschätzten Ratezeit).
-Stufe **relativ je Darstellungsart**: leichteste 35 % = 3, schwerste 30 % = 5 (nach mittlerer geschätzter Ratezeit). Grenzen: Zeichnen 3 unter 13 s, 5 ab 23 s; Pantomime 3 unter 14 s, 5 ab 27 s; Erklären 3 unter 18 s, 5 ab 27 s. „↑“ = aus Stufe 4 nachgerückt, damit jede Kategorie mindestens 10 pro Stufe hat. Maßstab: [Leitfaden](activity-karten-leitfaden.md).
+Stand 26.12.2026: Jeder Begriff ist einzeln am Maßstab des [Leitfadens](activity-karten-leitfaden.md) eingestuft (erwartete Ratezeit:
+3 unter 15 s, 4 bis 35 s, 5 darüber), **ohne Prozentverteilung**. Es ist eine Einschätzung am Schreibtisch, keine Messung.
 
 **So prüfst du:** Streiche, was raus soll (~~Wort~~), oder schreib die gewünschte Stufe oder Kategorie dahinter. Ich übernehme das dann in die JSON-Dateien.
 
@@ -9,162 +9,278 @@ Stufe **relativ je Darstellungsart**: leichteste 35 % = 3, schwerste 30 % = 5 (n
 
 | | Zuhause | Essen | Berufe | Unterwegs | Tiere | Natur & Wetter | Sport | Freizeit & Feste |
 |---|---|---|---|---|---|---|---|---|
-| Zeichnen (3/4/5) | 24/12/13 | 20/13/18 | 10/13/16 | 11/16/22 | 21/17/19 | 24/16/16 | 19/20/18 | 34/36/22 |
-| Pantomime (3/4/5) | 22/10/10 | 16/17/10 | 10/26/18 | 12/14/22 | 30/23/20 | 11/17/18 | 32/20/17 | 17/17/18 |
-| Erklären (3/4/5) | 29/12/10 | 19/12/10 | 15/19/10 | 11/24/17 | 28/10/17 | 10/10/23 | 14/24/20 | 17/20/39 |
+| Zeichnen (3/4/5) | 19/19/11 | 20/16/14 | 11/19/11 | 13/20/16 | 23/19/12 | 25/16/15 | 21/20/16 | 34/36/19 |
+| Pantomime (3/4/5) | 15/16/11 | 11/21/11 | 15/23/16 | 11/23/14 | 21/25/22 | 11/21/15 | 30/25/11 | 17/22/13 |
+| Erklären (3/4/5) | 24/18/12 | 17/17/11 | 14/24/11 | 15/28/10 | 16/25/11 | 11/19/14 | 14/33/10 | 18/46/14 |
 
-Gesamt 1297 Begriffe (Bestand 732, neu 565), entfernt 208.
-Von den 238 alten 5ern sind nach der Neubewertung 36× Stufe 3, 97× Stufe 4, 105× Stufe 5.
+Gesamt 1297 Begriffe.
 
-## 1. Grenzfälle (Bewerter uneinig oder einer hält den Begriff für unbekannt)
+## 1. Entfernt
 
-- **Spatz** · Zeichnen · Tiere · Stufe 5 (45/40/40 s) · Sperling/Vogel-Synonyme; Streit mit Vogel/Sperling
-- **Trauerweide** · Zeichnen · Natur & Wetter · Stufe 5 (35/40/30 s) · Grenzfall, Baumart; Grenzfall Bekanntheit
-- **Schlitten** · Zeichnen · Sport · Stufe 3 (10/10/10 s)
-- **Segelboot** · Zeichnen · Freizeit & Feste · Stufe 3 (8/8/8 s)
-- **Gottesanbeterin** · Pantomime · Tiere · Stufe 5 (45/40/45 s) · Fachwort, Geste unklar; Grenzfall Bekanntheit
-- **Eisstockschießen** · Pantomime · Sport · Stufe 5 (40/35/40 s) · Curling als Verwechslung; regional, mit Curling verwechselbar
-- **Siebenschläfer** · Erklären · Tiere · Stufe 5 (45/50/45 s) · Grenzfall Bekanntheit; zu selten, Wetterregel
-- **Fjord** · Erklären · Natur & Wetter · Stufe 5 (40/35/45 s) · Grenzfall Bekanntheit; Fachwort, Norwegen verboten
-- **Völlerei** · Zeichnen · Essen · Stufe 5 (40/35/35 s)
-- **Häutung** · Zeichnen · Tiere · Stufe 5 (35/35/40 s) · Begriff vielen unklar, Schlange zeichnen
-- **Schwarm** · Zeichnen · Tiere · Stufe 5 (45/25/40 s) · Fisch, Vogel oder Schwarm Verehrter
-- **Umsteigen** · Erklären · Sport · Stufe 4 (10/20/30 s)
-- **Zeitumstellung** · Erklären · Unterwegs · Stufe 5 (40/40/40 s)
+**26.12.2026** (doppelt, mehrdeutig oder zu unbekannt): Zeichnen: Völlerei, Heimarbeit, Zahnarztbesuch, Schäfer mit Schafherde, Häutung, Spatz, Zirkusclown, Gitarrist am Straßenrand, Kinovorstellung. Pantomime: Abwaschen, Bett machen, Wohnung putzen, Salat schneiden, Ruderboot fahren, Kaninchen, Gottesanbeterin, Gürteltier, Hirschkäfer, Tierpark, Überschwemmung, Kegeln, Platzverweis, Eisstockschießen. Erklären: Eisvogel, Narwal, Siebenschläfer, Fjord.
 
-## 2. Entfernt (zur Kontrolle, Rettung möglich)
+Frühere Runde (Z = Zeichnen, P = Pantomime, E = Erklären):
 
 **unbekannt** (36): Dromedar (Z), Nashornkäfer (Z), Barista (P), Wasserschwein (P), Seekuh (P), Schaffner (E), Metzger (E), Klempner (E), Wertstoffhof (E), Axolotl (E), Stalaktit (E), Kranich (E), Yak (E), Wiedehopf (E), Kormoran (E), Bussard (E), Quokka (E), Tundra (E), Okapi (E), Souffleur (E), Vernissage (E), Monopoly (E), Statist (E), Metronom (E), Trockenzeit (Z), Hausfrieden (Z), Revier (Z), Herdentrieb (Z), Erosion (Z), Sportlerlatein (E), Gute Stube (E), Ungeziefer (P), Lieblingsessen (P), Stammgericht (P), Schwarm (P), Nutztier (P)
 
 **trocken** (172): Überstunden (Z), Arbeitslosigkeit (Z), Fastenzeit (Z), Wartenummer (Z), Regenzeit (Z), Wohnungsübergabe (Z), Arbeitsvertrag (Z), Windstille (Z), Luftfeuchtigkeit (Z), Klimawandel (Z), Stellenanzeige (Z), Spielstand (Z), Schichtarbeit (Z), Gleichstand (Z), Verlängerung (Z), Gehalt (Z), Gartenzaun (Z), Probezeit (Z), Aufwärmen (Z), Ausbildung (Z), Hausordnung (Z), Artenschutz (Z), Nebenkosten (Z), Besuch (Z), Mietvertrag (Z), Gehege (Z), Rückreise (Z), Heimspiel (Z), Vorspeise (Z), Verfallsdatum (Z), Dienstreise (Z), Praktikum (Z), Appetit (Z), Nachtschicht (Z), Raubtier (Z), Heizung (Z), Sekretärin (Z), Gartenhaus (Z), Hausmannskost (Z), Bewerbung (Z), Mitfahrgelegenheit (Z), Gästezimmer (Z), Rente (Z), Naturschutz (Z), Arbeitszeugnis (Z), Treppe (Z), Teamgeist (Z), Umleitung (Z), Mieterhöhung (Z), Sonnenschirm (Z), Gemütlichkeit (Z), Tau (Z), Nebenjob (Z), Kaltfront (Z), Sieb (Z), Fahrkarte (Z), Morgengrauen (Z), Nahrungskette (Z), Brutzeit (Z), Jahreszeit (E), Meisterschaft (E), Trainingslager (E), Dienstreise (E), Vorspiel (E), Futternapf (E), Krankmeldung (E), Sonnenwende (E), Hügel (E), Trainingsanzug (E), Waldsterben (E), Meer (E), Fahrkarte (E), Probezeit (E), Gehalt (E), Luftfeuchtigkeit (E), Brutzeit (E), Naturschutz (E), Sauerstoff (E), Gefieder (E), Nutztier (E), Regenzeit (E), Herbst (E), Frühling (E), Laub (E), Dämmerung (E), Arbeitsvertrag (E), Schichtarbeit (E), Verabredung (E), Rückreise (E), Haustier (E), Nebenjob (E), Klimawandel (E), Gras (E), Praktikum (E), Backofen (E), Leckerei (E), Sättigung (E), Stehlampe (E), Bettdecke (E), Putzlappen (E), Spülmaschine (E), Wäschekorb (E), Sauberkeit (E), Zimmerlautstärke (E), Ordnung (E), Nestwärme (E), Fensterbank (E), Hausschlüssel (E), Hausputz (E), Schimmel (P), Sportverein (P), Trockenheit (P), Haustier (P), Umleitung (P), Hausmannskost (P), Beerdigung (P), Kantine (P), Überstunden (P), Rudel (P), Wochenende (P), Abstieg (P), Herde (P), Sudoku (P), Heizung aufdrehen (P), Führerschein (P), Jahreszeit (P), Abendbrot (P), Dienstreise (P), Schlagloch (P), Untermieter (P), Gardinen aufhängen (P), Raubtier (P), Nebenjob (P), Krankmeldung (P), Sportunterricht (P), Wäsche waschen (P), Feiertag (P), Hausordnung (P), Tee kochen (P), Verlängerung (P), Dachboden (P), Kochbuch (P), Wasserschaden (P), Staub wischen (P), Brückentag (P), Vorfahrt (P), Klimawandel (P), Mietvertrag (P), Trainingslager (P), Gästezimmer (P), Unkraut jäten (P), Tischreservierung (P), Arbeitsvertrag (P), Schichtarbeit (P), Bestellung (P), Mahlzeit (P), Mindesthaltbarkeitsdatum (P), Windstille (P), Kündigung (P), Fahrverbot (P), Putzplan (P), Schneeschmelze (P), Stromrechnung (P), Artenschutz (P), Trinken (P), Gegenverkehr (P), Besprechung (P), Vorspeise (P), Nebenkosten (P), Aussterben (P), Arbeitslosigkeit (P), Probezeit (P)
 
-## 3. Alle Begriffe
+## 2. Alle Begriffe
 
-Stufe-5-Listen zuerst ansehen, dort steckt das ursprüngliche Problem. „(alt N)“ = Bestand mit früherer Stufe.
+„(alt N)“ = am 26.12.2026 umgestuft, vorher Stufe N. „(neu)“ = am 26.12.2026 dazugekommen.
 
 ### Zeichnen
 
 **Zuhause**
-- 5: Frühjahrsputz, Frühstück im Bett (alt 5), Hausarrest, Mitbewohner, Nachbar, Nachtruhe, Rohrbruch im Keller (alt 5), Ruhestörung, Spülmaschine einräumen (alt 5), Stromausfall beim Abendessen (alt 5), Unordnung, Verschlafen, Wäscheberg bügeln (alt 5)
-- 4: Ausschlafen, Bügelbrett (alt 4), Dachboden, Hochbett, Kronleuchter, Liegestuhl, Mittagsschlaf, Schubkarre (alt 4), Sperrmüll, Umzugskarton (alt 5), Wäscheständer (alt 4), Waschmaschine (alt 4)
-- 3: Badewanne, Balkon, Besen (alt 3), Bett (alt 3), Brille (alt 3), Eimer (alt 3), Fenster (alt 3), Fernseher (alt 3), Fliegenklatsche, Gießkanne (alt 4), Haus (alt 3), Kamm (alt 3), Kühlschrank (alt 4), Lampe (alt 3), Rasenmäher, Schlüssel (alt 3), Sofa (alt 3), Staubsauger (alt 4), Stuhl (alt 3), Tisch (alt 3), Tür (alt 3), Uhr (alt 3), Vorhang, Zahnbürste (alt 3)
+- 5: Ausschlafen (alt 4), Mittagsschlaf (alt 4), Sperrmüll (alt 4), Frühjahrsputz, Hausarrest, Mitbewohner, Nachtruhe, Ruhestörung, Stromausfall beim Abendessen, Unordnung, Verschlafen
+- 4: Balkon (alt 3), Fliegenklatsche (alt 3), Kühlschrank (alt 3), Rasenmäher (alt 3), Staubsauger (alt 3), Vorhang (alt 3), Bügelbrett, Dachboden, Hochbett, Kronleuchter, Liegestuhl, Schubkarre, Umzugskarton, Wäscheständer, Frühstück im Bett (alt 5), Nachbar (alt 5), Rohrbruch im Keller (alt 5), Spülmaschine einräumen (alt 5), Wäscheberg bügeln (alt 5)
+- 3: Badewanne, Besen, Bett, Brille, Eimer, Fenster, Fernseher, Gießkanne, Haus, Kamm, Lampe, Schlüssel, Sofa, Stuhl, Tisch, Tür, Uhr, Zahnbürste, Waschmaschine (alt 4)
 
 **Essen**
-- 5: Abendbrot, Diät, Dönerspieß (alt 4), Fast Food, Geschmack, Heißhunger, Kantine, Lasagne, Lebensmittelvergiftung, Magenknurren, Nachtisch, Restaurantbesuch (alt 5), Reste essen, Schlemmen, Sodbrennen, Sonntagsbraten, Völlerei, Zuckerschock
-- 4: Bäckerei (alt 4), Croissant, Currywurst, Kaffeemaschine (alt 4), Mittagessen, Nudelholz (alt 4), Pfannkuchen, Pfeffermühle, Pommes mit Ketchup (alt 4), Reibe, Spaghetti mit Soße (alt 5), Toaster (alt 4), Waffeleisen
-- 3: Apfel (alt 3), Banane (alt 3), Brezel, Brot (alt 3), Brötchen, Cocktail, Ei (alt 3), Eistüte (alt 4), Gabel (alt 3), Hamburger (alt 4), Käse (alt 3), Kochtopf (alt 4), Messer (alt 3), Pizza (alt 3), Sandwich, Spiegelei (alt 4), Sushi, Tasse (alt 3), Wassermelone (alt 3), Weinflasche
+- 5: Mittagessen (alt 4), Abendbrot, Diät, Geschmack, Heißhunger, Kantine, Lebensmittelvergiftung, Magenknurren, Nachtisch, Reste essen, Schlemmen, Sodbrennen, Sonntagsbraten, Zuckerschock
+- 4: Brötchen (alt 3), Sandwich (alt 3), Sushi (alt 3), Bäckerei, Croissant, Currywurst, Kaffeemaschine, Nudelholz, Pfannkuchen, Pfeffermühle, Reibe, Waffeleisen, Dönerspieß (alt 5), Fast Food (alt 5), Lasagne (alt 5), Restaurantbesuch (alt 5)
+- 3: Apfel, Banane, Brezel, Brot, Cocktail, Ei, Eistüte, Gabel, Hamburger, Käse, Kochtopf, Messer, Pizza, Spiegelei, Tasse, Wassermelone, Weinflasche, Pommes mit Ketchup (alt 4), Spaghetti mit Soße (alt 4), Toaster (alt 4)
 
 **Berufe**
-- 5: Beförderung, Betriebsausflug, Feierabend, Förster, Gehaltserhöhung, Heimarbeit, Kaffeepause im Büro (alt 5), Kündigung, Mittagspause, Müllabfuhr am Morgen (alt 5), Pizzabote (alt 5), Schaffner, Schneider, Streik, Vorstellungsgespräch, Zahnarztbesuch (alt 5)
-- 4: Bademeister, Barkeeper, Bauer, Friseursalon (alt 5), Homeoffice, Jäger, Maler auf Leiter (alt 5), Mechaniker, Metzger, Polizist bei Kontrolle (alt 5), Rettungsschwimmer, Schäfer, Wissenschaftler
-- 3: Angler, Astronaut, Detektiv ↑, Feuerwehrmann ↑ (alt 4), Fotograf, Kapitän ↑, Putzfrau ↑, Richter ↑, Soldat ↑, Tierarzt ↑
+- 5: Homeoffice (alt 4), Beförderung, Betriebsausflug, Feierabend, Förster, Gehaltserhöhung, Kündigung, Mittagspause, Schaffner, Streik, Vorstellungsgespräch
+- 4: Detektiv (alt 3), Kapitän (alt 3), Richter (alt 3), Tierarzt (alt 3), Bademeister, Barkeeper, Bauer, Friseursalon, Jäger, Mechaniker, Metzger, Polizist bei Kontrolle, Rettungsschwimmer, Schäfer, Wissenschaftler, Kaffeepause im Büro (alt 5), Müllabfuhr am Morgen (alt 5), Pizzabote (alt 5), Schneider (alt 5)
+- 3: Angler, Astronaut, Feuerwehrmann, Fotograf, Putzfrau, Soldat, Maler auf Leiter (alt 4), Koch (neu), Zahnarzt (neu), Lehrer (neu), Bauarbeiter (neu)
 
 **Unterwegs**
-- 5: Autobahnstau (alt 5), Bahnstreik, Behördengang, Busfahrt im Regen (alt 5), Fahrradreparatur am Straßenrand (alt 5), Fahrstuhl steckt fest (alt 5), Falschparker mit Strafzettel (alt 5), Flugangst, Gepäckverlust, Kassenschlange (alt 5), Passkontrolle, Pauschalurlaub, Reisefieber, Rushhour, Schlussverkauf, Schwarzfahren, Stadtrundfahrt, Verspätung, Vorfahrt, Wegbeschreibung, Wocheneinkauf, Wochenmarkt (alt 5)
-- 4: Bagger (alt 4), Bahnhof (alt 5), Baustelle (alt 5), Einbahnstraße, Flughafen (alt 5), Führerschein, Krankenwagen (alt 4), Müllauto (alt 4), Parkverbot, Sackgasse, Schulbus (alt 5), Straßenbahn (alt 4), Supermarkt (alt 4), Tankstelle (alt 5), Umzugswagen (alt 5), Zebrastreifen (alt 4)
-- 3: Ampel (alt 4), Auto (alt 3), Briefumschlag (alt 3), Bus (alt 4), Einkaufswagen (alt 4), Fahrrad (alt 3), Hochhaus (alt 4), Hubschrauber (alt 4), Motorrad, Tunnel, Zug (alt 4)
+- 5: Führerschein (alt 4), Bahnstreik, Behördengang, Flugangst, Gepäckverlust, Passkontrolle, Pauschalurlaub, Rushhour, Schlussverkauf, Schwarzfahren, Stadtrundfahrt, Verspätung, Vorfahrt, Wegbeschreibung, Wocheneinkauf, Wochenmarkt
+- 4: Bagger, Bahnhof, Baustelle, Einbahnstraße, Flughafen, Müllauto, Parkverbot, Sackgasse, Schulbus, Straßenbahn, Supermarkt, Tankstelle, Umzugswagen, Autobahnstau (alt 5), Busfahrt im Regen (alt 5), Fahrradreparatur am Straßenrand (alt 5), Fahrstuhl steckt fest (alt 5), Falschparker mit Strafzettel (alt 5), Kassenschlange (alt 5), Reisefieber (alt 5)
+- 3: Ampel, Auto, Briefumschlag, Bus, Einkaufswagen, Fahrrad, Hochhaus, Hubschrauber, Motorrad, Tunnel, Zug, Krankenwagen (alt 4), Zebrastreifen (alt 4)
 
 **Tiere**
-- 5: Aussterben, Beute, Biber (alt 4), Dachs (alt 3), Falke (alt 4), Fuchs im Hühnerstall (alt 5), Fütterung, Haustier, Häutung, Krähe (alt 3), Leopard (alt 4), Raupe wird Schmetterling (alt 5), Reh (alt 3), Rudel, Schwarm, Spatz (alt 3), Truthahn (alt 3), Wespennest (alt 4), Zugvögel im Herbst (alt 5)
-- 4: Bär klaut Honig (alt 5), Bienenstock (alt 5), Eichhörnchen sammelt Nüsse (alt 5), Flusspferd (alt 4), Huhn (alt 3), Krabbe (alt 3), Kühe auf Weide (alt 5), Lama (alt 4), Qualle (alt 5), Schäfer mit Schafherde (alt 5), Stachelschwein (alt 5), Streichelzoo, Tierheim, Tukan (alt 3), Vogelnest (alt 4), Walross (alt 5), Winterschlaf
-- 3: Affe auf Palme (alt 5), Ente (alt 3), Eule (alt 4), Hai (alt 4), Haifischflosse (alt 4), Hirsch (alt 4), Igel (alt 3), Katze jagt Maus (alt 5), Kuh (alt 3), Küken (alt 3), Marienkäfer (alt 3), Maus (alt 3), Nashorn (alt 5), Pfau (alt 5), Schildkröte (alt 5), Schnecke (alt 3), Schwein (alt 3), Spinnennetz (alt 4), Wal (alt 4), Wurm (alt 3), Zebra (alt 4)
+- 5: Flusspferd (alt 4), Streichelzoo (alt 4), Tierheim (alt 4), Aussterben, Beute, Dachs, Falke, Fütterung, Haustier, Krähe, Rudel, Schwarm
+- 4: Küken (alt 3), Nashorn (alt 3), Bär klaut Honig, Bienenstock, Eichhörnchen sammelt Nüsse, Huhn, Kühe auf Weide, Lama, Stachelschwein, Tukan, Walross, Winterschlaf, Biber (alt 5), Fuchs im Hühnerstall (alt 5), Leopard (alt 5), Reh (alt 5), Truthahn (alt 5), Wespennest (alt 5), Zugvögel im Herbst (alt 5)
+- 3: Affe auf Palme, Ente, Eule, Hai, Haifischflosse, Hirsch, Igel, Katze jagt Maus, Kuh, Marienkäfer, Maus, Pfau, Schildkröte, Schnecke, Schwein, Spinnennetz, Wal, Wurm, Zebra, Krabbe (alt 4), Qualle (alt 4), Vogelnest (alt 4), Raupe wird Schmetterling (alt 5)
 
 **Natur & Wetter**
-- 5: Aprilwetter, Bergsee mit Spiegelung (alt 5), Dämmerung, Dschungel (alt 5), Eiszeit, Erderwärmung, Gänseblümchen (alt 3), Gletscher (alt 5), Herbstwald mit Pilzen (alt 5), Jahreszeit, Schwüle, Steinlawine (alt 4), Sturmflut, Tarnung, Tauwetter, Trauerweide (alt 4)
-- 4: Eisberg (alt 5), Flut, Frühling, Gewitter über Feld (alt 5), Herbst, Hitzewelle, Höhle (alt 4), Hütte im Schnee (alt 5), Kirschbaum (alt 4), Löwenzahn (alt 3), Polarlicht, Sturm auf See (alt 5), Tannenzapfen (alt 3), Tulpe (alt 4), Vollmondnacht (alt 5), Waldbrand (alt 5)
-- 3: Baum (alt 3), Berg (alt 4), Blatt (alt 3), Blitz (alt 4), Blume (alt 3), Fliegenpilz (alt 5), Gewitterwolke (alt 4), Insel mit Palme (alt 5), Kaktus (alt 4), Mond (alt 3), Palme (alt 4), Regenbogen (alt 4), Regenschirm (alt 3), Rose (alt 3), Schneeflocke (alt 3), Schneemann (alt 4), Sonne (alt 3), Sonnenblume (alt 4), Sonnenuntergang am Meer (alt 5), Stern (alt 3), Sternschnuppe (alt 5), Tannenbaum (alt 3), Vulkan (alt 4), Wolke (alt 3)
+- 5: Flut (alt 4), Frühling (alt 4), Hitzewelle (alt 4), Polarlicht (alt 4), Aprilwetter, Dämmerung, Dschungel, Eiszeit, Gletscher, Jahreszeit, Schwüle, Sturmflut, Tarnung, Tauwetter, Trauerweide
+- 4: Eisberg, Gewitter über Feld, Herbst, Höhle, Hütte im Schnee, Kirschbaum, Löwenzahn, Sturm auf See, Tannenzapfen, Vollmondnacht, Waldbrand, Bergsee mit Spiegelung (alt 5), Erderwärmung (alt 5), Gänseblümchen (alt 5), Herbstwald mit Pilzen (alt 5), Steinlawine (alt 5)
+- 3: Baum, Berg, Blatt, Blitz, Blume, Fliegenpilz, Gewitterwolke, Insel mit Palme, Kaktus, Mond, Palme, Regenbogen, Regenschirm, Rose, Schneeflocke, Schneemann, Sonne, Sonnenblume, Sonnenuntergang am Meer, Stern, Sternschnuppe, Tannenbaum, Vulkan, Wolke, Tulpe (alt 4)
 
 **Sport**
-- 5: Abstieg, Anpfiff, Auswechslung, Doping, Dressur, Ersatzbank, Fußballstadion (alt 5), Halbzeit, Meisterschaft, Niederlage, Schlusspfiff, Schummeln, Skatepark, Spielverderber, Sportunterricht, Trainingslager, Verletzungspause, Weltrekord
-- 4: Bergsteiger (alt 5), Boxring, Eisbahn, Eishockeyspiel (alt 5), Elfmeter beim Fußball (alt 5), Federball (alt 3), Golfplatz, Pferderennen (alt 5), Rennstrecke, Rollschuh (alt 3), Rote Karte, Schach (alt 4), Schwebebalken, Siegerpodest, Skipiste, Skispringer im Flug (alt 5), Spielkonsole (alt 4), Sprungbrett, Tennisplatz, Zieleinlauf
-- 3: Ball (alt 3), Basketball (alt 3), Basketballkorb (alt 4), Bumerang (alt 4), Dartscheibe (alt 4), Fußball (alt 3), Fußballtor, Hantel (alt 3), Jojo (alt 3), Kletterwand, Pokal (alt 3), Schlitten (alt 3), Schlittschuhe (alt 4), Skateboard (alt 4), Skifahrer (alt 4), Spielkarten (alt 3), Tennisschläger (alt 3), Tischtennisplatte (alt 4), Würfel (alt 3)
+- 5: Abstieg, Anpfiff, Auswechslung, Doping, Dressur, Ersatzbank, Halbzeit, Meisterschaft, Niederlage, Schlusspfiff, Schummeln, Spielverderber, Sportunterricht, Trainingslager, Verletzungspause, Weltrekord
+- 4: Kletterwand (alt 3), Bergsteiger, Boxring, Eisbahn, Eishockeyspiel, Elfmeter beim Fußball, Federball, Golfplatz, Pferderennen, Rennstrecke, Rote Karte, Schwebebalken, Skipiste, Skispringer im Flug, Spielkonsole, Sprungbrett, Tennisplatz, Zieleinlauf, Fußballstadion (alt 5), Skatepark (alt 5)
+- 3: Ball, Basketball, Basketballkorb, Bumerang, Dartscheibe, Fußball, Fußballtor, Hantel, Jojo, Pokal, Schlitten, Schlittschuhe, Skateboard, Skifahrer, Spielkarten, Tennisschläger, Tischtennisplatte, Würfel, Rollschuh (alt 4), Schach (alt 4), Siegerpodest (alt 4)
 
 **Freizeit & Feste**
-- 5: Abschied, Durst, Entspannung, Filmdreh am Set (alt 5), Geburtstagsständchen, Karaoke-Abend (alt 5), Karnevalsumzug (alt 5), Kater, Kinovorstellung (alt 5), Kostümparty (alt 5), Nachtschwärmer, Ohrwurm, Partystimmung, Picknick im Park (alt 5), Sonntagsspaziergang, Spieleabend, Tanzabend im Club (alt 5), Urlaubsstimmung, Weihnachtsfeier (alt 5), Weihnachtsmarkt (alt 4), Wiedersehen, Wochenende
-- 4: Achterbahn (alt 4), Autogramm, Ballerina, Bescherung, Campingplatz (alt 5), Dudelsack (alt 4), Filmabend, Flöte (alt 3), Geburtstagsfeier (alt 5), Geige (alt 3), Gitarrist am Straßenrand (alt 5), Grillparty im Garten (alt 5), Gruppenfoto, Gute Laune, Halloween-Party (alt 5), Heiligabend, Hochzeitstorte anschneiden (alt 5), Hüpfburg (alt 4), Karussell (alt 4), Kino (alt 3), Konzert (alt 5), Musiker, Notenschlüssel (alt 3), Ritterturnier (alt 5), Schatzsuche auf Insel (alt 5), Schlittenfahrt im Schnee (alt 5), Schneeballschlacht (alt 4), Schwimmbad (alt 4), Sommerferien, Strandkorb (alt 4), Straßenmusikant, Trompete (alt 4), Überraschungsparty, Wanderstiefel (alt 4), Weihnachtsmann mit Schlitten (alt 5), Zeltlager am See (alt 5)
-- 3: Angel (alt 4), Buch (alt 3), Clown, Cowboy, Drachen (alt 3), Fahne (alt 3), Fernglas (alt 3), Geburtstagstorte (alt 5), Geschenk (alt 3), Gitarre (alt 3), Kamera (alt 3), Klavier (alt 3), Kopfhörer (alt 3), Krone (alt 3), Lagerfeuer (alt 4), Lebkuchenhaus (alt 4), Luftballon (alt 3), Mikrofon (alt 4), Pirat, Piratenschiff (alt 5), Riesenrad (alt 4), Ritterburg (alt 4), Sandburg am Strand (alt 5), Schatzkarte (alt 4), Schaukel (alt 3), Segelboot (alt 5), Trommel (alt 4), Wasserrutsche (alt 4), Weihnachtsbaum (alt 4), Wunderkerze (alt 4), Zauberer mit Hase (alt 5), Zauberhut (alt 3), Zelt (alt 3), Zirkusclown (alt 5)
+- 5: Bescherung (alt 4), Filmabend (alt 4), Gute Laune (alt 4), Heiligabend (alt 4), Sommerferien (alt 4), Überraschungsparty (alt 4), Abschied, Entspannung, Geburtstagsständchen, Karnevalsumzug, Kostümparty, Nachtschwärmer, Partystimmung, Sonntagsspaziergang, Spieleabend, Urlaubsstimmung, Weihnachtsfeier, Wiedersehen, Wochenende
+- 4: Lebkuchenhaus (alt 3), Wasserrutsche (alt 3), Wunderkerze (alt 3), Zauberhut (alt 3), Autogramm, Ballerina, Campingplatz, Dudelsack, Flöte, Geburtstagsfeier, Geige, Grillparty im Garten, Gruppenfoto, Halloween-Party, Hochzeitstorte anschneiden, Hüpfburg, Karussell, Kino, Konzert, Musiker, Ritterturnier, Schatzsuche auf Insel, Schlittenfahrt im Schnee, Schneeballschlacht, Schwimmbad, Strandkorb, Straßenmusikant, Wanderstiefel, Zeltlager am See, Durst (alt 5), Filmdreh am Set (alt 5), Karaoke-Abend (alt 5), Kater (alt 5), Picknick im Park (alt 5), Tanzabend im Club (alt 5), Weihnachtsmarkt (alt 5)
+- 3: Angel, Buch, Clown, Cowboy, Drachen, Fahne, Fernglas, Geburtstagstorte, Geschenk, Gitarre, Kamera, Klavier, Kopfhörer, Krone, Lagerfeuer, Luftballon, Mikrofon, Pirat, Piratenschiff, Riesenrad, Ritterburg, Sandburg am Strand, Schatzkarte, Schaukel, Segelboot, Trommel, Weihnachtsbaum, Zauberer mit Hase, Zelt, Achterbahn (alt 4), Notenschlüssel (alt 4), Trompete (alt 4), Weihnachtsmann mit Schlitten (alt 4), Ohrwurm (alt 5)
 
 ### Pantomime
 
 **Zuhause**
-- 5: Bücherregal einräumen (alt 4), Frühjahrsputz, Nachtruhe, Rauchmelder, Ruhestörung, Schlüssel vergessen (alt 5), Sperrmüll, Spinnweben, Steuererklärung (alt 5), Umziehen (alt 5)
-- 4: Ausschlafen, Betten beziehen (alt 3), Einbruch, Möbel aufbauen (alt 5), Müll rausbringen (alt 4), Pflanze umtopfen, Tapezieren (alt 5), Tisch decken (alt 4), Wäsche aufhängen (alt 3), Wohnung putzen (alt 4)
-- 3: Abwaschen (alt 3), Bad putzen, Bett machen (alt 4), Bild aufhängen, Bügeln (alt 3), Duschen (alt 3), Fenster putzen (alt 4), Geschirr spülen (alt 3), Glühbirne wechseln, Haare kämmen (alt 3), Hände waschen (alt 3), Holz hacken, Mittagsschlaf, Nagel einschlagen, Rasen mähen (alt 4), Schlafen (alt 3), Schuhe binden (alt 4), Staubsaugen (alt 3), Treppensteigen (alt 3), Tür öffnen (alt 3), Wäsche falten (alt 3), Zähneputzen (alt 3)
+- 5: Ausschlafen (alt 4), Frühjahrsputz, Nachtruhe, Rauchmelder, Ruhestörung, Sperrmüll, Spinnweben, Steuererklärung, Stromausfall (neu), Mitbewohner (neu), Dachboden (neu)
+- 4: Bad putzen (alt 3), Bild aufhängen (alt 3), Mittagsschlaf (alt 3), Rasen mähen (alt 3), Wäsche falten (alt 3), Betten beziehen, Einbruch, Möbel aufbauen, Müll rausbringen, Pflanze umtopfen, Tapezieren, Tisch decken, Wäsche aufhängen, Bücherregal einräumen (alt 5), Schlüssel vergessen (alt 5), Umziehen (alt 5)
+- 3: Bügeln, Duschen, Fenster putzen, Geschirr spülen, Glühbirne wechseln, Haare kämmen, Hände waschen, Holz hacken, Nagel einschlagen, Schlafen, Schuhe binden, Staubsaugen, Treppensteigen, Tür öffnen, Zähneputzen
 
 **Essen**
-- 5: Appetit, Buffet, Diät, Fast Food, Geschmack, Lebensmittelvergiftung, Nachtisch, Sodbrennen, Spiegelei braten ↑ (alt 4), Vegetarier
-- 4: Brot schneiden (alt 3), Frühstücken (alt 3), Heißhunger, Kaffee kochen (alt 4), Kuchen backen (alt 3), Müsli essen (alt 4), Orange auspressen, Pizza backen (alt 4), Salat schneiden (alt 4), Spaghetti essen (alt 4), Spaghetti kochen (alt 4), Speisekarte, Suppe löffeln (alt 4), Sushi essen, Teig kneten (alt 5), Völlegefühl, Zwiebeln schneiden (alt 5)
-- 3: Banane schälen, Bier zapfen, Brötchen schmieren, Eier aufschlagen, Eis lecken, Essen (alt 3), Flasche öffnen, Fleisch grillen, Kartoffeln schälen, Käse reiben, Kaugummi kauen, Kochen (alt 3), Nüsse knacken, Pfannkuchen wenden, Pfeffer mahlen, Wein einschenken
+- 5: Heißhunger (alt 4), Völlegefühl (alt 4), Appetit, Buffet, Diät, Fast Food, Geschmack, Lebensmittelvergiftung, Nachtisch, Sodbrennen, Vegetarier
+- 4: Bier zapfen (alt 3), Brötchen schmieren (alt 3), Eier aufschlagen (alt 3), Fleisch grillen (alt 3), Kartoffeln schälen (alt 3), Käse reiben (alt 3), Nüsse knacken (alt 3), Pfeffer mahlen (alt 3), Wein einschenken (alt 3), Brot schneiden, Frühstücken, Kaffee kochen, Kuchen backen, Müsli essen, Orange auspressen, Pizza backen, Spaghetti kochen, Speisekarte, Sushi essen, Teig kneten, Spiegelei braten (alt 5)
+- 3: Banane schälen, Eis lecken, Essen, Flasche öffnen, Kaugummi kauen, Kochen, Pfannkuchen wenden, Spaghetti essen (alt 4), Suppe löffeln (alt 4), Zwiebeln schneiden (alt 4), Trinken (neu)
 
 **Berufe**
-- 5: Beförderung, Bewerbungsgespräch (alt 5), Feierabend, Gehaltserhöhung, Hausmeister (alt 5), Homeoffice, Kfz-Mechaniker (alt 5), Mittagspause, Praktikant, Rettungssanitäter (alt 5), Ruhestand, Schlüsseldienst, Straßenmusiker (alt 5), Streik, Stuntman (alt 5), Taxifahrer (alt 4), Zirkusdirektor (alt 5), Zugbegleiter
-- 4: Arzt (alt 4), Bäcker (alt 3), Bankräuber (alt 5), Bauarbeiter (alt 5), Busfahrer (alt 4), Fensterputzer (alt 5), Gärtner (alt 3), Kapitän, Kassiererin (alt 4), Kellner (alt 3), Krankenschwester (alt 3), Lehrer (alt 3), Maler (alt 4), Metzger, Müllmann (alt 5), Paketbote (alt 4), Pilot (alt 5), Schäfer, Schneider, Schornsteinfeger (alt 5), Schreiner (alt 4), Seiltänzer (alt 5), Soldat, Taschendieb (alt 5), Tierarzt, Verkehrspolizist (alt 5)
-- 3: Clown, Detektiv ↑, Dirigent (alt 4), Fotograf, Friseur (alt 4), Koch (alt 4), Masseur ↑, Taucher ↑ (alt 5), Zahnarzt ↑ (alt 4), Zauberer (alt 4)
+- 5: Schäfer (alt 4), Schornsteinfeger (alt 4), Beförderung, Bewerbungsgespräch, Feierabend, Gehaltserhöhung, Hausmeister, Homeoffice, Mittagspause, Praktikant, Ruhestand, Schlüsseldienst, Streik, Stuntman, Zirkusdirektor, Zugbegleiter
+- 4: Arzt, Bäcker, Bankräuber, Bauarbeiter, Busfahrer, Gärtner, Kapitän, Kassiererin, Krankenschwester, Lehrer, Maler, Metzger, Müllmann, Paketbote, Pilot, Schneider, Schreiner, Taschendieb, Tierarzt, Kfz-Mechaniker (alt 5), Rettungssanitäter (alt 5), Straßenmusiker (alt 5), Taxifahrer (alt 5)
+- 3: Clown, Detektiv, Dirigent, Fotograf, Friseur, Koch, Masseur, Taucher, Zahnarzt, Zauberer, Fensterputzer (alt 4), Kellner (alt 4), Seiltänzer (alt 4), Soldat (alt 4), Verkehrspolizist (alt 4)
 
 **Unterwegs**
-- 5: Ausweiskontrolle, Auto abschleppen, Autowaschanlage (alt 5), Einbahnstraße, Fahrstuhl (alt 5), Flohmarkt, Flughafenkontrolle (alt 5), Geldautomat (alt 5), Gepäck aufgeben (alt 5), Heimweg, Panne, Parkplatz suchen (alt 5), Reisebüro (alt 4), Reisefieber, Rushhour, Sackgasse, Schwarzfahren, Stau (alt 5), Straßenbahn fahren (alt 4), Verspätung, Wohnungsbesichtigung (alt 5), Zugausfall
-- 4: Bremsen, Bus fahren (alt 3), Einkaufen (alt 3), Fahrkarte kontrollieren, Geblitzt werden, Kofferraum beladen, Landkarte lesen, Reifen wechseln (alt 5), Rollstuhl fahren, Rolltreppe fahren (alt 5), Schiff fahren, Schlange stehen, Tasche packen (alt 4), Taxi rufen
-- 3: Anschnallen, Autofahren (alt 3), Fahrrad aufpumpen, Fahrrad fahren (alt 4), Hupen, Kinderwagen schieben, Koffer tragen, Motorrad fahren, Roller fahren, Ruderboot fahren, Tanken, Trampen
+- 5: Ausweiskontrolle, Autowaschanlage, Einbahnstraße, Flohmarkt, Gepäck aufgeben, Heimweg, Reisebüro, Reisefieber, Rushhour, Sackgasse, Schwarzfahren, Straßenbahn fahren, Wohnungsbesichtigung, Zugausfall
+- 4: Kinderwagen schieben (alt 3), Roller fahren (alt 3), Tanken (alt 3), Bremsen, Bus fahren, Einkaufen, Fahrkarte kontrollieren, Geblitzt werden, Kofferraum beladen, Landkarte lesen, Reifen wechseln, Rolltreppe fahren, Schiff fahren, Schlange stehen, Tasche packen, Auto abschleppen (alt 5), Fahrstuhl (alt 5), Flughafenkontrolle (alt 5), Geldautomat (alt 5), Panne (alt 5), Parkplatz suchen (alt 5), Stau (alt 5), Verspätung (alt 5)
+- 3: Anschnallen, Autofahren, Fahrrad aufpumpen, Fahrrad fahren, Hupen, Koffer tragen, Motorrad fahren, Trampen, Rollstuhl fahren (alt 4), Taxi rufen (alt 4), Flugzeug (neu)
 
 **Tiere**
-- 5: Chamäleon (alt 5), Fellwechsel, Fuchs (alt 3), Futternapf, Gans (alt 3), Gottesanbeterin (alt 5), Gürteltier (alt 5), Hirschkäfer (alt 4), Hummer (alt 4), Kolibri (alt 5), Möwe (alt 3), Pelikan (alt 5), Rabe (alt 3), Seelöwe (alt 4), Seepferdchen (alt 5), Tierheim, Tierpark, Vogelgrippe, Wellensittich (alt 4), Zugvogel
-- 4: Adler (alt 4), Biene (alt 4), Eisbär (alt 4), Erdmännchen (alt 4), Gepard (alt 4), Kobra (alt 4), Krebs (alt 3), Kuckuck (alt 4), Mücke (alt 4), Nilpferd (alt 3), Orang-Utan (alt 4), Papagei (alt 3), Raupe (alt 5), Schaf (alt 3), Schwan (alt 4), Skorpion (alt 5), Stinktier (alt 5), Strauß (alt 4), Taube (alt 3), Tiger (alt 3), Tintenfisch (alt 5), Winterschlaf, Ziege (alt 3)
-- 3: Affe (alt 3), Bär (alt 4), Delfin (alt 5), Elefant (alt 3), Esel (alt 3), Faultier (alt 5), Fisch (alt 3), Flamingo (alt 5), Frosch (alt 3), Gassi gehen, Giraffe (alt 4), Gorilla (alt 5), Hahn (alt 4), Hase (alt 3), Hund (alt 3), Kamel (alt 3), Känguru (alt 4), Kaninchen (alt 4), Katze (alt 3), Krokodil (alt 4), Löwe (alt 3), Panda (alt 4), Pferd (alt 4), Pinguin (alt 4), Schlange (alt 3), Schmetterling (alt 4), Spinne (alt 4), Stier (alt 5), Vogel (alt 3), Wolf (alt 3)
+- 5: Panda (alt 3), Eisbär (alt 4), Gepard (alt 4), Kobra (alt 4), Kuckuck (alt 4), Nilpferd (alt 4), Orang-Utan (alt 4), Schaf (alt 4), Chamäleon, Fellwechsel, Fuchs, Futternapf, Gans, Hummer, Kolibri, Möwe, Pelikan, Rabe, Seepferdchen, Tierheim, Wellensittich, Zugvogel
+- 4: Bär (alt 3), Delfin (alt 3), Esel (alt 3), Faultier (alt 3), Giraffe (alt 3), Kamel (alt 3), Spinne (alt 3), Adler, Biene, Erdmännchen, Krebs, Mücke, Papagei, Raupe, Schwan, Skorpion, Stinktier, Strauß, Taube, Tiger, Tintenfisch, Winterschlaf, Ziege, Seelöwe (alt 5), Vogelgrippe (alt 5)
+- 3: Affe, Elefant, Fisch, Flamingo, Frosch, Gassi gehen, Gorilla, Hahn, Hase, Hund, Känguru, Katze, Krokodil, Löwe, Pferd, Pinguin, Schlange, Schmetterling, Stier, Vogel, Wolf
 
 **Natur & Wetter**
-- 5: Badesee, Dämmerung, Dürre (alt 5), Ebbe und Flut (alt 5), Frühling, Hagel (alt 5), Herbststurm (alt 5), Hitzewelle, Hochwasser (alt 5), Mondfinsternis, Nebel (alt 4), Nieselregen, Sandsturm (alt 5), Sommer, Sonnenschein (alt 3), Überschwemmung, Wasserfall (alt 4), Wetterbericht
-- 4: Blätter fallen (alt 5), Erdbeben (alt 5), Frost, Gewitter (alt 4), Glatteis, Lawine (alt 5), Pilze sammeln, Pusteblume, Schnee (alt 3), Schneesturm (alt 5), Sonnenaufgang, Sturm (alt 4), Tornado (alt 5), Vollmond, Vulkanausbruch (alt 5), Winter, Wüste (alt 5)
-- 3: Baum fällen (alt 3), Blume gießen (alt 3), Blume pflücken, Blumen riechen, Frieren, Laub rechen, Regen (alt 3), Schneeball werfen, Schneeengel, Schneemann bauen, Wind (alt 3)
+- 5: Frost (alt 4), Lawine (alt 4), Badesee, Dämmerung, Dürre, Ebbe und Flut, Frühling, Herbststurm, Hitzewelle, Hochwasser, Mondfinsternis, Nebel, Nieselregen, Sandsturm, Wetterbericht
+- 4: Laub rechen (alt 3), Wind (alt 3), Blätter fallen, Erdbeben, Gewitter, Glatteis, Pilze sammeln, Pusteblume, Schnee, Schneesturm, Sonnenaufgang, Sturm, Tornado, Vollmond, Vulkanausbruch, Winter, Wüste, Hagel (alt 5), Sommer (alt 5), Sonnenschein (alt 5), Wasserfall (alt 5)
+- 3: Baum fällen, Blume gießen, Blume pflücken, Blumen riechen, Frieren, Regen, Schneeball werfen, Schneeengel, Schneemann bauen, Schwitzen (neu), Baum (neu)
 
 **Sport**
-- 5: Auswechslung, Curling (alt 5), Doping, Drachenfliegen (alt 5), Eisklettern (alt 5), Eisstockschießen (alt 5), Halbzeit, Hammerwerfen (alt 5), Rugby (alt 4), Schach spielen (alt 4), Schachmatt, Siegerehrung, Siegerpodest, Synchronschwimmen (alt 5), Unentschieden, Wasserball (alt 4), Weltmeisterschaft
-- 4: Badminton (alt 4), Bungeejumping (alt 5), Eigentor, Eishockey spielen (alt 3), Eiskunstlauf (alt 5), Fallschirmspringen (alt 4), Hürdenlauf (alt 4), Kegeln (alt 3), Kugelstoßen (alt 4), Marathonlauf (alt 4), Medaille, Platzverweis, Pokern (alt 4), Schattenboxen (alt 5), Seitenstich, Skispringen (alt 5), Stabhochsprung (alt 5), Sumo-Ringer (alt 5), Turmspringen (alt 4), Turnen (alt 3)
-- 3: Basketball spielen (alt 3), Bergsteigen (alt 5), Bodybuilder (alt 5), Bogenschießen (alt 5), Bowling (alt 4), Boxen (alt 3), Elfmeter, Fechten (alt 5), Fußball spielen (alt 3), Gewichte heben (alt 3), Golf (alt 4), Joggen (alt 3), Kanufahren (alt 4), Klettern (alt 3), Reiten (alt 3), Rennen (alt 3), Rote Karte, Rudern (alt 4), Schlittschuhlaufen (alt 4), Schwimmen (alt 3), Seilspringen (alt 4), Skifahren (alt 3), Snowboarden (alt 3), Speerwerfen (alt 4), Surfen (alt 4), Tauziehen (alt 5), Tennis (alt 4), Tischtennis (alt 3), Torwart (alt 5), Trampolinspringen (alt 4), Volleyball (alt 3), Yoga (alt 3)
+- 5: Eigentor (alt 4), Schattenboxen (alt 4), Auswechslung, Doping, Drachenfliegen, Eisklettern, Halbzeit, Schachmatt, Unentschieden, Wasserball, Weltmeisterschaft
+- 4: Bergsteigen (alt 3), Elfmeter (alt 3), Kanufahren (alt 3), Snowboarden (alt 3), Badminton, Bungeejumping, Eishockey spielen, Eiskunstlauf, Fallschirmspringen, Kugelstoßen, Marathonlauf, Medaille, Pokern, Seitenstich, Skispringen, Stabhochsprung, Turmspringen, Turnen, Curling (alt 5), Hammerwerfen (alt 5), Rugby (alt 5), Schach spielen (alt 5), Siegerehrung (alt 5), Siegerpodest (alt 5), Synchronschwimmen (alt 5)
+- 3: Basketball spielen, Bodybuilder, Bogenschießen, Bowling, Boxen, Fechten, Fußball spielen, Gewichte heben, Golf, Joggen, Klettern, Reiten, Rennen, Rote Karte, Rudern, Schlittschuhlaufen, Schwimmen, Seilspringen, Skifahren, Speerwerfen, Surfen, Tauziehen, Tennis, Tischtennis, Torwart, Trampolinspringen, Volleyball, Yoga, Hürdenlauf (alt 4), Sumo-Ringer (alt 4)
 
 **Freizeit & Feste**
-- 5: Diashow, Einweihungsparty, Festival, Feuerwerk (alt 5), Filmabend, Flamenco tanzen (alt 4), Hochzeitstanz (alt 5), Karneval feiern (alt 4), Kartentrick zeigen (alt 4), Kneipe, Kung-Fu-Film (alt 5), Museum, Spieleabend, Stammtisch, Taufe, Theater, Urlaub, Urlaubsende
-- 4: Autogramm, Breakdance (alt 5), Cheerleader (alt 4), Dudelsack spielen (alt 4), Fotoalbum, Geburtstag feiern (alt 3), Grillabend, Halloween, Karaoke (alt 4), Opernsänger (alt 5), Ostereier suchen (alt 3), Rockstar (alt 5), Schlitten fahren (alt 3), Walzer tanzen (alt 4), Zeitlupe, Zeitung lesen (alt 3), Zelten (alt 3)
-- 3: Angeln (alt 3), Applaus, Ballett (alt 5), Fernsehen (alt 3), Fotografieren (alt 3), Geige spielen (alt 3), Gitarre spielen (alt 3), Jonglieren (alt 4), Lesen (alt 3), Malen (alt 3), Pianist, Sandburg bauen, Singen (alt 3), Sonnenbaden, Tanzen (alt 3), Telefonieren (alt 3), Wandern (alt 3)
+- 5: Fotoalbum (alt 4), Diashow, Einweihungsparty, Festival, Filmabend, Karneval feiern, Kneipe, Museum, Spieleabend, Stammtisch, Theater, Urlaub, Urlaubsende
+- 4: Sandburg bauen (alt 3), Sonnenbaden (alt 3), Wandern (alt 3), Autogramm, Breakdance, Cheerleader, Dudelsack spielen, Geburtstag feiern, Grillabend, Halloween, Karaoke, Opernsänger, Ostereier suchen, Rockstar, Schlitten fahren, Zelten, Feuerwerk (alt 5), Flamenco tanzen (alt 5), Hochzeitstanz (alt 5), Kartentrick zeigen (alt 5), Kung-Fu-Film (alt 5), Taufe (alt 5)
+- 3: Angeln, Applaus, Ballett, Fernsehen, Fotografieren, Geige spielen, Gitarre spielen, Jonglieren, Lesen, Malen, Pianist, Singen, Tanzen, Telefonieren, Walzer tanzen (alt 4), Zeitlupe (alt 4), Zeitung lesen (alt 4)
 
 ### Erklären
 
 **Zuhause**
-- 5: Geschirrtuch ↑ (alt 3), Hotel Mama, Kleiderbügel ↑ (alt 5), Lieblingsplatz, Nachbarschaft, Plattenspieler (alt 5), Putzfimmel, Reißverschluss ↑ (alt 5), Staubfänger, Sturmfreie Bude
-- 4: Abstellkammer, Ausschlafen, Duschvorhang, Ersatzschlüssel, Gartenzwerg (alt 5), Hundehütte, Kabelsalat, Kehrschaufel (alt 3), Kleiderschrank (alt 3), Regal (alt 3), Stromausfall, Wäscheklammer (alt 5)
-- 3: Aquarium, Briefkasten (alt 3), Bügeleisen (alt 5), Fernbedienung (alt 5), Fotoalbum, Fußmatte, Handtuch (alt 4), Handy (alt 3), Hängematte (alt 5), Hausschuhe (alt 4), Keller, Kerze (alt 3), Klobürste, Kopfkissen (alt 3), Liegestuhl, Mülltonne (alt 4), Nachttisch, Schlüsselbund, Seife (alt 3), Spiegel (alt 3), Taschenlampe (alt 4), Teppich (alt 3), Toilette (alt 3), Türklingel, Umzug, Waschbecken (alt 3), Wäscheberg, Wecker (alt 3), Zahnpasta (alt 3)
+- 5: Abstellkammer (alt 4), Ersatzschlüssel (alt 4), Kabelsalat (alt 4), Hotel Mama, Lieblingsplatz, Nachbarschaft, Putzfimmel, Staubfänger, Sturmfreie Bude, Ordnung (neu), Einweihungsparty (neu), Tapetenwechsel (neu)
+- 4: Fotoalbum (alt 3), Fußmatte (alt 3), Liegestuhl (alt 3), Nachttisch (alt 3), Schlüsselbund (alt 3), Umzug (alt 3), Waschbecken (alt 3), Wäscheberg (alt 3), Ausschlafen, Duschvorhang, Kehrschaufel, Regal, Stromausfall, Wäscheklammer, Geschirrtuch (alt 5), Kleiderbügel (alt 5), Plattenspieler (alt 5), Reißverschluss (alt 5)
+- 3: Aquarium, Briefkasten, Bügeleisen, Fernbedienung, Handtuch, Handy, Hängematte, Hausschuhe, Keller, Kerze, Klobürste, Kopfkissen, Mülltonne, Seife, Spiegel, Taschenlampe, Teppich, Toilette, Türklingel, Wecker, Zahnpasta, Gartenzwerg (alt 4), Hundehütte (alt 4), Kleiderschrank (alt 4)
 
 **Essen**
-- 5: Fingerfood, Kalorien, Kartoffelschäler ↑ (alt 4), Katerfrühstück, Lieferdienst (alt 5), Meerrettich, Resteessen, Schnellkochtopf (alt 5), Tischgebet ↑, Tischmanieren
-- 4: Dosenöffner (alt 5), Flaschenöffner, Gewürzgurke, Knoblauch, Mundgeruch, Naschen, Salzstreuer (alt 3), Schneebesen (alt 4), Senf, Teebeutel, Thermoskanne, Topflappen (alt 3)
-- 3: Bratwurst, Eiswürfel (alt 3), Fondue, Grillen (alt 3), Honig (alt 3), Kaffee (alt 3), Korkenzieher, Kürbis (alt 3), Lebkuchen, Löffel (alt 3), Mikrowelle (alt 4), Müsli, Pfanne (alt 3), Plätzchen, Popcorn (alt 3), Schokolade (alt 3), Strohhalm, Wasserkocher (alt 4), Zuckerwatte
+- 5: Fingerfood, Kalorien, Katerfrühstück, Meerrettich, Resteessen, Tischgebet, Tischmanieren, Appetit (neu), Geheimrezept (neu), Nachgeschmack (neu), Selbstbedienung (neu)
+- 4: Fondue (alt 3), Grillen (alt 3), Korkenzieher (alt 3), Lebkuchen (alt 3), Müsli (alt 3), Dosenöffner, Flaschenöffner, Gewürzgurke, Knoblauch, Mundgeruch, Naschen, Schneebesen, Thermoskanne, Topflappen, Kartoffelschäler (alt 5), Lieferdienst (alt 5), Schnellkochtopf (alt 5)
+- 3: Bratwurst, Eiswürfel, Honig, Kaffee, Kürbis, Löffel, Mikrowelle, Pfanne, Plätzchen, Popcorn, Schokolade, Strohhalm, Wasserkocher, Zuckerwatte, Salzstreuer (alt 4), Senf (alt 4), Teebeutel (alt 4)
 
 **Berufe**
-- 5: Bewerbung, Gehaltserhöhung, Gerichtsvollzieher (alt 5), Kündigung, Pförtner (alt 5), Ruhestand, Steuerberater (alt 5), Streik, Synchronsprecher (alt 5), Überstunden
-- 4: Apotheker (alt 4), Bademeister, Bibliothekar, Elektriker (alt 4), Förster, Hausarzt (alt 4), Homeoffice, Kaffeepause, Kassierer (alt 4), Kollege, Maurer (alt 4), Mechaniker, Metzger, Optiker (alt 4), Schuster, Tierarzt, Tischler, Vorstellungsgespräch, Zollbeamter (alt 5)
-- 3: Astronaut, Chef, Clown, Dachdecker (alt 5), Detektiv, Feuerwehr (alt 4), Fotograf, Kapitän, Pfarrer, Polizist, Postbote (alt 4), Richter, Schaffner, Schneider, Soldat
+- 5: Zollbeamter (alt 4), Bewerbung, Gerichtsvollzieher, Pförtner, Steuerberater, Synchronsprecher, Betriebsklima (neu), Karriere (neu), Probezeit (neu), Traumberuf (neu), Verantwortung (neu)
+- 4: Dachdecker (alt 3), Richter (alt 3), Schaffner (alt 3), Schneider (alt 3), Bademeister, Bibliothekar, Elektriker, Förster, Hausarzt, Homeoffice, Kaffeepause, Kollege, Maurer, Mechaniker, Metzger, Optiker, Schuster, Tischler, Vorstellungsgespräch, Gehaltserhöhung (alt 5), Kündigung (alt 5), Ruhestand (alt 5), Streik (alt 5), Überstunden (alt 5)
+- 3: Astronaut, Chef, Clown, Detektiv, Feuerwehr, Fotograf, Kapitän, Pfarrer, Polizist, Postbote, Soldat, Apotheker (alt 4), Kassierer (alt 4), Tierarzt (alt 4)
 
 **Unterwegs**
-- 5: Fundbüro (alt 5), Fußgängerzone (alt 5), Heimweg, Heißluftballon, Mitfahrgelegenheit, Pannenhilfe, Parkscheibe (alt 5), Pfandflasche (alt 5), Rushhour, Sackgasse, Sonderangebot, Standesamt (alt 5), Verspätung, Vorfahrt, Wegbeschreibung, Zeitumstellung, Zwischenstopp
-- 4: Abschleppdienst, Aufzug (alt 4), Bahnsteig (alt 4), Briefmarke (alt 3), Fahrkartenautomat (alt 5), Gepäckausgabe, Kreisverkehr (alt 4), Kreuzung, Landkarte, Notaufnahme (alt 5), Parkhaus (alt 4), Parkplatz, Parkplatzsuche, Radarfalle, Reifenpanne, Reisepass (alt 4), Roller, Schwarzfahren, Stadtrundfahrt, Tunnel, U-Bahn, Umleitung, Verkehrsschild, Warteschlange
-- 3: Bibliothek (alt 4), Bushaltestelle, Eisdiele (alt 3), Hupe, Kofferraum, Leuchtturm (alt 4), Motorrad, Rolltreppe (alt 5), Schiff, Taxi, Wohnwagen
+- 5: Kreuzung (alt 4), Umleitung (alt 4), Fußgängerzone, Heimweg, Mitfahrgelegenheit, Rushhour, Vorfahrt, Wegbeschreibung, Zeitumstellung, Zwischenstopp, Fernweh (neu)
+- 4: Leuchtturm (alt 3), Abschleppdienst, Aufzug, Bahnsteig, Fahrkartenautomat, Gepäckausgabe, Notaufnahme, Parkhaus, Parkplatz, Parkplatzsuche, Radarfalle, Reifenpanne, Reisepass, Roller, Schwarzfahren, Stadtrundfahrt, Verkehrsschild, Warteschlange, Fundbüro (alt 5), Heißluftballon (alt 5), Pannenhilfe (alt 5), Parkscheibe (alt 5), Pfandflasche (alt 5), Sackgasse (alt 5), Sonderangebot (alt 5), Standesamt (alt 5), Verspätung (alt 5), Umsteigen
+- 3: Bibliothek, Bushaltestelle, Eisdiele, Hupe, Kofferraum, Motorrad, Rolltreppe, Schiff, Taxi, Wohnwagen, Briefmarke (alt 4), Kreisverkehr (alt 4), Landkarte (alt 4), Tunnel (alt 4), U-Bahn (alt 4)
 
 **Tiere**
-- 5: Aussterben, Eisvogel (alt 5), Herde, Hornisse (alt 4), Jaguar (alt 3), Luchs (alt 4), Marder (alt 3), Maulkorb, Narwal (alt 5), Otter (alt 4), Puma (alt 4), Rotkehlchen (alt 3), Rudel, Schwarm, Siebenschläfer (alt 5), Wiesel (alt 3), Zugvogel
-- 4: Alpaka (alt 3), Glühwürmchen (alt 4), Hummel (alt 5), Libelle (alt 4), Murmeltier (alt 5), Ratte, Raubtier, Seehund ↑ (alt 4), Seeigel (alt 5), Tierheim
-- 3: Ameise (alt 3), Ameisenbär (alt 5), Eichhörnchen (alt 4), Eidechse, Elch, Fledermaus (alt 4), Gassigehen, Geier, Hamster (alt 3), Hyäne, Kakerlake, Katzenklo, Krake, Krallen, Mammut (alt 5), Maulwurf (alt 3), Meerschweinchen, Regenwurm, Rentier (alt 3), Seestern (alt 4), Specht (alt 4), Storch (alt 4), Tierarztbesuch, Waschbär (alt 4), Welpe, Wespe, Wildschwein (alt 3), Winterschlaf
+- 5: Libelle (alt 4), Raubtier (alt 4), Aussterben, Jaguar, Luchs, Marder, Otter, Puma, Rotkehlchen, Schwarm, Wiesel
+- 4: Ameisenbär (alt 3), Eidechse (alt 3), Elch (alt 3), Geier (alt 3), Hyäne (alt 3), Kakerlake (alt 3), Krake (alt 3), Krallen (alt 3), Meerschweinchen (alt 3), Tierarztbesuch (alt 3), Waschbär (alt 3), Winterschlaf (alt 3), Alpaka, Glühwürmchen, Hummel, Murmeltier, Ratte, Seehund, Seeigel, Tierheim, Herde (alt 5), Hornisse (alt 5), Maulkorb (alt 5), Rudel (alt 5), Zugvogel (alt 5)
+- 3: Ameise, Eichhörnchen, Fledermaus, Gassigehen, Hamster, Katzenklo, Mammut, Maulwurf, Regenwurm, Rentier, Seestern, Specht, Storch, Welpe, Wespe, Wildschwein
 
 **Natur & Wetter**
-- 5: Aprilwetter, Bernstein (alt 5), Ebbe (alt 5), Efeu (alt 3), Eiszeit, Ernte, Fjord (alt 5), Klatschmohn (alt 4), Monsun (alt 5), Moos, Morgentau (alt 3), Nachtfrost, Narzisse (alt 3), Naturkatastrophe, Schlucht (alt 5), Schneeglöckchen (alt 4), Schneeschmelze, Seerose (alt 3), Sonnenfinsternis (alt 4), Tauwetter, Treibsand (alt 4), Wattenmeer (alt 5), Windstille
-- 4: Düne (alt 4), Eichel (alt 4), Fluss, Geysir (alt 5), Korallenriff (alt 5), Nordlicht (alt 5), Regenwald (alt 4), Savanne (alt 5), Sonnenaufgang, Wurzel
-- 3: Apfelbaum (alt 3), Brennnessel ↑ (alt 4), Hitzewelle ↑, Oase (alt 5), Pfütze (alt 3), Pilz (alt 4), Sand, Strand (alt 3), Wald (alt 3), Wiese (alt 3)
+- 5: Geysir (alt 4), Savanne (alt 4), Bernstein, Efeu, Klatschmohn, Monsun, Moos, Morgentau, Nachtfrost, Narzisse, Schlucht, Schneeschmelze, Seerose, Tauwetter
+- 4: Hitzewelle (alt 3), Oase (alt 3), Düne, Eichel, Korallenriff, Nordlicht, Regenwald, Sonnenaufgang, Wurzel, Aprilwetter (alt 5), Ebbe (alt 5), Eiszeit (alt 5), Ernte (alt 5), Naturkatastrophe (alt 5), Schneeglöckchen (alt 5), Sonnenfinsternis (alt 5), Treibsand (alt 5), Wattenmeer (alt 5), Windstille (alt 5)
+- 3: Apfelbaum, Brennnessel, Pfütze, Pilz, Sand, Strand, Wald, Wiese, Fluss (alt 4), Regenbogen (neu), Sonnenblume (neu), Vulkan (neu), Gewitter (neu)
 
 **Sport**
-- 5: Abstieg, Außenseiter, Bouldern (alt 5), Doping, Ersatzbank, Fairplay, Gegentor, Heimspiel, Heimvorteil, Kartenspiel (alt 4), Kondition, Mannschaftsgeist, Niederlage, Spielfeldrand, Spielstand, Squash (alt 3), Triathlon (alt 5), Unentschieden, Verlängerung, Weltrekord
-- 4: Aufwärmen, Biathlon (alt 5), Billard (alt 4), Dart (alt 3), Elfmeterschießen (alt 5), Fußballschuhe, Halbzeit, Handball (alt 3), Inliner (alt 4), Kajak (alt 4), Kniebeuge, Memory (alt 3), Minigolf (alt 5), Murmeln (alt 3), Radrennen, Ringen, Rodeln (alt 4), Schiedsrichter (alt 5), Schnorcheln (alt 5), Segeln (alt 4), Sessellift, Surfbrett, Turnbeutel, Umsteigen
-- 3: Boxhandschuh, Fahrradhelm, Frisbee (alt 3), Handstand, Hula-Hoop, Laufband, Liegestütze, Medaille, Purzelbaum, Puzzle (alt 4), Stoppuhr, Tauchen (alt 4), Trampolin (alt 3), Trillerpfeife
+- 5: Abstieg, Außenseiter, Bouldern, Fairplay, Heimvorteil, Kondition, Mannschaftsgeist, Spielfeldrand, Spielstand, Verlängerung, Ehrgeiz (neu)
+- 4: Handstand (alt 3), Hula-Hoop (alt 3), Medaille (alt 3), Stoppuhr (alt 3), Aufwärmen, Biathlon, Dart, Elfmeterschießen, Fußballschuhe, Halbzeit, Handball, Inliner, Kajak, Kniebeuge, Minigolf, Murmeln, Radrennen, Ringen, Rodeln, Schiedsrichter, Schnorcheln, Sessellift, Turnbeutel, Doping (alt 5), Ersatzbank (alt 5), Gegentor (alt 5), Heimspiel (alt 5), Kartenspiel (alt 5), Niederlage (alt 5), Squash (alt 5), Triathlon (alt 5), Unentschieden (alt 5), Weltrekord (alt 5)
+- 3: Boxhandschuh, Fahrradhelm, Frisbee, Laufband, Liegestütze, Purzelbaum, Puzzle, Tauchen, Trampolin, Trillerpfeife, Billard (alt 4), Memory (alt 4), Segeln (alt 4), Surfbrett (alt 4)
 
 **Freizeit & Feste**
-- 5: Abspann (alt 5), Akkordeon (alt 4), Ausgelassenheit, Betriebsfeier, Drehbuch (alt 5), Entspannung, Festtagsstimmung, Fotoautomat (alt 4), Hochzeit (alt 3), Hochzeitsreise, Hörbuch (alt 4), Kasperltheater (alt 4), Katerstimmung, Kreuzworträtsel (alt 4), Lagerfeuerlied, Lampenfieber (alt 4), Lieblingslied, Lieblingsserie, Luftgitarre (alt 5), Marionette (alt 5), Maskenball (alt 5), Musical (alt 4), Nervenkitzel, Ohrwurm, Oktoberfest (alt 4), Open-Air-Konzert (alt 5), Partystimmung, Schnitzeljagd (alt 4), Sonntagsausflug, Spielverderber, Spoiler, Stammkneipe, Stummfilm (alt 5), Tanzkurs (alt 4), Trickfilm (alt 4), Trinkgeld (alt 5), Wandertag, Wochenende, Zeitreise
-- 4: Adventskranz (alt 3), Disco (alt 3), Freibad (alt 4), Gruppenfoto, Jahrmarkt (alt 5), Karneval (alt 3), Kerzenlicht, Kostüm, Laterne, Musiker, Orchester (alt 4), Pfadfinder (alt 4), Picknick (alt 3), Saxofon (alt 5), Schlagzeug (alt 3), Tagebuch, Tänzer, Zaubertrick (alt 4), Zeitlupe, Zirkus (alt 4)
-- 3: Cowboy, Diskokugel, Geburtstag (alt 3), Grillparty, Kinofilm, Konfetti (alt 3), Nikolaus, Osterhase, Ostern (alt 3), Sandburg (alt 3), Seifenblasen (alt 3), Silvester (alt 3), Tamburin, Theater, Tretboot, Videospiel, Weihnachten (alt 3)
+- 5: Abspann, Ausgelassenheit, Entspannung, Festtagsstimmung, Katerstimmung, Lagerfeuerlied, Lampenfieber, Maskenball, Nervenkitzel, Partystimmung, Sonntagsausflug, Spielverderber, Vorfreude (neu), Ausrede (neu), Gerücht (neu), Gänsehaut (neu), Gewissen (neu), Langeweile (neu)
+- 4: Grillparty (alt 3), Kinofilm (alt 3), Tamburin (alt 3), Theater (alt 3), Tretboot (alt 3), Disco, Gruppenfoto, Jahrmarkt, Karneval, Kerzenlicht, Kostüm, Laterne, Musiker, Orchester, Pfadfinder, Saxofon, Tagebuch, Tänzer, Zaubertrick, Zeitlupe, Akkordeon (alt 5), Betriebsfeier (alt 5), Drehbuch (alt 5), Fotoautomat (alt 5), Hochzeitsreise (alt 5), Hörbuch (alt 5), Kasperltheater (alt 5), Kreuzworträtsel (alt 5), Lieblingslied (alt 5), Lieblingsserie (alt 5), Luftgitarre (alt 5), Marionette (alt 5), Musical (alt 5), Ohrwurm (alt 5), Oktoberfest (alt 5), Open-Air-Konzert (alt 5), Schnitzeljagd (alt 5), Spoiler (alt 5), Stammkneipe (alt 5), Stummfilm (alt 5), Tanzkurs (alt 5), Trickfilm (alt 5), Trinkgeld (alt 5), Wandertag (alt 5), Wochenende (alt 5), Zeitreise (alt 5)
+- 3: Cowboy, Diskokugel, Geburtstag, Konfetti, Nikolaus, Osterhase, Ostern, Sandburg, Seifenblasen, Silvester, Videospiel, Weihnachten, Adventskranz (alt 4), Freibad (alt 4), Picknick (alt 4), Schlagzeug (alt 4), Zirkus (alt 4), Hochzeit (alt 5)
 
+## 2. Alle Begriffe
+
+„(alt N)“ = am 26.12.2026 umgestuft, vorher Stufe N. „(neu)“ = am 26.12.2026 dazugekommen.
+
+### Zeichnen
+
+**Zuhause**
+- 5: Ausschlafen (alt 4), Mittagsschlaf (alt 4), Sperrmüll (alt 4), Frühjahrsputz, Hausarrest, Mitbewohner, Nachtruhe, Ruhestörung, Stromausfall beim Abendessen, Unordnung, Verschlafen
+- 4: Balkon (alt 3), Fliegenklatsche (alt 3), Kühlschrank (alt 3), Rasenmäher (alt 3), Staubsauger (alt 3), Vorhang (alt 3), Bügelbrett, Dachboden, Hochbett, Kronleuchter, Liegestuhl, Schubkarre, Umzugskarton, Wäscheständer, Frühstück im Bett (alt 5), Nachbar (alt 5), Rohrbruch im Keller (alt 5), Spülmaschine einräumen (alt 5), Wäscheberg bügeln (alt 5)
+- 3: Badewanne, Besen, Bett, Brille, Eimer, Fenster, Fernseher, Gießkanne, Haus, Kamm, Lampe, Schlüssel, Sofa, Stuhl, Tisch, Tür, Uhr, Zahnbürste, Waschmaschine (alt 4)
+
+**Essen**
+- 5: Mittagessen (alt 4), Abendbrot, Diät, Geschmack, Heißhunger, Kantine, Lebensmittelvergiftung, Magenknurren, Nachtisch, Reste essen, Schlemmen, Sodbrennen, Sonntagsbraten, Zuckerschock
+- 4: Brötchen (alt 3), Sandwich (alt 3), Sushi (alt 3), Bäckerei, Croissant, Currywurst, Kaffeemaschine, Nudelholz, Pfannkuchen, Pfeffermühle, Reibe, Waffeleisen, Dönerspieß (alt 5), Fast Food (alt 5), Lasagne (alt 5), Restaurantbesuch (alt 5)
+- 3: Apfel, Banane, Brezel, Brot, Cocktail, Ei, Eistüte, Gabel, Hamburger, Käse, Kochtopf, Messer, Pizza, Spiegelei, Tasse, Wassermelone, Weinflasche, Pommes mit Ketchup (alt 4), Spaghetti mit Soße (alt 4), Toaster (alt 4)
+
+**Berufe**
+- 5: Homeoffice (alt 4), Beförderung, Betriebsausflug, Feierabend, Förster, Gehaltserhöhung, Kündigung, Mittagspause, Schaffner, Streik, Vorstellungsgespräch
+- 4: Detektiv (alt 3), Kapitän (alt 3), Richter (alt 3), Tierarzt (alt 3), Bademeister, Barkeeper, Bauer, Friseursalon, Jäger, Mechaniker, Metzger, Polizist bei Kontrolle, Rettungsschwimmer, Schäfer, Wissenschaftler, Kaffeepause im Büro (alt 5), Müllabfuhr am Morgen (alt 5), Pizzabote (alt 5), Schneider (alt 5)
+- 3: Angler, Astronaut, Feuerwehrmann, Fotograf, Putzfrau, Soldat, Maler auf Leiter (alt 4), Koch (neu), Zahnarzt (neu), Lehrer (neu), Bauarbeiter (neu)
+
+**Unterwegs**
+- 5: Führerschein (alt 4), Bahnstreik, Behördengang, Flugangst, Gepäckverlust, Passkontrolle, Pauschalurlaub, Rushhour, Schlussverkauf, Schwarzfahren, Stadtrundfahrt, Verspätung, Vorfahrt, Wegbeschreibung, Wocheneinkauf, Wochenmarkt
+- 4: Bagger, Bahnhof, Baustelle, Einbahnstraße, Flughafen, Müllauto, Parkverbot, Sackgasse, Schulbus, Straßenbahn, Supermarkt, Tankstelle, Umzugswagen, Autobahnstau (alt 5), Busfahrt im Regen (alt 5), Fahrradreparatur am Straßenrand (alt 5), Fahrstuhl steckt fest (alt 5), Falschparker mit Strafzettel (alt 5), Kassenschlange (alt 5), Reisefieber (alt 5)
+- 3: Ampel, Auto, Briefumschlag, Bus, Einkaufswagen, Fahrrad, Hochhaus, Hubschrauber, Motorrad, Tunnel, Zug, Krankenwagen (alt 4), Zebrastreifen (alt 4)
+
+**Tiere**
+- 5: Flusspferd (alt 4), Streichelzoo (alt 4), Tierheim (alt 4), Aussterben, Beute, Dachs, Falke, Fütterung, Haustier, Krähe, Rudel, Schwarm
+- 4: Küken (alt 3), Nashorn (alt 3), Bär klaut Honig, Bienenstock, Eichhörnchen sammelt Nüsse, Huhn, Kühe auf Weide, Lama, Stachelschwein, Tukan, Walross, Winterschlaf, Biber (alt 5), Fuchs im Hühnerstall (alt 5), Leopard (alt 5), Reh (alt 5), Truthahn (alt 5), Wespennest (alt 5), Zugvögel im Herbst (alt 5)
+- 3: Affe auf Palme, Ente, Eule, Hai, Haifischflosse, Hirsch, Igel, Katze jagt Maus, Kuh, Marienkäfer, Maus, Pfau, Schildkröte, Schnecke, Schwein, Spinnennetz, Wal, Wurm, Zebra, Krabbe (alt 4), Qualle (alt 4), Vogelnest (alt 4), Raupe wird Schmetterling (alt 5)
+
+**Natur & Wetter**
+- 5: Flut (alt 4), Frühling (alt 4), Hitzewelle (alt 4), Polarlicht (alt 4), Aprilwetter, Dämmerung, Dschungel, Eiszeit, Gletscher, Jahreszeit, Schwüle, Sturmflut, Tarnung, Tauwetter, Trauerweide
+- 4: Eisberg, Gewitter über Feld, Herbst, Höhle, Hütte im Schnee, Kirschbaum, Löwenzahn, Sturm auf See, Tannenzapfen, Vollmondnacht, Waldbrand, Bergsee mit Spiegelung (alt 5), Erderwärmung (alt 5), Gänseblümchen (alt 5), Herbstwald mit Pilzen (alt 5), Steinlawine (alt 5)
+- 3: Baum, Berg, Blatt, Blitz, Blume, Fliegenpilz, Gewitterwolke, Insel mit Palme, Kaktus, Mond, Palme, Regenbogen, Regenschirm, Rose, Schneeflocke, Schneemann, Sonne, Sonnenblume, Sonnenuntergang am Meer, Stern, Sternschnuppe, Tannenbaum, Vulkan, Wolke, Tulpe (alt 4)
+
+**Sport**
+- 5: Abstieg, Anpfiff, Auswechslung, Doping, Dressur, Ersatzbank, Halbzeit, Meisterschaft, Niederlage, Schlusspfiff, Schummeln, Spielverderber, Sportunterricht, Trainingslager, Verletzungspause, Weltrekord
+- 4: Kletterwand (alt 3), Bergsteiger, Boxring, Eisbahn, Eishockeyspiel, Elfmeter beim Fußball, Federball, Golfplatz, Pferderennen, Rennstrecke, Rote Karte, Schwebebalken, Skipiste, Skispringer im Flug, Spielkonsole, Sprungbrett, Tennisplatz, Zieleinlauf, Fußballstadion (alt 5), Skatepark (alt 5)
+- 3: Ball, Basketball, Basketballkorb, Bumerang, Dartscheibe, Fußball, Fußballtor, Hantel, Jojo, Pokal, Schlitten, Schlittschuhe, Skateboard, Skifahrer, Spielkarten, Tennisschläger, Tischtennisplatte, Würfel, Rollschuh (alt 4), Schach (alt 4), Siegerpodest (alt 4)
+
+**Freizeit & Feste**
+- 5: Bescherung (alt 4), Filmabend (alt 4), Gute Laune (alt 4), Heiligabend (alt 4), Sommerferien (alt 4), Überraschungsparty (alt 4), Abschied, Entspannung, Geburtstagsständchen, Karnevalsumzug, Kostümparty, Nachtschwärmer, Partystimmung, Sonntagsspaziergang, Spieleabend, Urlaubsstimmung, Weihnachtsfeier, Wiedersehen, Wochenende
+- 4: Lebkuchenhaus (alt 3), Wasserrutsche (alt 3), Wunderkerze (alt 3), Zauberhut (alt 3), Autogramm, Ballerina, Campingplatz, Dudelsack, Flöte, Geburtstagsfeier, Geige, Grillparty im Garten, Gruppenfoto, Halloween-Party, Hochzeitstorte anschneiden, Hüpfburg, Karussell, Kino, Konzert, Musiker, Ritterturnier, Schatzsuche auf Insel, Schlittenfahrt im Schnee, Schneeballschlacht, Schwimmbad, Strandkorb, Straßenmusikant, Wanderstiefel, Zeltlager am See, Durst (alt 5), Filmdreh am Set (alt 5), Karaoke-Abend (alt 5), Kater (alt 5), Picknick im Park (alt 5), Tanzabend im Club (alt 5), Weihnachtsmarkt (alt 5)
+- 3: Angel, Buch, Clown, Cowboy, Drachen, Fahne, Fernglas, Geburtstagstorte, Geschenk, Gitarre, Kamera, Klavier, Kopfhörer, Krone, Lagerfeuer, Luftballon, Mikrofon, Pirat, Piratenschiff, Riesenrad, Ritterburg, Sandburg am Strand, Schatzkarte, Schaukel, Segelboot, Trommel, Weihnachtsbaum, Zauberer mit Hase, Zelt, Achterbahn (alt 4), Notenschlüssel (alt 4), Trompete (alt 4), Weihnachtsmann mit Schlitten (alt 4), Ohrwurm (alt 5)
+
+### Pantomime
+
+**Zuhause**
+- 5: Ausschlafen (alt 4), Frühjahrsputz, Nachtruhe, Rauchmelder, Ruhestörung, Sperrmüll, Spinnweben, Steuererklärung, Stromausfall (neu), Mitbewohner (neu), Dachboden (neu)
+- 4: Bad putzen (alt 3), Bild aufhängen (alt 3), Mittagsschlaf (alt 3), Rasen mähen (alt 3), Wäsche falten (alt 3), Betten beziehen, Einbruch, Möbel aufbauen, Müll rausbringen, Pflanze umtopfen, Tapezieren, Tisch decken, Wäsche aufhängen, Bücherregal einräumen (alt 5), Schlüssel vergessen (alt 5), Umziehen (alt 5)
+- 3: Bügeln, Duschen, Fenster putzen, Geschirr spülen, Glühbirne wechseln, Haare kämmen, Hände waschen, Holz hacken, Nagel einschlagen, Schlafen, Schuhe binden, Staubsaugen, Treppensteigen, Tür öffnen, Zähneputzen
+
+**Essen**
+- 5: Heißhunger (alt 4), Völlegefühl (alt 4), Appetit, Buffet, Diät, Fast Food, Geschmack, Lebensmittelvergiftung, Nachtisch, Sodbrennen, Vegetarier
+- 4: Bier zapfen (alt 3), Brötchen schmieren (alt 3), Eier aufschlagen (alt 3), Fleisch grillen (alt 3), Kartoffeln schälen (alt 3), Käse reiben (alt 3), Nüsse knacken (alt 3), Pfeffer mahlen (alt 3), Wein einschenken (alt 3), Brot schneiden, Frühstücken, Kaffee kochen, Kuchen backen, Müsli essen, Orange auspressen, Pizza backen, Spaghetti kochen, Speisekarte, Sushi essen, Teig kneten, Spiegelei braten (alt 5)
+- 3: Banane schälen, Eis lecken, Essen, Flasche öffnen, Kaugummi kauen, Kochen, Pfannkuchen wenden, Spaghetti essen (alt 4), Suppe löffeln (alt 4), Zwiebeln schneiden (alt 4), Trinken (neu)
+
+**Berufe**
+- 5: Schäfer (alt 4), Schornsteinfeger (alt 4), Beförderung, Bewerbungsgespräch, Feierabend, Gehaltserhöhung, Hausmeister, Homeoffice, Mittagspause, Praktikant, Ruhestand, Schlüsseldienst, Streik, Stuntman, Zirkusdirektor, Zugbegleiter
+- 4: Arzt, Bäcker, Bankräuber, Bauarbeiter, Busfahrer, Gärtner, Kapitän, Kassiererin, Krankenschwester, Lehrer, Maler, Metzger, Müllmann, Paketbote, Pilot, Schneider, Schreiner, Taschendieb, Tierarzt, Kfz-Mechaniker (alt 5), Rettungssanitäter (alt 5), Straßenmusiker (alt 5), Taxifahrer (alt 5)
+- 3: Clown, Detektiv, Dirigent, Fotograf, Friseur, Koch, Masseur, Taucher, Zahnarzt, Zauberer, Fensterputzer (alt 4), Kellner (alt 4), Seiltänzer (alt 4), Soldat (alt 4), Verkehrspolizist (alt 4)
+
+**Unterwegs**
+- 5: Ausweiskontrolle, Autowaschanlage, Einbahnstraße, Flohmarkt, Gepäck aufgeben, Heimweg, Reisebüro, Reisefieber, Rushhour, Sackgasse, Schwarzfahren, Straßenbahn fahren, Wohnungsbesichtigung, Zugausfall
+- 4: Kinderwagen schieben (alt 3), Roller fahren (alt 3), Tanken (alt 3), Bremsen, Bus fahren, Einkaufen, Fahrkarte kontrollieren, Geblitzt werden, Kofferraum beladen, Landkarte lesen, Reifen wechseln, Rolltreppe fahren, Schiff fahren, Schlange stehen, Tasche packen, Auto abschleppen (alt 5), Fahrstuhl (alt 5), Flughafenkontrolle (alt 5), Geldautomat (alt 5), Panne (alt 5), Parkplatz suchen (alt 5), Stau (alt 5), Verspätung (alt 5)
+- 3: Anschnallen, Autofahren, Fahrrad aufpumpen, Fahrrad fahren, Hupen, Koffer tragen, Motorrad fahren, Trampen, Rollstuhl fahren (alt 4), Taxi rufen (alt 4), Flugzeug (neu)
+
+**Tiere**
+- 5: Panda (alt 3), Eisbär (alt 4), Gepard (alt 4), Kobra (alt 4), Kuckuck (alt 4), Nilpferd (alt 4), Orang-Utan (alt 4), Schaf (alt 4), Chamäleon, Fellwechsel, Fuchs, Futternapf, Gans, Hummer, Kolibri, Möwe, Pelikan, Rabe, Seepferdchen, Tierheim, Wellensittich, Zugvogel
+- 4: Bär (alt 3), Delfin (alt 3), Esel (alt 3), Faultier (alt 3), Giraffe (alt 3), Kamel (alt 3), Spinne (alt 3), Adler, Biene, Erdmännchen, Krebs, Mücke, Papagei, Raupe, Schwan, Skorpion, Stinktier, Strauß, Taube, Tiger, Tintenfisch, Winterschlaf, Ziege, Seelöwe (alt 5), Vogelgrippe (alt 5)
+- 3: Affe, Elefant, Fisch, Flamingo, Frosch, Gassi gehen, Gorilla, Hahn, Hase, Hund, Känguru, Katze, Krokodil, Löwe, Pferd, Pinguin, Schlange, Schmetterling, Stier, Vogel, Wolf
+
+**Natur & Wetter**
+- 5: Frost (alt 4), Lawine (alt 4), Badesee, Dämmerung, Dürre, Ebbe und Flut, Frühling, Herbststurm, Hitzewelle, Hochwasser, Mondfinsternis, Nebel, Nieselregen, Sandsturm, Wetterbericht
+- 4: Laub rechen (alt 3), Wind (alt 3), Blätter fallen, Erdbeben, Gewitter, Glatteis, Pilze sammeln, Pusteblume, Schnee, Schneesturm, Sonnenaufgang, Sturm, Tornado, Vollmond, Vulkanausbruch, Winter, Wüste, Hagel (alt 5), Sommer (alt 5), Sonnenschein (alt 5), Wasserfall (alt 5)
+- 3: Baum fällen, Blume gießen, Blume pflücken, Blumen riechen, Frieren, Regen, Schneeball werfen, Schneeengel, Schneemann bauen, Schwitzen (neu), Baum (neu)
+
+**Sport**
+- 5: Eigentor (alt 4), Schattenboxen (alt 4), Auswechslung, Doping, Drachenfliegen, Eisklettern, Halbzeit, Schachmatt, Unentschieden, Wasserball, Weltmeisterschaft
+- 4: Bergsteigen (alt 3), Elfmeter (alt 3), Kanufahren (alt 3), Snowboarden (alt 3), Badminton, Bungeejumping, Eishockey spielen, Eiskunstlauf, Fallschirmspringen, Kugelstoßen, Marathonlauf, Medaille, Pokern, Seitenstich, Skispringen, Stabhochsprung, Turmspringen, Turnen, Curling (alt 5), Hammerwerfen (alt 5), Rugby (alt 5), Schach spielen (alt 5), Siegerehrung (alt 5), Siegerpodest (alt 5), Synchronschwimmen (alt 5)
+- 3: Basketball spielen, Bodybuilder, Bogenschießen, Bowling, Boxen, Fechten, Fußball spielen, Gewichte heben, Golf, Joggen, Klettern, Reiten, Rennen, Rote Karte, Rudern, Schlittschuhlaufen, Schwimmen, Seilspringen, Skifahren, Speerwerfen, Surfen, Tauziehen, Tennis, Tischtennis, Torwart, Trampolinspringen, Volleyball, Yoga, Hürdenlauf (alt 4), Sumo-Ringer (alt 4)
+
+**Freizeit & Feste**
+- 5: Fotoalbum (alt 4), Diashow, Einweihungsparty, Festival, Filmabend, Karneval feiern, Kneipe, Museum, Spieleabend, Stammtisch, Theater, Urlaub, Urlaubsende
+- 4: Sandburg bauen (alt 3), Sonnenbaden (alt 3), Wandern (alt 3), Autogramm, Breakdance, Cheerleader, Dudelsack spielen, Geburtstag feiern, Grillabend, Halloween, Karaoke, Opernsänger, Ostereier suchen, Rockstar, Schlitten fahren, Zelten, Feuerwerk (alt 5), Flamenco tanzen (alt 5), Hochzeitstanz (alt 5), Kartentrick zeigen (alt 5), Kung-Fu-Film (alt 5), Taufe (alt 5)
+- 3: Angeln, Applaus, Ballett, Fernsehen, Fotografieren, Geige spielen, Gitarre spielen, Jonglieren, Lesen, Malen, Pianist, Singen, Tanzen, Telefonieren, Walzer tanzen (alt 4), Zeitlupe (alt 4), Zeitung lesen (alt 4)
+
+### Erklären
+
+**Zuhause**
+- 5: Abstellkammer (alt 4), Ersatzschlüssel (alt 4), Kabelsalat (alt 4), Hotel Mama, Lieblingsplatz, Nachbarschaft, Putzfimmel, Staubfänger, Sturmfreie Bude, Ordnung (neu), Einweihungsparty (neu), Tapetenwechsel (neu)
+- 4: Fotoalbum (alt 3), Fußmatte (alt 3), Liegestuhl (alt 3), Nachttisch (alt 3), Schlüsselbund (alt 3), Umzug (alt 3), Waschbecken (alt 3), Wäscheberg (alt 3), Ausschlafen, Duschvorhang, Kehrschaufel, Regal, Stromausfall, Wäscheklammer, Geschirrtuch (alt 5), Kleiderbügel (alt 5), Plattenspieler (alt 5), Reißverschluss (alt 5)
+- 3: Aquarium, Briefkasten, Bügeleisen, Fernbedienung, Handtuch, Handy, Hängematte, Hausschuhe, Keller, Kerze, Klobürste, Kopfkissen, Mülltonne, Seife, Spiegel, Taschenlampe, Teppich, Toilette, Türklingel, Wecker, Zahnpasta, Gartenzwerg (alt 4), Hundehütte (alt 4), Kleiderschrank (alt 4)
+
+**Essen**
+- 5: Fingerfood, Kalorien, Katerfrühstück, Meerrettich, Resteessen, Tischgebet, Tischmanieren, Appetit (neu), Geheimrezept (neu), Nachgeschmack (neu), Selbstbedienung (neu)
+- 4: Fondue (alt 3), Grillen (alt 3), Korkenzieher (alt 3), Lebkuchen (alt 3), Müsli (alt 3), Dosenöffner, Flaschenöffner, Gewürzgurke, Knoblauch, Mundgeruch, Naschen, Schneebesen, Thermoskanne, Topflappen, Kartoffelschäler (alt 5), Lieferdienst (alt 5), Schnellkochtopf (alt 5)
+- 3: Bratwurst, Eiswürfel, Honig, Kaffee, Kürbis, Löffel, Mikrowelle, Pfanne, Plätzchen, Popcorn, Schokolade, Strohhalm, Wasserkocher, Zuckerwatte, Salzstreuer (alt 4), Senf (alt 4), Teebeutel (alt 4)
+
+**Berufe**
+- 5: Zollbeamter (alt 4), Bewerbung, Gerichtsvollzieher, Pförtner, Steuerberater, Synchronsprecher, Betriebsklima (neu), Karriere (neu), Probezeit (neu), Traumberuf (neu), Verantwortung (neu)
+- 4: Dachdecker (alt 3), Richter (alt 3), Schaffner (alt 3), Schneider (alt 3), Bademeister, Bibliothekar, Elektriker, Förster, Hausarzt, Homeoffice, Kaffeepause, Kollege, Maurer, Mechaniker, Metzger, Optiker, Schuster, Tischler, Vorstellungsgespräch, Gehaltserhöhung (alt 5), Kündigung (alt 5), Ruhestand (alt 5), Streik (alt 5), Überstunden (alt 5)
+- 3: Astronaut, Chef, Clown, Detektiv, Feuerwehr, Fotograf, Kapitän, Pfarrer, Polizist, Postbote, Soldat, Apotheker (alt 4), Kassierer (alt 4), Tierarzt (alt 4)
+
+**Unterwegs**
+- 5: Kreuzung (alt 4), Umleitung (alt 4), Fußgängerzone, Heimweg, Mitfahrgelegenheit, Rushhour, Vorfahrt, Wegbeschreibung, Zeitumstellung, Zwischenstopp
+- 4: Leuchtturm (alt 3), Abschleppdienst, Aufzug, Bahnsteig, Fahrkartenautomat, Gepäckausgabe, Notaufnahme, Parkhaus, Parkplatz, Parkplatzsuche, Radarfalle, Reifenpanne, Reisepass, Roller, Schwarzfahren, Stadtrundfahrt, Verkehrsschild, Warteschlange, Fundbüro (alt 5), Heißluftballon (alt 5), Pannenhilfe (alt 5), Parkscheibe (alt 5), Pfandflasche (alt 5), Sackgasse (alt 5), Sonderangebot (alt 5), Standesamt (alt 5), Verspätung (alt 5), Umsteigen
+- 3: Bibliothek, Bushaltestelle, Eisdiele, Hupe, Kofferraum, Motorrad, Rolltreppe, Schiff, Taxi, Wohnwagen, Briefmarke (alt 4), Kreisverkehr (alt 4), Landkarte (alt 4), Tunnel (alt 4), U-Bahn (alt 4)
+
+**Tiere**
+- 5: Libelle (alt 4), Raubtier (alt 4), Aussterben, Jaguar, Luchs, Marder, Otter, Puma, Rotkehlchen, Schwarm, Wiesel
+- 4: Ameisenbär (alt 3), Eidechse (alt 3), Elch (alt 3), Geier (alt 3), Hyäne (alt 3), Kakerlake (alt 3), Krake (alt 3), Krallen (alt 3), Meerschweinchen (alt 3), Tierarztbesuch (alt 3), Waschbär (alt 3), Winterschlaf (alt 3), Alpaka, Glühwürmchen, Hummel, Murmeltier, Ratte, Seehund, Seeigel, Tierheim, Herde (alt 5), Hornisse (alt 5), Maulkorb (alt 5), Rudel (alt 5), Zugvogel (alt 5)
+- 3: Ameise, Eichhörnchen, Fledermaus, Gassigehen, Hamster, Katzenklo, Mammut, Maulwurf, Regenwurm, Rentier, Seestern, Specht, Storch, Welpe, Wespe, Wildschwein
+
+**Natur & Wetter**
+- 5: Geysir (alt 4), Savanne (alt 4), Bernstein, Efeu, Klatschmohn, Monsun, Moos, Morgentau, Nachtfrost, Narzisse, Schlucht, Schneeschmelze, Seerose, Tauwetter
+- 4: Hitzewelle (alt 3), Oase (alt 3), Düne, Eichel, Korallenriff, Nordlicht, Regenwald, Sonnenaufgang, Wurzel, Aprilwetter (alt 5), Ebbe (alt 5), Eiszeit (alt 5), Ernte (alt 5), Naturkatastrophe (alt 5), Schneeglöckchen (alt 5), Sonnenfinsternis (alt 5), Treibsand (alt 5), Wattenmeer (alt 5), Windstille (alt 5)
+- 3: Apfelbaum, Brennnessel, Pfütze, Pilz, Sand, Strand, Wald, Wiese, Fluss (alt 4), Sonnenblume (neu), Gewitter (neu)
+
+**Sport**
+- 5: Abstieg, Außenseiter, Bouldern, Fairplay, Heimvorteil, Kondition, Mannschaftsgeist, Spielfeldrand, Spielstand, Verlängerung
+- 4: Handstand (alt 3), Hula-Hoop (alt 3), Medaille (alt 3), Stoppuhr (alt 3), Aufwärmen, Biathlon, Dart, Elfmeterschießen, Fußballschuhe, Halbzeit, Handball, Inliner, Kajak, Kniebeuge, Minigolf, Murmeln, Radrennen, Ringen, Rodeln, Schiedsrichter, Schnorcheln, Sessellift, Turnbeutel, Doping (alt 5), Ersatzbank (alt 5), Gegentor (alt 5), Heimspiel (alt 5), Kartenspiel (alt 5), Niederlage (alt 5), Squash (alt 5), Triathlon (alt 5), Unentschieden (alt 5), Weltrekord (alt 5)
+- 3: Boxhandschuh, Fahrradhelm, Frisbee, Laufband, Liegestütze, Purzelbaum, Puzzle, Tauchen, Trampolin, Trillerpfeife, Billard (alt 4), Memory (alt 4), Segeln (alt 4), Surfbrett (alt 4)
+
+**Freizeit & Feste**
+- 5: Abspann, Ausgelassenheit, Entspannung, Festtagsstimmung, Katerstimmung, Lagerfeuerlied, Lampenfieber, Maskenball, Nervenkitzel, Partystimmung, Sonntagsausflug, Spielverderber, Ausrede (neu), Gerücht (neu)
+- 4: Grillparty (alt 3), Kinofilm (alt 3), Tamburin (alt 3), Theater (alt 3), Tretboot (alt 3), Disco, Gruppenfoto, Jahrmarkt, Karneval, Kerzenlicht, Kostüm, Laterne, Musiker, Orchester, Pfadfinder, Saxofon, Tagebuch, Tänzer, Zaubertrick, Zeitlupe, Akkordeon (alt 5), Betriebsfeier (alt 5), Drehbuch (alt 5), Fotoautomat (alt 5), Hochzeitsreise (alt 5), Hörbuch (alt 5), Kasperltheater (alt 5), Kreuzworträtsel (alt 5), Lieblingslied (alt 5), Lieblingsserie (alt 5), Luftgitarre (alt 5), Marionette (alt 5), Musical (alt 5), Ohrwurm (alt 5), Oktoberfest (alt 5), Open-Air-Konzert (alt 5), Schnitzeljagd (alt 5), Spoiler (alt 5), Stammkneipe (alt 5), Stummfilm (alt 5), Tanzkurs (alt 5), Trickfilm (alt 5), Trinkgeld (alt 5), Wandertag (alt 5), Wochenende (alt 5), Zeitreise (alt 5)
+- 3: Cowboy, Diskokugel, Geburtstag, Konfetti, Nikolaus, Osterhase, Ostern, Sandburg, Seifenblasen, Silvester, Videospiel, Weihnachten, Adventskranz (alt 4), Freibad (alt 4), Picknick (alt 4), Schlagzeug (alt 4), Zirkus (alt 4), Hochzeit (alt 5)

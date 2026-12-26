@@ -38,9 +38,9 @@ die reine Logik prüft [activityLogic.test.js](../../src/games/activityLogic.tes
   Im `gameState` liegen nur Stapel-Indizes, nie Karten. Neue Karten mit
   `pnpm check:cards` prüfen.
 - **Schwierigkeit:** Maßstab ist der [Leitfaden](../../docs/activity-karten-leitfaden.md) (schwer
-  darzustellen, nie schwer zu wissen). Eingestuft wird blind und **relativ je Darstellungsart**
-  (leichteste 35 % = 3, schwerste 30 % = 5), nicht per Quote — die frühere Pflichtquote 30/30/30
-  hatte zum Auffüllen verleitet, und die 5er waren oft nach Sekunden erraten. Der Validator
+  darzustellen, nie schwer zu wissen). Eingestuft wird **fest nach erwarteter Ratezeit** (3 unter 15 s, 4 bis
+  35 s, 5 darüber), nie nach Anteilen — Quote und Prozentverteilung hatten beide zum Auffüllen
+  verleitet, und die 5er waren oft nach Sekunden erraten. Der Validator
   verlangt nur noch mindestens 10 pro Kategorie und Stufe. Gespeicherte Kategorien alter Lobbys
   filtert `knownCategories()` ([activityUi.js](../../src/games/activityUi.js)).
 - **Wort-Statistik aus echten Partien:** Jeder gezeigte Begriff landet als Ereignis in
@@ -48,8 +48,8 @@ die reine Logik prüft [activityLogic.test.js](../../src/games/activityLogic.tes
   über `log_activity_word()` — nur Lobby-Mitglieder, ohne `user_id`, kein SELECT für Clients.
   Das Ergebnis schreibt der **Host** beim Verrechnen (einmal dank `appliedN`), einen Tausch der
   **Darsteller**; `turn.cardFromMs` merkt, ab wann der aktuelle Begriff sichtbar war. Auswerten
-  und umstufen: `node scripts/activity-word-stats.mjs [--apply] [--min=5]` (relativ je
-  Darstellungsart wie die Ersteinstufung, meldet zusätzlich oft getauschte Begriffe).
+  und umstufen: `node scripts/activity-word-stats.mjs [--apply] [--min=5]` (dieselben
+  festen Grenzen, gerechnet auf 60 s; meldet zusätzlich oft getauschte Begriffe).
 - **Keine Wiederholung über Partien hinweg:** Jeder Stapel wird pro Partie frisch gemischt;
   damit nicht dieselben Begriffe wiederkommen, merkt sich jedes Gerät gesehene Begriffe
   (localStorage `activity-seen-v1`, letzte 600), und der ziehende Darsteller überspringt sie,
