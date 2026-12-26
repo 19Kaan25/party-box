@@ -16,12 +16,14 @@ begabt, aber er gibt sich Mühe. Gezählt wird ab dem Moment, in dem er loslegt.
 | **4** | 15–35 s | Braucht eine Kombination oder einen Umweg. Die ersten Tipps landen daneben, aber in der richtigen Ecke. |
 | **5** | 35–60 s und mehr | Es gibt kein direktes Bild und keine typische Geste. Der Darsteller muss den Begriff zerlegen, Teilbegriffe zeigen oder eine kreative Brücke bauen. Ein guter Darsteller schafft es in 60 s. |
 
-**Wie daraus die Stufe in den Dateien wird:** Drei unabhängige Bewerter schätzen die Ratezeit, ohne die
-vorgesehene Stufe zu kennen. Die Sekunden selbst sind dabei schlecht kalibriert, denn Modelle schätzen kaum über 35 s.
-Brauchbar ist aber ihre Rangfolge. Deshalb wird **relativ je Darstellungsart** eingestuft, nach dem Mittelwert der
-drei Schätzungen: Die leichtesten 35 % werden Stufe 3, die schwersten 30 % Stufe 5. Fehlen einer Kategorie dann
-Begriffe für eine Stufe, rücken die Grenzfälle aus Stufe 4 nach. Die Tabelle oben bleibt der Maßstab für die
-Vorstellung beim Erzeugen und Bewerten.
+**Eingestuft wird fest nach dieser Tabelle, nie nach Anteilen.** Bis 26.12.2026 galten die leichtesten 35 % als Stufe 3 und die
+schwersten 30 % als Stufe 5. Dadurch rutschte Leichtes in Stufe 5, nur um den Anteil zu füllen. Heute darf eine Stufe
+kleiner sein. Fehlen einer Kategorie Begriffe, kommen neue dazu, die wirklich zu der Stufe passen.
+
+**Drei Fragen helfen beim Einstufen:**
+1. Was zeichnet, zeigt oder sagt ein normaler Spieler in den ersten fünf Sekunden, und was ruft das Team dann? Sitzt das, ist es eine 3.
+2. Gibt es ein Wortspiel oder Teilbilder? „Ohrwurm“ (Ohr plus Wurm) und „Reisefieber“ (Koffer plus Thermometer) sind gezeichnet leicht, obwohl sie abstrakt klingen.
+3. Gibt es einen näherliegenden Nachbarn, den alle zuerst rufen (Eisbär: „Bär“, Kobra: „Schlange“)? Dann ist es eher 4 oder 5.
 
 **Länge ist kein Maßstab.** „Polizist bei Kontrolle“ ist nicht schwerer als „Polizist“, denn das
 Erkennbare ist sofort da, und der Rest kommt von allein. Eine Wortgruppe darf nur eine höhere Stufe

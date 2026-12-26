@@ -10,8 +10,8 @@
 // Schwere-Wert je Ereignis: erraten = verbrauchter Anteil der Zeit (0–1), Zeit um / nicht
 // erraten / getauscht = 1. Regelverstöße zählen nicht (Fehler des Darstellers, nicht des Worts).
 // Offene Runden (alle raten mit) werden mit 1,25 gewichtet, weil dort schneller geraten wird.
-// Vorgeschlagene Stufe wie bei der Ersteinstufung relativ je Darstellungsart:
-// leichteste 35 % = 3, schwerste 30 % = 5 (docs/activity-karten-leitfaden.md).
+// Vorgeschlagene Stufe nach den festen Grenzen des Leitfadens (docs/activity-karten-leitfaden.md),
+// als Anteil von 60 s: unter 15 s = 3, ab 35 s = 5.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -54,10 +54,9 @@ export function scoreWord(events) {
     };
 }
 
-/** Stufe relativ zu allen ausreichend gespielten Begriffen derselben Darstellungsart. */
+/** Feste Grenzen, keine Verteilung: Eine Stufe darf auch leer bleiben. */
 export function suggestLevels(stats) {
-    const sorted = [...stats].sort((a, b) => a.score - b.score);
-    sorted.forEach((s, i) => { const p = i / sorted.length; s.suggested = p < 0.35 ? 3 : p >= 0.70 ? 5 : 4; });
+    stats.forEach((s) => { s.suggested = s.score < 15 / 60 ? 3 : s.score >= 35 / 60 ? 5 : 4; });
     return stats;
 }
 
@@ -68,7 +67,7 @@ export function suggestLevels(stats) {
     assert.ok(Math.abs(fast.score - 0.1) < 1e-9 && fast.medianSec === 6 && fast.skipRate === 0, 'scoreWord schnell');
     assert.ok(slow.score === 1 && slow.skipRate === 0.5 && slow.medianSec === null, 'scoreWord langsam');
     const lv = suggestLevels([0.1, 0.2, 0.3, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 1].map((score) => ({ score })));
-    assert.ok(lv.map((s) => s.suggested).join('') === '3333444555', 'suggestLevels');
+    assert.ok(lv.map((s) => s.suggested).join('') === '3344555555', 'suggestLevels');
 }
 
 const events = loadEvents();
@@ -87,7 +86,6 @@ for (const type of Object.keys(FILES)) {
     const moves = stats.filter((s) => s.suggested !== s.current).sort((a, b) => b.n - a.n);
     const skippy = stats.filter((s) => s.skipRate >= HIGH_SKIP);
     console.log(`## ${TYPE_DE[type]}: ${stats.length} Begriffe mit genug Daten, ${moves.length} Umstufungen vorgeschlagen`);
-    if (stats.length < 20) console.log('   (unter 20 Begriffen ist die relative Einstufung noch wenig aussagekräftig)');
     for (const s of moves) {
         console.log(`   ${s.word.padEnd(28)} ${s.current} → ${s.suggested}   n=${String(s.n).padStart(3)}  erraten ${(s.guessRate * 100).toFixed(0).padStart(3)} %  Tausch ${(s.skipRate * 100).toFixed(0).padStart(3)} %  Median ${s.medianSec?.toFixed(1) ?? '–'} s`);
         if (APPLY) { cards.get(s.word).difficulty = s.suggested; changed++; }
