@@ -15,8 +15,9 @@ vi.mock('./jeopardyCatalog', () => ({
     CATEGORIES: ['a', 'b', 'c', 'd', 'e'].map((id) => ({
         id,
         name: `Kategorie ${id.toUpperCase()}`,
-        questions: [100, 200, 300, 400, 500].map((points) => ({
-            id: `${id}${points}`, points, question: `Frage ${id}${points}`, answer: `Antwort ${id}${points}`,
+        // `x` ist eine zweite 100er Frage: Damit lässt sich prüfen, welche der beiden gezogen wird.
+        questions: [100, 200, 300, 400, 500, '100x'].map((k) => ({
+            id: `${id}${k}`, points: parseInt(String(k)), question: `Frage ${id}${k}`, answer: `Antwort ${id}${k}`,
         })),
     })),
 }));
@@ -51,7 +52,7 @@ function renderAs(uid: string, lobby: LobbyView) {
     render(<JeopardyEngine lobby={lobby} user={{ uid }} isHost={uid === 'mod'} db={{}} updateLobbyStatus={vi.fn()} />);
 }
 
-beforeEach(() => vi.mocked(updateDoc).mockClear());
+beforeEach(() => { vi.mocked(updateDoc).mockClear(); localStorage.clear(); });
 
 describe('Moderator', () => {
     test('sieht Frage und Lösung und wertet richtig: +500 für das Team am Zug', async () => {
@@ -97,6 +98,16 @@ describe('Moderator', () => {
         expect(updateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
             'gameState.clue.stage': 'REVEAL',
             'gameState.clue.winner': null,
+        }));
+    });
+
+    test('Antwort in der letzten Sekunde: nach Ablauf zählt nichts von selbst als falsch, „Richtig“ gilt weiter', async () => {
+        renderAs('mod', lobbyWith({ ...answerClue, endsAt: Date.now() - 20_000 }));
+        expect(updateDoc).not.toHaveBeenCalled();
+        expect(screen.getByText(/Zeit ist um/)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: /Richtig/ }));
+        expect(updateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+            'gameState.scores.red': 500, 'gameState.clue.stage': 'REVEAL', 'gameState.clue.winner': 'red',
         }));
     });
 
@@ -350,6 +361,20 @@ describe('Start am Fernseher', () => {
     });
 });
 
+test('merkt sich jede gezeigte Frage auf dem Gerät', () => {
+    renderAs('b1', lobbyWith(answerClue));
+    expect(JSON.parse(localStorage.getItem('jeopardy-seen-v1')!)).toEqual(['b500']);
+});
+
+test('ein neues Spiel zieht Fragen, die auf diesem Gerät noch nicht dran waren', async () => {
+    const seen = ['a', 'b', 'c', 'd', 'e'].map((id) => `${id}100`);
+    localStorage.setItem('jeopardy-seen-v1', JSON.stringify(seen));
+    renderAs('mod', { ...lobbyWith(null), gameState: { phase: 'SETUP', setup: { moderatorId: 'mod' } } });
+    await userEvent.click(screen.getByRole('button', { name: /Spiel starten/ }));
+    const { gameState } = vi.mocked(updateDoc).mock.lastCall![1] as { gameState: { board: { ids: string[][] } } };
+    expect(gameState.board.ids.map((ids) => ids[0]).sort()).toEqual(seen.map((id) => `${id}x`));
+});
+
 describe('Randfälle Moderator- und Fernseher-Handy', () => {
     test('Reinrufen vertippt: Eintrag lässt sich zurücknehmen, das Fenster startet neu', async () => {
         const before = Date.now();
@@ -456,7 +481,7 @@ describe('Abstauben: 8 Sekunden zum Antworten, mit und ohne Fernseher', () => {
     });
 
     test('knapp rechtzeitig geantwortet: der Wertende darf kurz danach noch „Richtig“ tippen', async () => {
-        renderAs('mod', stealing(-500));
+        renderAs('mod', stealing(-4_000));
         await userEvent.click(screen.getByRole('button', { name: /Richtig/ }));
         expect(updateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
             'gameState.scores.blue': 350, 'gameState.clue.stage': 'REVEAL',

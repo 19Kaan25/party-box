@@ -23,7 +23,7 @@ export const SHOUT_WINDOW_MS = 10_000;
 /** Abstauben: so lange hat, wer gebuzzert oder gerufen hat, um die Antwort zu sagen. */
 export const STEAL_ANSWER_MS = 8000;
 /** … und so lange darf der Wertende danach noch tippen: Gesagt war die Antwort ja rechtzeitig. */
-export const STEAL_JUDGE_MS = 2000;
+export const STEAL_JUDGE_MS = 5000;
 /** Zeitablauf wird erst nach dieser Frist verbucht, damit ein knapper „Richtig“-Tipp zuerst ankommt. */
 export const TIMEOUT_GRACE_MS = 1500;
 
@@ -120,9 +120,10 @@ const pickOne = <T,>(list: T[], random: () => number) => list[Math.floor(random(
 
 /**
  * Bis zu 5 der gewählten Kategorien in zufälliger Reihenfolge, je Punktwert eine zufällige Frage
- * aus dem Pool; Daily Double auf einem 300–500er Feld.
+ * aus dem Pool; Daily Double auf einem 300–500er Feld. `seen`: schon gespielte Fragen, älteste zuerst.
+ * Sie kommen erst wieder, wenn der Pool eines Feldes leer ist, dann die älteste.
  */
-export function buildBoard(categories: Category[], chosen: string[], dailyDouble: boolean, random: () => number = Math.random): Board {
+export function buildBoard(categories: Category[], chosen: string[], dailyDouble: boolean, random: () => number = Math.random, seen: string[] = []): Board {
     const pool = categories.map((c) => c.id).filter((id) => chosen.includes(id));
     for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.floor(random() * (i + 1));
@@ -131,7 +132,11 @@ export function buildBoard(categories: Category[], chosen: string[], dailyDouble
     const cats = pool.slice(0, BOARD_SIZE);
     const ids = cats.map((id) => {
         const questions = categories.find((c) => c.id === id)!.questions;
-        return POINTS.map((p) => pickOne(questions.filter((q) => q.points === p), random)?.id ?? '');
+        return POINTS.map((p) => {
+            const pool = questions.filter((q) => q.points === p).map((q) => q.id);
+            const fresh = pool.filter((q) => !seen.includes(q));
+            return (fresh.length ? pickOne(fresh, random) : seen.find((q) => pool.includes(q))) ?? '';
+        });
     });
     const dd = dailyDouble && cats.length
         ? cellKey(Math.floor(random() * cats.length), 2 + Math.floor(random() * 3))
@@ -221,9 +226,11 @@ export function judgeFor({ moderatorId, hostId, members, order, answering }: {
 
 export const isBoardDone = (used: Record<string, unknown>, cats: number) => Object.keys(used).length >= cats * POINTS.length;
 
-/** Was bei abgelaufener Zeit passiert: zu langsam = falsch (am Zug und beim Abstauben), niemand gebuzzert = Lösung. */
+/**
+ * Was bei abgelaufener Zeit von selbst passiert: beim Abstauben zu langsam = falsch, niemand gebuzzert = Lösung.
+ * Das Team am Zug wertet immer ein Mensch, sonst ginge eine Antwort in der letzten Sekunde verloren.
+ */
 export function timeoutAction(stage: Stage, buzzed: boolean): 'WRONG' | 'REVEAL' | null {
-    if (stage === 'ANSWER') return 'WRONG';
     if (stage === 'OPEN') return buzzed ? 'WRONG' : 'REVEAL';
     return null;
 }

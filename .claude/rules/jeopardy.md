@@ -21,10 +21,10 @@ Engine, Setup und Moderator-Bausteine sind die ersten Spiele-Dateien in TypeScri
   nächste Team in der Buzz-Reihenfolge; wer richtig lag, wählt. **Daily Double** in beiden Modi: nur das
   wählende Team, Einsatz 5 bis max(eigene Punkte, 500), kein Abstauben. Keine Pflicht zur Frageform.
 - **Antwortzeit** (`cfg.seconds`, frei eintippbar 5–300, Standard 30) gilt für das Team am Zug und im
-  Buzzer-Modus für das Buzzer-Fenster (nach jeder Falschantwort neu). Ist sie ohne Wertung abgelaufen, zählt das als falsch bzw. ohne Buzz wird aufgelöst
-  (`timeoutAction`). **Beim Abstauben** (`TURNS`, mit und ohne Fernseher) hat, wer gebuzzert oder gerufen hat, **8 s**
+  Buzzer-Modus für das Buzzer-Fenster (nach jeder Falschantwort neu). Ohne Buzz wird danach aufgelöst (`timeoutAction`). **Das Team am Zug wertet nie die Uhr:** Bei 0
+  steht „Zeit ist um“, und der Wertende tippt in Ruhe „Richtig“ oder „Falsch“ (sonst geht eine Antwort in der letzten Sekunde verloren). **Beim Abstauben** (`TURNS`, mit und ohne Fernseher) hat, wer gebuzzert oder gerufen hat, **8 s**
   zum Antworten (`STEAL_ANSWER_MS`), sonst falsch und der Nächste aus der Liste. Die Uhr (`gameState.answerBy`) startet nur
-  der Wertende; er darf nach Ablauf noch 2 s werten (`STEAL_JUDGE_MS`). Im Modus `BUZZER` steht, wer gebuzzert hat, nicht unter Zeitdruck.
+  der Wertende; er darf nach Ablauf noch 5 s werten (`STEAL_JUDGE_MS`). Im Modus `BUZZER` steht, wer gebuzzert hat, nicht unter Zeitdruck.
 - **Genau eine Person wertet** (`judgeFor`): der Moderator, sonst der Host, sonst (sein Team antwortet)
   jemand aus dem nächsten Team. Ohne Moderator sieht der Wertende die Lösung erst nach „Lösung ansehen“,
   dann darf sein Team bei dieser Frage nicht mehr buzzern (`clue.peek`).
@@ -49,7 +49,7 @@ Engine, Setup und Moderator-Bausteine sind die ersten Spiele-Dateien in TypeScri
   - **Gerät fällt aus:** Der Host vergibt es über `DevicePanel` neu (öffnet sich von selbst, wenn es in der Lobby fehlt).
 - **Schreibrechte:** Buzzern schreibt nur `buzz.{n}` per arrayUnion (n = Fragennummer, ein später Buzz
   trifft nie die nächste Frage). Stufenwechsel tragen `gameState.phase` (nicht optimistisch). Zeitablauf,
-  „Weiter“, Auflösen, Beenden: Moderator **und** Host; Zeitablauf erst nach `TIMEOUT_GRACE_MS`, damit
+  „Weiter“, Auflösen, Beenden: Moderator **und** Host; Zeitablauf (nur beim Buzzern) erst nach `TIMEOUT_GRACE_MS`, damit
   ein knapper „Richtig“-Tipp vorher ankommt.
 - **Keine Sicherheitsgrenze (bewusst, wie bei allen Spielen bis Phase 1–5):** Alle Antworten liegen im
   JS-Bundle, die gezogenen Fragen-ids im `gameState`. Wer die Entwicklertools öffnet, findet die Lösung,
@@ -71,6 +71,9 @@ Eine Datei pro Kategorie in `src/constants/jeopardy/` (Dateiname = Kategorie-id)
 - **Pool je Punktwert:** `buildBoard` zieht beim Start pro Kategorie und Punktwert eine Frage; im
   `gameState` stehen nur die Fragen-ids (`board.ids[ci][pi]`), deshalb müssen ids **eindeutig** bleiben
   und dürfen sich nicht ändern, solange Partien laufen.
+- **Keine Wiederholung über Partien hinweg:** Jedes Gerät merkt sich gezeigte Fragen (localStorage `jeopardy-seen-v1`, wie bei
+  Activity). Der Host zieht beim Start Ungesehenes, erst wenn ein Feld keine neue Frage mehr hat (nach 4 Partien mit derselben
+  Kategorie) die älteste. Wechselt der Host das Gerät, zählt nur, was dessen Handy gesehen hat.
 - `hint` (optional) steht bei jeder Frage der Kategorie unter dem Text, `accept` (optional) sieht nur der
   Wertende. Kurze Fragen (≤ 12 Zeichen, z. B. Flaggen-Emojis) werden groß gezeigt.
 - „Frage zur Antwort“: `question` ist die vorgegebene Antwort, `answer` eine Beispielfrage.
