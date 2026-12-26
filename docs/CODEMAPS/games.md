@@ -177,6 +177,7 @@ clue: { n, cell 'ci-pi', stage, team (am Zug), openAt, endsAt, tried: Seite[], p
 buzz: { [n]: (uid | Seite)[] }   ← arrayUnion, Reihenfolge = Ankunft beim Server; Seite beim Reinrufen
 answerBy: { key 'n:Seite', endsAt } | null   ← 8 s Antwortzeit beim Abstauben, schreibt nur der Wertende
 ```
+Gezeigte Fragen merkt sich jedes Gerät in localStorage `jeopardy-seen-v1`; `buildBoard(…, seen)` zieht daraus Ungesehenes zuerst.
 
 
 **Finto** (`FintoEngine.tsx`, 19.12.2026, ersetzt Sprücheklopfer)

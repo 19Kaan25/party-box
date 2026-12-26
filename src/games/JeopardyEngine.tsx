@@ -5,7 +5,7 @@ import { serverNowMs } from '../lib/supabase';
 import { createRestartGameState } from '../constants/gameSetup';
 import type { LegacyPatch, LobbyView } from '../lib/legacyPatch';
 import { shuffled, rankOf, globalPointsFor } from './activityLogic';
-import { TEAM_INFO } from './activityUi';
+import { TEAM_INFO, rememberWord, seenWords } from './activityUi';
 import { TeamToken } from './ActivityBoard';
 import JeopardySetup from './JeopardySetup';
 import JeopardyTv from './JeopardyTv';
@@ -29,8 +29,8 @@ import {
  *    so nie die nächste Frage; die Reihenfolge im Array ist die Ankunft beim Server.
  *  - Werten: genau eine Person (`judgeFor`): Moderator, sonst Host, sonst jemand aus dem
  *    nächsten Team. Punkte werden als absolute Werte geschrieben.
- *  - Zeitablauf, „Weiter“, Auflösen, Beenden: Moderator und Host. Zeitablauf erst nach
- *    TIMEOUT_GRACE_MS, damit ein knapper „Richtig“-Tipp zuerst ankommt.
+ *  - Zeitablauf, „Weiter“, Auflösen, Beenden: Moderator und Host. Das Team am Zug wertet auch
+ *    nach Ablauf nur der Wertende; beim Buzzern läuft die Zeit erst nach TIMEOUT_GRACE_MS ab.
  * Auf dem Fernseher (`cfg.tv`): Das Fernseher-Handy zeigt nur an (JeopardyTv), alles andere macht
  * das Moderator-Handy (`moderatorId` ist hier ein Gerät, sein Besitzer kann mitspielen). Beim
  * Reinrufen trägt es das Team selbst in `buzz.{n}` ein. Mitspieler können Gäste ohne uid sein.
@@ -83,6 +83,9 @@ interface Props {
 }
 
 const TEAMS = TEAM_INFO as Record<string, { label: string; text: string; bg: string; ring: string }>;
+/** Gedächtnis pro Gerät (localStorage): gezeigte Fragen, damit die nächste Partie andere zieht. */
+const SEEN_KEY = 'jeopardy-seen-v1';
+const SEEN_LIMIT = 2000; // weit über der Zahl der Fragen: buildBoard braucht das Alter jeder einzelnen
 const vibrate = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* nicht überall erlaubt */ } };
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
@@ -151,6 +154,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     const clueCat = clue ? CATEGORIES.find((c) => c.id === board.cats[ci]) ?? null : null;
     const clueData = clueCat?.questions.find((q) => q.id === board.ids?.[ci]?.[pi]) ?? null;
     const value = POINTS[pi];
+    useEffect(() => rememberWord(clueData?.id, SEEN_KEY, SEEN_LIMIT), [clueData?.id]);
     const excluded = clue ? [...clue.tried, ...(clue.peek || [])] : [];
     const buzzes = clue ? gs.buzz?.[clue.n] : undefined;
     const active = clue?.stage === 'OPEN' ? activeBuzzer(buzzes, teamOf, excluded) : null;
@@ -162,7 +166,9 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     const stealEndsAt = stealKey && gs.answerBy?.key === stealKey ? gs.answerBy.endsAt : null;
     /** Ende der laufenden Uhr; null = gebuzzert, aber (noch) ohne Uhr. */
     const deadline = !clue ? null : active ? stealEndsAt : clue.endsAt;
-    const lastRuling = clue?.stage === 'ANSWER' ? clue.endsAt : stealEndsAt !== null ? stealEndsAt + STEAL_JUDGE_MS : Infinity;
+    const lastRuling = stealEndsAt !== null ? stealEndsAt + STEAL_JUDGE_MS : Infinity;
+    /** Team am Zug: Bei 0 entscheidet der Wertende, ob die Antwort noch rechtzeitig kam. */
+    const timeUp = clue?.stage === 'ANSWER' && now >= clue.endsAt;
 
     // ---- Aktionen ----
 
@@ -240,7 +246,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
             members: sides,
             order: keys,
             scores: Object.fromEntries(keys.map((k) => [k, 0])),
-            board: buildBoard(CATEGORIES, setup.categories, setup.dailyDouble),
+            board: buildBoard(CATEGORIES, setup.categories, setup.dailyDouble, Math.random, [...seenWords(SEEN_KEY)]),
             used: {},
             picker: keys[0],
             clue: null,
@@ -469,7 +475,7 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
     } else if (clue.stage === 'WAGER') {
         turn = { team: clue.team, title: 'Daily Double!', sub: canWager ? 'Setzt euren Einsatz.' : `${sideName(clue.team)} setzt den Einsatz…` };
     } else if (clue.stage === 'ANSWER') {
-        turn = { team: clue.team, title: `${sideName(clue.team)} antwortet`, sub: myTeam === clue.team ? 'Ihr seid dran — laut antworten!' : '' };
+        turn = { team: clue.team, title: `${sideName(clue.team)} antwortet`, sub: timeUp ? (isJudge ? 'Zeit ist um. War die Antwort rechtzeitig da?' : 'Zeit ist um — gleich wird gewertet.') : myTeam === clue.team ? 'Ihr seid dran — laut antworten!' : '' };
     } else if (clue.stage === 'OPEN' && active) {
         turn = { team: active.team, title: `${buzzedBy(active.id, active.team)} ${steal === 'SHOUT' ? 'war zuerst' : 'hat gebuzzert'}`, sub: active.team === myTeam ? (active.id === me ? 'Du antwortest — laut!' : 'Dein Team antwortet!') : 'antwortet jetzt' };
     } else if (clue.stage === 'OPEN') {

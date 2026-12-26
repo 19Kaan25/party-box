@@ -32,6 +32,13 @@ describe('buildBoard', () => {
     test('ohne Daily Double kein verdecktes Feld', () => {
         expect(buildBoard(CATS, ['a', 'b', 'c', 'd', 'e'], false, fixed(0.5)).dd).toBeNull();
     });
+    test('schon gespielte Fragen kommen erst wieder, wenn es keine neuen mehr gibt', () => {
+        const ids = (seen: string[]) => buildBoard(CATS, ['a', 'b', 'c', 'd', 'e'], false, fixed(0), seen).ids.flat();
+        expect(ids([])).toContain('a-100-1');
+        expect(ids(['a-100-1'])).toContain('a-100-2');
+        // Alle gesehen: die am längsten zurückliegende zuerst.
+        expect(ids(['a-100-2', 'a-100-1'])).toContain('a-100-2');
+    });
     test('unbekannte Kategorien zählen nicht', () => {
         expect(buildBoard(CATS, ['a', 'b', 'x'], false).cats).toEqual(expect.arrayContaining(['a', 'b']));
         expect(buildBoard(CATS, ['a', 'b', 'x'], false).cats).toHaveLength(2);
@@ -133,8 +140,8 @@ test('isBoardDone: alle 25 Felder gespielt', () => {
 });
 
 describe('timeoutAction', () => {
-    test('Team am Zug zu langsam: zählt als falsch', () => {
-        expect(timeoutAction('ANSWER', false)).toBe('WRONG');
+    test('Team am Zug: Zeit um wertet nie von selbst, das macht der Wertende', () => {
+        expect(timeoutAction('ANSWER', false)).toBeNull();
     });
     test('niemand buzzert: Lösung zeigen', () => {
         expect(timeoutAction('OPEN', false)).toBe('REVEAL');

@@ -161,7 +161,7 @@ export default function JeopardySetup({ players, me, setup: rawSetup, isHost, up
 
                     {setup.tv && <StealPicker steal={setup.steal} gaps={gaps} onChange={(v) => updateSetup('steal', v)} />}
 
-                    <Section title="Antwortzeit pro Frage (Sekunden)" hint="Zwischen 5 und 300 Sekunden. Läuft die Zeit ab, zählt die Antwort als falsch.">
+                    <Section title="Antwortzeit pro Frage (Sekunden)" hint="Zwischen 5 und 300 Sekunden. Ist die Zeit um, entscheidet die Person, die wertet, ob die Antwort noch rechtzeitig kam.">
                         <input
                             type="number"
                             inputMode="numeric"

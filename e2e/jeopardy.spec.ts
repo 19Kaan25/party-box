@@ -89,6 +89,8 @@ test('Jeopardy am Fernseher: Teams mit eigenem Buzzer-Handy', async ({ browser }
     await host.getByRole('button', { name: 'Spiel starten' }).click();
 
     await expect(tv.getByText(/^Team (Rot|Blau) wählt$/)).toBeVisible();
+    // Erst umschalten lassen: Im Setup heißt ein anderer Knopf auch „Teams“.
+    await expect(host.getByText('Du moderierst')).toBeVisible();
     await host.getByRole('button', { name: 'Teams', exact: true }).click();
     await expect(host.getByRole('region', { name: 'Teams', exact: true })).toContainText('Oma');
 
