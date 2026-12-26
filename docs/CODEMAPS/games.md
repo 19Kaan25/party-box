@@ -19,7 +19,7 @@ Stand: 19.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arb
 |---|---|---|---|---|
 | `STADT_LAND_FLUSS` | `StadtLandFlussEngine.jsx`, `slfLogic.ts` | – (Teams ab 4) | synchroner Timer, Abstimmung Kategorie für Kategorie, Teams mit Hochrechnung | [slf](../../.claude/rules/slf.md) |
 | `CODENAMES` | `CodenamesEngine.jsx`, Wörter in `constants/gameData.js` | – | Teams + Spymaster | – |
-| `WERWOLF` | `WerwolfEngine.jsx` (Weiche), `WerwolfSingleDevice.jsx` | – | Mehrgeräte oder ein Handy | [single-device](../../.claude/rules/single-device.md) |
+| `WERWOLF` | `WerwolfEngine.jsx` (Weiche), `WerwolfSingleDevice.jsx`, `WerwolfNarrator.tsx` (Erzähler, beide Modi) | `werwolfLogic.ts` | Mehrgeräte oder ein Handy | [single-device](../../.claude/rules/single-device.md) |
 | `WER_BIN_ICH` | `WerBinIchEngine.jsx` | – | Wörter schreiben, Rangfolge beim Erraten | – |
 | `IMPOSTER` | `ImposterEngine.jsx` (Weiche), `ImposterSingleDevice.jsx`, `ImposterSetupPanels.jsx`, `imposterWords.js` | 3 / 2 mit einem Handy | Wortkategorien in `constants/gameData.js` | [single-device](../../.claude/rules/single-device.md) |
 | `FINTO` | `FintoEngine.tsx`, `fintoLogic.ts`, `constants/fintoQuestions.json` | 3 | Bluff-Quiz: Lügen erfinden, Wahrheit finden, Timer | [finto](../../.claude/rules/finto.md) |
@@ -70,12 +70,10 @@ Zwei Modi über `settings.mode`, `WerwolfEngine.jsx` ist die Weiche.
 
 *Mehrgeräte (`'MULTI'`)* — Phasen `SETUP → PLAYING → FINAL_RESULTS`
 ```
-narrator: uid                dayNumber: number       isDay: bool
-playerState: { [uid]: { role, alive, inLove, deathReason } }
-recentDeaths: [{ id, reason }]
-witchState: { healUsed, poisonUsed }
-hunterShooting: uid | null   winningFaction: 'DORF'|'WERWOLFE'|'LIEBESPAAR'|'UNENTSCHIEDEN'|null
+narrator: uid   game: Game (derselbe Typ wie `sd.game` unten, Schlüssel = uid)
 ```
+`WerwolfNarrator.tsx` zeigt in beiden Modi dem Erzähler einen Schritt pro Bildschirm, die Regeln dazu
+stehen in `werwolfLogic.ts`. Der Jäger (`game.pendingHunter`) kann auch auf seinem eigenen Handy schießen.
 
 *Ein Handy (`'SINGLE'`, `WerwolfSingleDevice.jsx`)* — Phasen `SETUP → SINGLE_RUNNING`,
 Fortschritt daneben in `sd`:
@@ -91,7 +89,7 @@ Der Erzähler steht im `roster`, bekommt aber keinen `playerState`-Eintrag. Nach
 letzten Rollenkarte verdeckt `NARRATOR_HANDOFF` das Dashboard, bis das Handy wieder beim
 Erzähler ist. Nachtschritte
 werden aus den lebenden Rollen berechnet (`buildNightSteps`), Liebespaar- und Jäger-Ketten
-löst `killPlayers` auf.
+löst `kill` auf (beides in `werwolfLogic.ts`).
 
 **Wer bin ich?** (`WerBinIchEngine.jsx`)
 Phasen: `SETUP → INPUT → PLAYING → FINAL_RESULTS`

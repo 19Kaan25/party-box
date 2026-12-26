@@ -69,6 +69,14 @@ export function arrayUnion(...values: unknown[]): ArrayUnionOp {
 }
 
 /**
+ * Schreibvorgaenge dieses Geraets gehen nacheinander raus. Gleichzeitig abgeschickt ueberholen sie
+ * sich im Netz, und bei zwei schnellen Tipps gewann der aeltere Stand. Angezeigt wird trotzdem sofort.
+ */
+let lastWrite: Promise<void> = Promise.resolve();
+/** Haengt eine Anfrage (Funkloch), darf sie die naechsten hoechstens so lange aufhalten. */
+const MAX_WAIT_MS = 3000;
+
+/**
  * Signatur-kompatibel zu Firestores updateDoc(ref, patch).
  * Reicht den Patch unveraendert an legacy_apply_patch weiter, das ihn auf
  * lobbies / lobby_members / games verteilt.
@@ -83,11 +91,20 @@ export async function updateDoc(ref: DocRef | null | undefined, patch: LegacyPat
     // Der Shim schreibt immer in die aktive Lobby. Die Engines sprechen
     // ohnehin nur ihre eigene an (ref.id === activeLobby.code).
     const settle = patchObserver ? patchObserver(patch) : null;
-    const { error } = await supabase.rpc('legacy_apply_patch', {
-        p_lobby: activeLobby.id,
-        // Patch-Werte sind JSON (arrayUnion wird als Objekt serialisiert).
-        p_patch: patch as Json,
-    });
-    settle?.(!error);
-    if (error) throw error;
+    const lobbyId = activeLobby.id;
+    const send = async () => {
+        const { error } = await supabase.rpc('legacy_apply_patch', {
+            p_lobby: lobbyId,
+            // Patch-Werte sind JSON (arrayUnion wird als Objekt serialisiert).
+            p_patch: patch as Json,
+        });
+        settle?.(!error);
+        if (error) throw error;
+    };
+    const sent = lastWrite.then(send);
+    lastWrite = Promise.race([
+        sent.catch(() => {}),
+        lastWrite.then(() => new Promise<void>((resolve) => { setTimeout(resolve, MAX_WAIT_MS); })),
+    ]);
+    return sent;
 }

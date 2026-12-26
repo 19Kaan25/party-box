@@ -41,8 +41,15 @@ alle `gameState`-Keys desselben Patches. "Nächste Runde" und "Einstellungen än
 die Lobby deshalb nie anfassen, sonst ist die Mitspielerliste weg.
 
 **Werwolf-spezifisch:** Der Erzähler wird im Setup bestimmt und bekommt keine Rolle; die
-Rollenanzahl muss exakt der Mitspielerzahl entsprechen. Das Dashboard führt streng durch
-die Nachtschritte (`buildNightSteps` überspringt tote Rollen), Liebespaar- und Jäger-Ketten
-laufen in `killPlayers` automatisch, ein sterbender Jäger blockiert per Overlay alles
-Weitere — auch die Siegprüfung, denn sein Schuss kann das Ergebnis noch drehen.
+Rollenanzahl muss exakt der Mitspielerzahl entsprechen.
+
+- **Eine Erzähler-Ansicht für beide Modi:** [WerwolfNarrator.tsx](../../src/games/WerwolfNarrator.tsx), die Regeln in
+  [werwolfLogic.ts](../../src/games/werwolfLogic.ts) (Zustand rein, neuer Zustand raus, geprüft von `werwolfLogic.test.ts`).
+  Ein Schritt pro Bildschirm: „Vorlesen“, wen man antippt, unten ein Knopf, der sagt, was passiert („Ben ist das Opfer“).
+  Neue Rollen bekommen einen eigenen Schritt, keine zusätzlichen Knöpfe auf einem vorhandenen.
+- Rollen stehen nur unter „Rollen“ (dort auch Korrekturen). „Zurück“ nimmt Tipps zurück, das Gedächtnis dafür ist lokal.
+- Opfer sterben erst am Morgen (`nextStep`). Liebespaar- und Jäger-Ketten laufen in `kill` automatisch, ein sterbender
+  Jäger blockiert alles Weitere, auch die Siegprüfung, denn sein Schuss kann das Ergebnis noch drehen.
+- „Jeder sein Handy“ speichert denselben `Game`-Typ in `gameState.game`, „Ein Handy“ in `gameState.sd.game`.
+
 Punkte: Sieger **5**, Liebespaar **8**, Erzähler immer **2** — in beiden Modi identisch.
