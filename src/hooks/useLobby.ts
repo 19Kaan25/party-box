@@ -435,7 +435,8 @@ export default function useLobby(
         if (!lobbyId) return;
         if (!window.confirm('Der Partyleiter scheint weg zu sein. Übernehmen?')) return;
         const { error } = await supabase.rpc('claim_host', { p_lobby: lobbyId });
-        if (error) setErrorMsg(mapRpcError(error));
+        // errorMsg zeigt nur der Startbildschirm, hier ist man aber in der Lobby oder im Spiel.
+        if (error) window.alert(mapRpcError(error));
     };
 
     /** Ersetzt die alte Firestore-Schreibfunktion. Signatur unveraendert,
