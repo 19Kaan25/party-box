@@ -177,8 +177,9 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
         const tried = [...clue.tried, answering];
         const gone = [...tried, ...(clue.peek || [])];
         const t = serverNowMs();
+        const shouting = steal === 'SHOUT'; // jede falsche Antwort öffnet das Fenster neu
         const teamsLeft = steal === 'NONE' ? 0 : teamsLeftAfter({
-            mode: cfg.mode, stage: clue.stage, windowOpen: t < clue.endsAt, order, out: gone, nextQueued: activeBuzzer(buzzes, teamOf, gone),
+            mode: cfg.mode, stage: clue.stage, windowOpen: shouting || t < clue.endsAt, order, out: gone, nextQueued: activeBuzzer(buzzes, teamOf, gone),
         });
         const out = judge({
             mode: cfg.mode, stage: clue.stage, negative: cfg.negative, value, team: answering, teamsLeft, wager: clue.wager ?? undefined,
@@ -189,11 +190,11 @@ export default function JeopardyEngine({ lobby, user, isHost, db, updateLobbySta
             'gameState.clue.tried': tried,
         };
         if (out.next === 'OPEN' && teamsLeft > 0) {
-            const keep = cfg.mode === 'TURNS' && clue.stage === 'OPEN'; // Abstauben: Fenster und Reihenfolge laufen weiter
+            const keep = cfg.mode === 'TURNS' && clue.stage === 'OPEN'; // Abstauben: Reihenfolge läuft weiter, beim Buzzern auch das Fenster
             Object.assign(patch, {
                 'gameState.clue.stage': 'OPEN',
                 'gameState.clue.openAt': keep ? clue.openAt : t,
-                'gameState.clue.endsAt': windowEnd({ mode: cfg.mode, stage: clue.stage, now: t, endsAt: clue.endsAt, seconds: cfg.seconds, stealMs: steal === 'SHOUT' ? SHOUT_WINDOW_MS : STEAL_WINDOW_MS }),
+                'gameState.clue.endsAt': windowEnd({ mode: cfg.mode, stage: clue.stage, now: t, endsAt: clue.endsAt, seconds: cfg.seconds, stealMs: shouting ? SHOUT_WINDOW_MS : STEAL_WINDOW_MS, restarts: shouting }),
             });
         } else {
             Object.assign(patch, { 'gameState.clue.stage': 'REVEAL', 'gameState.clue.winner': correct ? answering : null });

@@ -270,6 +270,41 @@ describe('Moderator-Handy am Fernseher', () => {
         }));
     });
 
+    describe('drei Teams, Blau liegt nach Ablauf des ersten Fensters falsch', () => {
+        const three = (steal: string, answerBy: object | null = null) => tvLobby({ ...stealClue, endsAt: Date.now() - 5_000 }, { steal }, {
+            members: { red: ['tv'], blue: ['b1'], green: ['guest-1'] }, order: ['red', 'blue', 'green'], scores: { red: 0, blue: 0, green: 0 },
+            buzz: { 1: ['blue'] }, answerBy,
+        });
+        const lastPatch = () => vi.mocked(updateDoc).mock.lastCall![1] as Record<string, unknown>;
+
+        test('Reinrufen: Grün hat wieder volle 10 s', async () => {
+            const before = Date.now();
+            renderAs('mod', three('SHOUT'));
+            await userEvent.click(screen.getByRole('button', { name: /Falsch/ }));
+            expect(lastPatch()).toMatchObject({ 'gameState.clue.stage': 'OPEN', 'gameState.clue.tried': ['red', 'blue'] });
+            expect(lastPatch()['gameState.clue.endsAt'] as number).toBeGreaterThanOrEqual(before + 9_000);
+        });
+
+        test('Reinrufen: genauso, wenn die Antwortzeit abläuft', () => {
+            const before = Date.now();
+            renderAs('mod', three('SHOUT', { key: '1:blue', endsAt: Date.now() - 10_000 }));
+            expect(lastPatch()['gameState.clue.stage']).toBe('OPEN');
+            expect(lastPatch()['gameState.clue.endsAt'] as number).toBeGreaterThanOrEqual(before + 9_000);
+        });
+
+        test('Buzzer am Handy: das Fenster bleibt zu, die Lösung kommt', async () => {
+            renderAs('mod', three('BUZZ'));
+            await userEvent.click(screen.getByRole('button', { name: /Falsch/ }));
+            expect(lastPatch()['gameState.clue.stage']).toBe('REVEAL');
+        });
+    });
+
+    test('Reinrufen: lag auch das letzte Team falsch, kommt sofort die Lösung', async () => {
+        renderAs('mod', tvLobby(stealClue, {}, { buzz: { 1: ['blue'] } }));
+        await userEvent.click(screen.getByRole('button', { name: /Falsch/ }));
+        expect(updateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ 'gameState.clue.stage': 'REVEAL' }));
+    });
+
     test('Ohne Abstauben: nach falscher Antwort kommt sofort die Lösung', async () => {
         renderAs('mod', tvLobby(answerClue, { steal: 'NONE' }));
         await userEvent.click(screen.getByRole('button', { name: /Falsch/ }));
