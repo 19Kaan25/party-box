@@ -7,6 +7,7 @@ import useFriends from './hooks/useFriends';
 import ProfileModal from './components/auth/ProfileModal';
 import InviteToasts from './components/friends/InviteToasts';
 import InstallBanner from './components/InstallBanner';
+import HostOfflineBanner from './components/lobby/HostOfflineBanner';
 import GameRouter from './components/GameRouter';
 
 const APP_VERSION = "v1.1.0";
@@ -137,6 +138,13 @@ export default function App() {
             lobbyLogic={lobbyLogic}
             friendsLogic={friendsLogic}
             uiProps={uiProps}
+        />
+
+        <HostOfflineBanner
+            lobby={lobbyLogic.currentLobby}
+            userId={user.uid}
+            onlineIds={lobbyLogic.onlineIds}
+            onClaim={lobbyLogic.claimHost}
         />
 
         <InviteToasts
