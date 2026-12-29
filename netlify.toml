@@ -1,0 +1,5 @@
+# Netlify baut `main` nicht automatisch: Jeder Produktions-Deploy kostet 15 Credits.
+# Exit-Code 0 = Build abbrechen, 1 = bauen. PR-Previews (andere Branches, 0 Credits) laufen weiter.
+# Von Hand veröffentlichen: per Build Hook, den bricht `ignore` nie ab.
+[build]
+  ignore = '[ "$BRANCH" = "main" ]'
