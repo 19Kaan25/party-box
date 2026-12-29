@@ -14,7 +14,7 @@ Engine, Setup und Moderator-Bausteine sind die ersten Spiele-Dateien in TypeScri
 
 - **Zwei Modi.** `TURNS` („Der Reihe nach“): Teams wählen reihum A → B → C, egal wer richtig lag.
   Richtig gibt +Wert, falsch −Wert/2. Danach haben die anderen Teams **5 s** (`STEAL_WINDOW_MS`, ab der
-  Falschantwort, startet nicht neu) zum Buzzern; die Reihenfolge zählt. Der Erste antwortet (±Wert/2), bei
+  Falschantwort, startet nicht neu; Ausnahme Reinrufen, s. u.) zum Buzzern; die Reihenfolge zählt. Der Erste antwortet (±Wert/2), bei
   falsch der Nächste aus der Liste, solange sein Team noch nicht dran war und nicht gespickt hat. Nach Ablauf
   der 5 s kommt niemand mehr dazu; ist die Liste leer, wird aufgelöst (`teamsLeftAfter`, `windowEnd`).
   `BUZZER`: Buzzer nach 3 s Lesezeit frei, richtig +Wert, falsch −Wert (abschaltbar), dann das
@@ -39,7 +39,8 @@ Engine, Setup und Moderator-Bausteine sind die ersten Spiele-Dateien in TypeScri
   `REVEAL` hinein. Das **Moderator-Handy** ist `cfg.moderatorId`: hier ein *Gerät*, sein Besitzer spielt bei
   `handOver` („Handy wird weitergegeben“) mit. Wer es gerade hält, weiß die App absichtlich nicht. `myTeam` ist auf
   beiden Geräten `null`. Nur der Moderator wählt Felder.
-  - **Abstauben** (`cfg.tv.steal`): `SHOUT` Reinrufen (10 s, `SHOUT_WINDOW_MS`; der Moderator trägt die *Seite* in
+  - **Abstauben** (`cfg.tv.steal`): `SHOUT` Reinrufen (10 s, `SHOUT_WINDOW_MS`, **nach jeder falschen
+    Antwort neu**, weil am Tisch alle still sind, solange jemand antwortet; der Moderator trägt die *Seite* in
     `buzz.{n}` ein, deshalb kennt `teamOf` auch Seiten-Schlüssel), `BUZZ` Buzzer am Handy (5 s, jede Seite braucht ein
     Handy außer den beiden Geräten, `buzzerGaps`), `NONE` sofort Lösung. Fällt ein Buzzer-Handy im Spiel aus, trägt
     der Moderator diese Seite ein. Beim Reinrufen kann er einen Eintrag zurücknehmen (✕), das Fenster startet dann neu.

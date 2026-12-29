@@ -6,7 +6,7 @@ import type { LobbyPlayer } from '../lib/legacyPatch';
 
 const ACCENT = 'bg-amber-600 border-amber-500';
 const STEAL_OPTIONS: [Steal, string, string][] = [
-    ['SHOUT', 'Reinrufen', 'Wer es weiß, ruft. Der Moderator tippt an, wer zuerst war (± die Hälfte, 10 Sekunden).'],
+    ['SHOUT', 'Reinrufen', 'Wer es weiß, ruft. Der Moderator tippt an, wer zuerst war (± die Hälfte, 10 Sekunden, nach jeder falschen Antwort neu).'],
     ['BUZZ', 'Buzzer am Handy', 'Zusätzlich braucht jedes Team ein eigenes Handy, bei „Jeder gegen jeden“ jeder Spieler (± die Hälfte, 5 Sekunden). Fernseher- und Moderator-Handy können nicht buzzern.'],
     ['NONE', 'Ohne Abstauben', 'Nach einer falschen Antwort kommt sofort die Lösung.'],
 ];

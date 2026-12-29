@@ -228,4 +228,7 @@ describe('Auf Fernseher spielen', () => {
     test('Reinrufen: 10 s statt 5 s, weil der Moderator erst reagieren muss', () => {
         expect(windowEnd({ mode: 'TURNS', stage: 'ANSWER', now: 1000, endsAt: 0, seconds: 30, stealMs: SHOUT_WINDOW_MS })).toBe(11_000);
     });
+    test('Reinrufen: jede weitere falsche Antwort startet die 10 s neu', () => {
+        expect(windowEnd({ mode: 'TURNS', stage: 'OPEN', now: 20_000, endsAt: 11_000, seconds: 30, stealMs: SHOUT_WINDOW_MS, restarts: true })).toBe(30_000);
+    });
 });

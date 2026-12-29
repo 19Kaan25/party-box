@@ -177,7 +177,7 @@ export function judge(input: JudgeInput, correct: boolean): Outcome {
 
 /**
  * Wie viele Teams nach dieser Antwort noch antworten könnten. `out`: schon dran gewesen oder gespickt.
- * Beim Abstauben (Reihe nach) zählt nach Ablauf der 5 s nur noch, wer schon gebuzzert hat.
+ * Beim Abstauben (Reihe nach) zählt nach Ablauf der 5 s nur noch, wer schon gebuzzert hat. Beim Reinrufen ist `windowOpen` immer wahr.
  */
 export function teamsLeftAfter({ mode, stage, windowOpen, order, out, nextQueued }: {
     mode: Mode; stage: 'ANSWER' | 'OPEN'; windowOpen: boolean; order: string[]; out: string[]; nextQueued: { id: string; team: string } | null;
@@ -186,9 +186,12 @@ export function teamsLeftAfter({ mode, stage, windowOpen, order, out, nextQueued
     return order.filter((t) => !out.includes(t)).length;
 }
 
-/** Ende des Buzz-Fensters nach einer falschen Antwort: Abstauben 5 s (Reinrufen 10 s) ab der ersten Falschantwort, Buzzer-Modus neu. */
-export function windowEnd({ mode, stage, now, endsAt, seconds, stealMs = STEAL_WINDOW_MS }: { mode: Mode; stage: 'ANSWER' | 'OPEN'; now: number; endsAt: number; seconds: number; stealMs?: number }): number {
-    if (mode === 'TURNS') return stage === 'ANSWER' ? now + stealMs : endsAt;
+/**
+ * Ende des Buzz-Fensters nach einer falschen Antwort: Abstauben 5 s ab der ersten Falschantwort, Buzzer-Modus neu.
+ * `restarts` (Reinrufen, 10 s): auch beim Abstauben neu, weil am Tisch alle still sind, solange jemand antwortet.
+ */
+export function windowEnd({ mode, stage, now, endsAt, seconds, stealMs = STEAL_WINDOW_MS, restarts = false }: { mode: Mode; stage: 'ANSWER' | 'OPEN'; now: number; endsAt: number; seconds: number; stealMs?: number; restarts?: boolean }): number {
+    if (mode === 'TURNS') return stage === 'ANSWER' || restarts ? now + stealMs : endsAt;
     return now + seconds * 1000;
 }
 
