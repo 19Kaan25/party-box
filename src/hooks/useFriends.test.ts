@@ -9,7 +9,7 @@ vi.mock('../lib/supabase', () => {
     const channel = { on: () => channel, subscribe: (cb: (status: string) => void) => { state.onStatus = cb; return channel; } };
     return { supabase: { rpc, channel: () => channel, removeChannel: vi.fn() } };
 });
-import useFriends, { answeredInvite, type LobbyInvite } from './useFriends';
+import useFriends, { answeredInvite, isFresh, type LobbyInvite } from './useFriends';
 
 const loads = () => rpc.mock.calls.filter(([name]) => name === 'list_my_invites').length;
 const setup = async () => {
@@ -59,6 +59,20 @@ test('wer beigetreten ist und wieder geht, lässt sich sofort neu einladen', asy
     rerender({ ids: ['me', 'ben'] });
     rerender({ ids: ['me'] });
     expect(result.current.invited.ben).toBeUndefined();
+});
+
+test('zeichnet nach der Sperre neu, damit der Knopf von selbst wieder frei wird', async () => {
+    const { result } = await setup();
+    vi.useFakeTimers();
+    try {
+        await act(async () => { await result.current.inviteToLobby('ben'); });
+        const before = result.current.invited;
+        await act(async () => { vi.advanceTimersByTime(10_000); });
+        expect(result.current.invited).not.toBe(before);
+        expect(isFresh(result.current.invited.ben)).toBe(false);
+    } finally {
+        vi.useRealTimers();
+    }
 });
 
 test('eine gescheiterte Einladung verschickt nichts', async () => {

@@ -36,10 +36,10 @@ function mapFriendError(err: ErrorLike): string {
     if (msg.includes('NOT_THE_RECIPIENT')) return 'Deine eigene Anfrage kannst du nicht annehmen.';
     if (msg.includes('NOT_A_MEMBER')) return 'Du bist in keiner Lobby.';
     if (msg.includes('NOT_FRIENDS')) return 'Einladen geht nur bei bestätigter Freundschaft.';
-    if (msg.includes('ALREADY_INVITED')) return 'Diese Person hast du bereits eingeladen.';
+    if (msg.includes('ALREADY_INVITED')) return 'Die Einladung ging gerade erst raus.';
     if (msg.includes('ALREADY_IN_LOBBY')) return 'Diese Person ist schon in der Lobby.';
     if (msg.includes('FRIEND_NOT_IN_LOBBY')) return 'Diese Person ist gerade in keiner Lobby.';
-    if (msg.includes('ALREADY_REQUESTED')) return 'Du hast bereits eine Beitrittsanfrage geschickt.';
+    if (msg.includes('ALREADY_REQUESTED')) return 'Die Anfrage ging gerade erst raus.';
     if (msg.includes('GAME_IN_PROGRESS')) return 'Dort läuft schon ein Spiel.';
     if (msg.includes('NOT_AUTHENTICATED')) return 'Sitzung abgelaufen. Bitte lade die Seite neu.';
     return 'Da ist etwas schiefgelaufen. Bitte versuche es erneut.';
@@ -48,7 +48,7 @@ function mapFriendError(err: ErrorLike): string {
 /** Eine eigene Einladung oder Beitrittsanfrage. `push` ist null, solange der Versand laeuft. */
 export interface Outgoing { at: number; push: PushResult | null }
 /** So lange sperrt der Server dieselbe Einladung bzw. Anfrage. */
-const RESEND_MS = 2 * 60_000;
+const RESEND_MS = 10_000;
 export const isFresh = (entry: Outgoing | undefined, now = Date.now()) => !!entry && now - entry.at < RESEND_MS;
 
 /** Einladung, die ein Ja auf die eigene Beitrittsanfrage ist: da muss man nicht noch einmal zusagen. */
@@ -234,6 +234,8 @@ export default function useFriends(
             if (err) { setInviteError(otherId, mapFriendError(err)); return false; }
             const at = Date.now();
             setEntry((prev) => ({ ...prev, [otherId]: { at, push: null } }));
+            // Neu zeichnen, damit der Knopf nach der Sperre von selbst wieder frei wird.
+            setTimeout(() => { if (mounted.current) setEntry((prev) => ({ ...prev })); }, RESEND_MS);
             sendPush(kind, otherId).then((push) => {
                 if (mounted.current) setEntry((prev) => ({ ...prev, [otherId]: { at, push } }));
             });

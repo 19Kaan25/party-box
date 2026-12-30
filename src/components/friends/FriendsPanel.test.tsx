@@ -34,6 +34,13 @@ test.each([
     expect(screen.getByText(new RegExp(text))).toBeInTheDocument();
 });
 
+test('nach 10 Sekunden geht dieselbe Einladung noch einmal, das Ergebnis bleibt lesbar', async () => {
+    const { inviteToLobby } = renderPanel({ friends: [person('a', 'Anna')], invited: { a: { at: Date.now() - 10_000, push: 'sent' } } });
+    await userEvent.click(row(/^Anna#/).getByRole('button', { name: 'Einladen' }));
+    expect(inviteToLobby).toHaveBeenCalledWith('a');
+    expect(screen.getByText('Mitteilung geschickt')).toBeInTheDocument();
+});
+
 test('wer schon in der Lobby sitzt, wird nicht eingeladen', () => {
     renderPanel({ friends: [person('a', 'Anna', { online: true, in_lobby: true })] }, { memberIds: ['me', 'a'] });
     expect(screen.getByText('in deiner Lobby')).toBeInTheDocument();

@@ -61,7 +61,7 @@ aufzurufen würde den Cache-Buster verlieren). `url` gewinnt, wenn beides
   gleichzeitig in derselben Lobby, nur Accounts, keine Freunde oder offenen Anfragen) oder der Knopf in der Spielerliste.
 - **Karten** (`RequestCards.tsx`): Einladungen, Beitritts- und Freundschaftsanfragen erscheinen auf jedem Bildschirm, im laufenden
   Spiel nur Einladungen. Scheitert der Beitritt, steht der Grund auf der Karte, bei vergebenem Namen mit Feld für einen anderen.
-- **Einladungen** laufen nach 24 h ab. Dieselbe Person darf nach 2 Minuten erneut einladen; lädt jemand anderes ein, wird die
+- **Einladungen** laufen nach 24 h ab. Dieselbe Person darf nach 10 Sekunden erneut einladen (auch nach einem Nein), Beitrittsanfragen ebenso; lädt jemand anderes ein, wird die
   Einladung übernommen und aufgefrischt (`invite_friend_to_lobby`).
 - **Beitrittsanfragen:** Ein Ja legt eine normale Einladung an (`respond_join_request`). Wer in den letzten 10 Minuten selbst
   gefragt hat, tritt damit sofort bei (`answeredInvite`). Anfragen verfallen nach 2 Stunden.

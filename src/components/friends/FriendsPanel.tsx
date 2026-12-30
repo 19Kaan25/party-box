@@ -79,19 +79,19 @@ export default function FriendsPanel({ friendsLogic, ownHandle, inLobby, memberI
                 <Section title="Freunde">
                     {sorted.map((p) => {
                         const here = memberIds.includes(p.id);
-                        const invite = isFresh(invited[p.id]) ? invited[p.id] : null;
-                        const asked = isFresh(joinAsked[p.id]) ? joinAsked[p.id] : null;
-                        const entry = invite ?? asked;
+                        const invite = isFresh(invited[p.id]);
+                        const asked = isFresh(joinAsked[p.id]);
+                        const entry = inLobby ? invited[p.id] : p.in_lobby && joinAsked[p.id];
                         return (
                             <Row key={p.id} person={p} online={p.online}
-                                note={statusText(p, here)} result={entry && pushText(entry)} problem={inviteErrors[p.id]}>
+                                note={statusText(p, here)} result={entry ? pushText(entry) : null} problem={inviteErrors[p.id]}>
                                 {inLobby && !here && (
-                                    <button onClick={() => inviteToLobby(p.id)} disabled={busy || !!invite} className={`min-w-27 ${SMALL}`}>
+                                    <button onClick={() => inviteToLobby(p.id)} disabled={busy || invite} className={`min-w-27 ${SMALL}`}>
                                         {invite ? 'Eingeladen' : 'Einladen'}
                                     </button>
                                 )}
                                 {!inLobby && p.in_lobby && (
-                                    <button onClick={() => requestToJoin(p.id)} disabled={busy || !!asked} className={SMALL}>
+                                    <button onClick={() => requestToJoin(p.id)} disabled={busy || asked} className={SMALL}>
                                         {asked ? 'Angefragt' : 'Beitreten'}
                                     </button>
                                 )}

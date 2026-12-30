@@ -92,6 +92,12 @@ test('Account ohne E-Mail, Freund werden, einladen, beitreten, E-Mail nachtragen
     // „Mia“ ist vergeben: der Grund steht auf der Karte, samt Feld für einen anderen Namen.
     await tom.getByPlaceholder('z.B. PlayerOne').fill('Mia');
     const card = tom.locator('section', { hasText: `in die Lobby ${code} ein` });
+    // Aus Versehen abgelehnt: Mia lädt einfach noch einmal ein.
+    await card.getByRole('button', { name: 'Ablehnen' }).click();
+    await expect(card).toBeHidden();
+    const again = mia.getByRole('dialog').getByRole('button', { name: 'Einladen', exact: true });
+    await expect(again).toBeEnabled({ timeout: 15_000 });
+    await again.click();
     await card.getByRole('button', { name: 'Beitreten' }).click();
     await expect(card.getByRole('alert')).toContainText('bereits in der Lobby vergeben');
     await card.getByLabel('Nickname').fill('Tom');

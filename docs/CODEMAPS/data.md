@@ -66,7 +66,7 @@ Fehler kommen als `raise exception 'UPPER_SNAKE_TOKEN'`; die Hooks übersetzen s
 
 ## Migrationen und Prüfskripte
 
-- `supabase/migrations/` (28 Stück), Name `YYYYMMDDHHMMSS_beschreibung.sql`. Nach einer neuen
+- `supabase/migrations/` (29 Stück), Name `YYYYMMDDHHMMSS_beschreibung.sql`. Nach einer neuen
   Migration: `pnpm db:reset && pnpm db:types`, beides committen.
 - `supabase/seed.sql`: nur lokal (Anna#1111, Ben#2222, befreundet).
 - `scripts/verify-*.sql` und `verify-phase0b/c.mjs`: `pnpm db:verify` gegen das **lokale** Supabase.

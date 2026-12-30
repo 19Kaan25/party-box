@@ -56,9 +56,24 @@ begin
   perform public.invite_friend_to_lobby(v_lobby, pg_temp.uid(3));
   assert (select from_user from public.lobby_invites where lobby_id = v_lobby and to_user = pg_temp.uid(3)) = pg_temp.uid(2),
     '02 fremde Einladung wird uebernommen';
-  update public.lobby_invites set created_at = now() - interval '3 minutes' where lobby_id = v_lobby;
+  update public.lobby_invites set created_at = now() - interval '11 seconds' where lobby_id = v_lobby;
   perform public.invite_friend_to_lobby(v_lobby, pg_temp.uid(3));
-  assert (select created_at from public.lobby_invites where lobby_id = v_lobby) = now(), '03 nach 2 Minuten erneut';
+  assert (select created_at from public.lobby_invites where lobby_id = v_lobby) = now(), '03 nach 10 Sekunden erneut';
+  -- Abgelehnt: sofort wieder.
+  perform pg_temp.act_as(3);
+  perform public.decline_invite((select id from public.lobby_invites where lobby_id = v_lobby));
+  perform pg_temp.act_as(2);
+  perform public.invite_friend_to_lobby(v_lobby, pg_temp.uid(3));
+
+  -- Beitrittsanfrage: dieselbe Sperre, eine andere Person in der Lobby geht sofort.
+  perform pg_temp.act_as(3);
+  perform public.request_to_join_lobby(pg_temp.uid(1));
+  v_msg := pg_temp.error_of(format('select public.request_to_join_lobby(%L)', pg_temp.uid(1)));
+  assert v_msg = 'ALREADY_REQUESTED', '03a: ' || v_msg;
+  perform public.request_to_join_lobby(pg_temp.uid(2));
+  assert (select to_user from public.lobby_join_requests where from_user = pg_temp.uid(3)) = pg_temp.uid(2), '03b Anfrage wandert mit';
+  update public.lobby_join_requests set created_at = now() - interval '11 seconds' where from_user = pg_temp.uid(3);
+  perform public.request_to_join_lobby(pg_temp.uid(2));
 
   -- Zuletzt gespielt. joined_at auseinanderziehen, in einer Transaktion steht now() still.
   update public.lobby_members set joined_at = now() - interval '1 hour' where lobby_id = v_lobby;

@@ -32,7 +32,7 @@ Stand: 11.12.2026. Kein Router, kein Redux/Context: vier Hooks in `App.jsx`, Pro
 | `friends/` | **`Avatar.jsx` (einzige Stelle, die ein Profilbild rendert)**, `FriendsPanel`, `RequestCards` (Karten für Einladungen und Anfragen), `QrScanner` |
 | `Sheet.tsx`, `PushCard.tsx`, `ui.ts` | Fenster über der App, Frage nach Mitteilungen, gemeinsame Tailwind-Klassen für Felder und Knöpfe |
 | `RosterPanel.jsx` | Mitspielerliste der Ein-Handy-Modi und von Jeopardy am Fernseher (Gäste ohne Account) |
-| `InstallBanner.jsx` | Hinweis „Zum Startbildschirm hinzufügen“ |
+| `InstallBanner.jsx`, `InstallSteps.tsx` | Hinweis „Zum Startbildschirm hinzufügen“, Schritte für iPhone und Android (auch in `PushCard`) |
 | `dev/DevPlayerLab.jsx` | nur Dev: mehrere Spieler in iframes (`?testSession=spieler-N`), per `postMessage` in eine Lobby |
 
 ## Gemeinsame Daten und Helfer

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Bell } from 'lucide-react';
 import type { Push } from '../hooks/usePushNotifications';
+import InstallSteps from './InstallSteps';
 import { LINK, PRIMARY } from './ui';
 
 const DISMISSED = 'push-card-dismissed';
@@ -35,9 +36,10 @@ export default function PushCard({ push, once = false }: { push: Push; once?: bo
             <h3 className="flex items-center gap-2 font-bold"><Bell size={18} className="text-violet-300" /> Mitteilungen einschalten?</h3>
             <p className="mt-1 text-slate-300">
                 {status === 'install'
-                    ? 'Am iPhone geht das nur vom Home-Bildschirm: Tippe auf „Teilen“, dann „Zum Home-Bildschirm“. Öffne PartyBox dort und melde dich an.'
+                    ? 'Am iPhone geht das nur in der App vom Home-Bildschirm. Melde dich dort noch einmal an. So kommt sie dorthin:'
                     : 'Dann siehst du Einladungen auch, wenn die App zu ist.'}
             </p>
+            {status === 'install' && <div className="mt-3"><InstallSteps ios /></div>}
             {push.saveFailed && <p role="alert" className="mt-2 text-sm text-red-300">Das hat nicht geklappt. Bitte versuche es erneut.</p>}
             <div className="mt-3 flex flex-wrap items-center gap-2">
                 {status === 'ask' && <button type="button" onClick={push.enable} disabled={push.busy} className={PRIMARY}>Einschalten</button>}
