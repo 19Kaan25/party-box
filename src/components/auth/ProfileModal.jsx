@@ -1,16 +1,18 @@
 import React, { useState, useRef } from 'react';
-import { X, LogOut, Camera, Loader2, Trash2, Check, Pencil, Bell, BellOff } from 'lucide-react';
+import { X, LogOut, Camera, Loader2, Trash2, Check } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { USERNAME_RE } from '../../hooks/useAuth';
-import usePushNotifications from '../../hooks/usePushNotifications';
-import useInstallPrompt from '../../hooks/useInstallPrompt';
+import { ownEmail, USERNAME_RE } from '../../hooks/useAuth';
+import { FIELD, LINK, PRIMARY } from '../ui';
+import PushCard from '../PushCard';
+import Sheet from '../Sheet';
+import CopyName from './CopyName';
 import AvatarCropModal from './AvatarCropModal';
 import FriendsPanel from '../friends/FriendsPanel';
-import InvitesPanel from '../friends/InvitesPanel';
+import { InviteCard, JoinCard } from '../friends/RequestCards';
 
-export default function ProfileModal({ authLogic, friendsLogic, inLobby, lobbyCode, initialTab = 'profil', onClose, onAcceptInvite }) {
+export default function ProfileModal({ authLogic, friendsLogic, inLobby, memberIds, push, initialTab = 'profil', onClose, onAcceptInvite }) {
     const {
-        user, userData, updateUserProfile, removeAvatar, setUsername,
+        user, userData, updateUserProfile, removeAvatar, setUsername, setEmail,
         logOutUser, authActionLoading, error, setError,
     } = authLogic;
 
@@ -21,18 +23,9 @@ export default function ProfileModal({ authLogic, friendsLogic, inLobby, lobbyCo
     const [editingName, setEditingName] = useState(false);
     const fileInputRef = useRef(null);
 
-    const push = usePushNotifications(user);
-    const { isIOS, isStandalone } = useInstallPrompt();
-    const [pushBusy, setPushBusy] = useState(false);
-    const [pushError, setPushError] = useState(false);
-
-    const enablePush = async () => {
-        setPushBusy(true);
-        setPushError(false);
-        const ok = await push.subscribe();
-        setPushError(!ok);
-        setPushBusy(false);
-    };
+    const [renamed, setRenamed] = useState(false);
+    const [emailDraft, setEmailDraft] = useState(null);   // null = nicht in Bearbeitung
+    const email = ownEmail(user);
 
     const handle = userData?.handle;
 
@@ -78,7 +71,15 @@ export default function ProfileModal({ authLogic, friendsLogic, inLobby, lobbyCo
 
     const saveName = async () => {
         const ok = await setUsername(nameDraft.trim());
-        if (ok) setEditingName(false);
+        if (ok) {
+            setEditingName(false);
+            setRenamed(true);
+        }
+    };
+
+    const saveEmail = async (e) => {
+        e.preventDefault();
+        if (await setEmail(emailDraft)) setEmailDraft(null);
     };
 
     // Benutzername zuerst: der steht direkt daneben. Der Profilname ist bis
@@ -88,13 +89,8 @@ export default function ProfileModal({ authLogic, friendsLogic, inLobby, lobbyCo
     const nameValid = USERNAME_RE.test(nameDraft.trim());
 
     return (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
-            <div className="bg-slate-800 rounded-3xl w-full max-w-sm border border-slate-700 shadow-2xl relative animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh]">
-                <button onClick={onClose} className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors z-10">
-                    <X size={24} />
-                </button>
-
-                <div className="flex gap-1 p-2 pt-5 px-5 border-b border-slate-700">
+        <Sheet label="Profil" onClose={onClose}>
+                <div className="flex border-b border-slate-700 py-2 pl-3 pr-14">
                     {[
                         ['profil', 'Profil', 0],
                         ['freunde', 'Freunde', friendsLogic?.incoming?.length || 0],
@@ -103,7 +99,8 @@ export default function ProfileModal({ authLogic, friendsLogic, inLobby, lobbyCo
                         <button
                             key={key}
                             onClick={() => { setTab(key); setError(null); }}
-                            className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${tab === key ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'}`}
+                            aria-pressed={tab === key}
+                            className={`min-h-11 rounded-xl px-3 text-sm font-bold transition-colors ${tab === key ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'}`}
                         >
                             {label}
                             {badge > 0 && (
@@ -115,7 +112,7 @@ export default function ProfileModal({ authLogic, friendsLogic, inLobby, lobbyCo
                     ))}
                 </div>
 
-                <div className="p-6 overflow-y-auto">
+                <div className="overflow-y-auto p-5 sm:p-6">
                     {tab === 'profil' ? (
                         <>
                             <div className="flex flex-col items-center mb-6">
@@ -165,109 +162,57 @@ export default function ProfileModal({ authLogic, friendsLogic, inLobby, lobbyCo
                                 {uploadError && <p className="text-xs text-red-400 mt-2 text-center">{uploadError}</p>}
                             </div>
 
-                            <div className="mb-6">
-                                <label className="block text-xs font-medium text-slate-400 mb-1.5">
-                                    Benutzername
-                                </label>
+                            <section className="mb-6">
+                                <h3 className="mb-1.5 font-bold">Benutzername</h3>
                                 {editingName ? (
-                                    <>
-                                        <div className="flex gap-2">
-                                            <input
-                                                value={nameDraft}
-                                                onChange={(e) => setNameDraft(e.target.value)}
-                                                onKeyDown={(e) => { if (e.key === 'Enter' && nameValid) saveName(); }}
-                                                maxLength={20}
-                                                autoFocus
-                                                className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
-                                            />
-                                            <button
-                                                onClick={saveName}
-                                                disabled={authActionLoading || !nameValid}
-                                                className="bg-green-600 hover:bg-green-500 disabled:bg-slate-700 disabled:text-slate-500 text-white px-3 rounded-lg transition-colors shrink-0"
-                                                title="Speichern"
-                                            >
-                                                {authActionLoading ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-                                            </button>
-                                            <button
-                                                onClick={() => { setEditingName(false); setError(null); }}
-                                                className="text-slate-400 hover:text-white px-2 shrink-0"
-                                                title="Abbrechen"
-                                            >
-                                                <X size={16} />
-                                            </button>
-                                        </div>
-                                        <p className="text-xs text-slate-500 mt-1.5">
-                                            3–20 Zeichen. Der vierstellige Code dahinter wird neu vergeben —
-                                            deine Freunde bleiben erhalten.
+                                    <form onSubmit={(e) => { e.preventDefault(); if (nameValid) saveName(); }}>
+                                        <input
+                                            aria-label="Neuer Benutzername" value={nameDraft} onChange={(e) => setNameDraft(e.target.value)}
+                                            maxLength={20} autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} className={FIELD}
+                                        />
+                                        <p className="mt-1.5 text-sm text-slate-300">
+                                            3 bis 20 Buchstaben, Ziffern oder _. Der Code dahinter ändert sich mit, zum Anmelden gilt dann nur noch der neue Name.
                                         </p>
+                                        <div className="mt-2 flex gap-2">
+                                            <button type="submit" disabled={authActionLoading || !nameValid} className={PRIMARY}>Speichern</button>
+                                            <button type="button" onClick={() => { setEditingName(false); setError(null); }} className={LINK}>Abbrechen</button>
+                                        </div>
+                                    </form>
+                                ) : (
+                                    <>
+                                        {handle && <CopyName handle={handle} />}
+                                        {renamed && <p role="status" className="mt-2 text-green-300">Gespeichert. Ab jetzt meldest du dich mit diesem Namen an.</p>}
+                                        <button onClick={startEditName} className={`-ml-2 ${LINK}`}>{handle ? 'Ändern' : 'Festlegen'}</button>
+                                    </>
+                                )}
+                            </section>
+
+                            <section className="mb-6">
+                                <h3 className="mb-1.5 font-bold">E-Mail</h3>
+                                {emailDraft === null ? (
+                                    <>
+                                        {email && <p className="[overflow-wrap:anywhere]">{email}</p>}
+                                        <button onClick={() => { setError(null); setEditingName(false); setEmailDraft(email ?? ''); }} className={`-ml-2 ${LINK}`}>
+                                            {email ? 'Ändern' : 'E-Mail hinzufügen'}
+                                        </button>
                                     </>
                                 ) : (
-                                    <div className="flex items-center gap-2">
-                                        <span className="font-mono text-sm text-slate-200 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 flex-1 truncate">
-                                            {handle || 'noch nicht festgelegt'}
-                                        </span>
-                                        <button
-                                            onClick={startEditName}
-                                            className="p-2 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors shrink-0"
-                                            title={handle ? 'Ändern' : 'Festlegen'}
-                                        >
-                                            <Pencil size={16} />
-                                        </button>
-                                    </div>
+                                    <form onSubmit={saveEmail}>
+                                        <input
+                                            type="email" aria-label="E-Mail" value={emailDraft} onChange={(e) => setEmailDraft(e.target.value)}
+                                            autoFocus autoComplete="email" className={FIELD}
+                                        />
+                                        <p className="mt-1.5 text-sm text-slate-300">Nur damit kannst du dein Passwort zurücksetzen.</p>
+                                        <div className="mt-2 flex gap-2">
+                                            <button type="submit" disabled={authActionLoading || !emailDraft.trim()} className={PRIMARY}>Speichern</button>
+                                            <button type="button" onClick={() => { setEmailDraft(null); setError(null); }} className={LINK}>Abbrechen</button>
+                                        </div>
+                                    </form>
                                 )}
-                                {error && <p className="text-xs text-red-400 mt-2">{error}</p>}
-                            </div>
+                            </section>
+                            {error && <p role="alert" className="mb-6 rounded-xl bg-red-500/15 p-3 text-red-200">{error}</p>}
 
-                            {(push.supported || (isIOS && !isStandalone)) && (
-                                <div className="mb-6 bg-slate-900/50 border border-slate-700 rounded-xl p-4">
-                                    <div className="flex items-center gap-2 mb-1.5">
-                                        {push.permission === 'granted'
-                                            ? <Bell size={16} className="text-green-400 shrink-0" />
-                                            : <BellOff size={16} className="text-slate-400 shrink-0" />}
-                                        <span className="text-sm font-bold text-slate-200">Benachrichtigungen</span>
-                                    </div>
-
-                                    {isIOS && !isStandalone ? (
-                                        <p className="text-xs text-slate-500">
-                                            Auf dem iPhone erst zum Home-Bildschirm hinzufügen (Reiter
-                                            „Profil" → Installations-Hinweis) — im normalen Browser-Tab
-                                            kann Safari keine Benachrichtigungen senden.
-                                        </p>
-                                    ) : push.permission === 'granted' ? (
-                                        <p className="text-xs text-slate-500">
-                                            Aktiv — du bekommst eine Meldung, wenn dich jemand offline
-                                            in eine Lobby einlädt.
-                                        </p>
-                                    ) : push.permission === 'denied' ? (
-                                        <p className="text-xs text-slate-500">
-                                            Blockiert. Zum Aktivieren die Berechtigung in den
-                                            Browser-Einstellungen für diese Seite zurücksetzen.
-                                        </p>
-                                    ) : (
-                                        <>
-                                            <p className="text-xs text-slate-500 mb-2">
-                                                Bekomme eine Meldung, wenn dich jemand offline in eine
-                                                Lobby einlädt.
-                                            </p>
-                                            <button
-                                                onClick={enablePush}
-                                                disabled={pushBusy}
-                                                className="text-xs font-bold text-indigo-300 hover:text-indigo-200 flex items-center gap-1.5 disabled:opacity-50"
-                                            >
-                                                {pushBusy
-                                                    ? <Loader2 size={14} className="animate-spin" />
-                                                    : <Bell size={14} />}
-                                                Aktivieren
-                                            </button>
-                                            {pushError && (
-                                                <p className="text-xs text-red-400 mt-2">
-                                                    Konnte nicht aktiviert werden. Bitte erneut versuchen.
-                                                </p>
-                                            )}
-                                        </>
-                                    )}
-                                </div>
-                            )}
+                            <div className="mb-6"><PushCard push={push} /></div>
 
                             <button
                                 onClick={() => { onClose(); logOutUser(); }}
@@ -281,16 +226,19 @@ export default function ProfileModal({ authLogic, friendsLogic, inLobby, lobbyCo
                             friendsLogic={friendsLogic}
                             ownHandle={handle}
                             inLobby={inLobby}
-                            lobbyCode={lobbyCode}
+                            memberIds={memberIds}
+                            push={push}
                         />
                     ) : (
-                        <InvitesPanel
-                            friendsLogic={friendsLogic}
-                            onAccept={onAcceptInvite}
-                        />
+                        <div className="space-y-3">
+                            {friendsLogic.joinRequests.map((r) => <JoinCard key={r.id} request={r} onRespond={friendsLogic.respondJoinRequest} />)}
+                            {friendsLogic.invites.map((inv) => (
+                                <InviteCard key={inv.id} invite={inv} inLobby={inLobby} onAccept={onAcceptInvite} onDecline={friendsLogic.declineInvite} />
+                            ))}
+                            {friendsLogic.joinRequests.length + friendsLogic.invites.length === 0 && <p className="text-slate-300">Keine offenen Einladungen.</p>}
+                        </div>
                     )}
                 </div>
-            </div>
 
             {cropFile && (
                 <AvatarCropModal
@@ -299,6 +247,6 @@ export default function ProfileModal({ authLogic, friendsLogic, inLobby, lobbyCo
                     onConfirm={uploadCroppedAvatar}
                 />
             )}
-        </div>
+        </Sheet>
     );
 }

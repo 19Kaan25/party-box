@@ -1,91 +1,105 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import useInstallPrompt from './useInstallPrompt';
 
 const VAPID_PUBLIC_KEY: string | undefined = import.meta.env.VITE_VAPID_PUBLIC_KEY;
 
-export type PushPermission = NotificationPermission | 'unsupported';
+/** `install`: Safari auf dem iPhone kann Mitteilungen nur vom Home-Bildschirm aus. */
+export type PushStatus = 'on' | 'ask' | 'blocked' | 'install' | 'unsupported';
 
-/** Push-APIs erwarten den Server-Schluessel als Uint8Array, VAPID liefert
- *  ihn aber als base64url-String -- Standard-Umrechnung laut MDN. */
-function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
-    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-    const rawData = atob(base64);
-    return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
+export function pushStatus({ supported, permission, saveFailed, iosBrowser }: {
+    supported: boolean; permission: NotificationPermission; saveFailed: boolean; iosBrowser: boolean;
+}): PushStatus {
+    if (iosBrowser) return 'install';
+    if (!supported) return 'unsupported';
+    if (permission === 'denied') return 'blocked';
+    return permission === 'granted' && !saveFailed ? 'on' : 'ask';
 }
 
-/**
- * Push-Berechtigung und -Abo. Zeigt selbst nichts an -- welche Komponente
- * wann um Erlaubnis bittet, bleibt bewusst deren Entscheidung (gleiches
- * Prinzip wie useInstallPrompt.js).
- *
- * Ohne VITE_VAPID_PUBLIC_KEY (lokale Entwicklung ohne gesetzte Env-Variable)
- * bleibt `supported` false -- kein Fehler, die Einladung faellt dann einfach
- * auf den Toast/die Einladungen-Liste zurueck, ohne Push zu versuchen.
- */
-/** Endpunkt und Schluessel eines Abos als RPC-Parameter; ohne Schluessel kein Abo. */
-function subscriptionParams(sub: PushSubscription) {
-    const json = sub.toJSON();
-    if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) return null;
-    return { p_endpoint: json.endpoint, p_p256dh: json.keys.p256dh, p_auth: json.keys.auth };
+/** Push-APIs erwarten den Server-Schluessel als Bytes, VAPID liefert base64url. */
+function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
+    const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
+    return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 }
 
-export default function usePushNotifications(user: { id: string } | null | undefined) {
-    const [permission, setPermission] = useState<PushPermission>(
-        typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
-    );
+const sameKey = (a: ArrayBuffer | null, b: Uint8Array) =>
+    !!a && a.byteLength === b.length && new Uint8Array(a).every((byte, i) => byte === b[i]);
 
-    const supported = !!VAPID_PUBLIC_KEY
-        && typeof window !== 'undefined'
-        && 'serviceWorker' in navigator
-        && 'PushManager' in window
-        && typeof Notification !== 'undefined';
+/** Meldet dieses Geraet beim Server an und erneuert ein fehlendes oder veraltetes Abo. */
+async function saveSubscription(key: string): Promise<void> {
+    // `ready` wartet ohne Service Worker (Dev-Server, privater Modus) fuer immer.
+    const reg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Kein Service Worker')), 10_000)),
+    ]);
+    const bytes = keyBytes(key);
+    let sub = await reg.pushManager.getSubscription();
+    // Ein Abo mit altem Schluessel nimmt der Push-Dienst nicht mehr an.
+    if (sub && !sameKey(sub.options.applicationServerKey, bytes)) {
+        await sub.unsubscribe();
+        sub = null;
+    }
+    sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+    const { endpoint, keys } = sub.toJSON();
+    if (!endpoint || !keys) throw new Error('Unvollständiges Push-Abo');
+    const { error } = await supabase.rpc('save_push_subscription', { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth });
+    if (error) throw error;
+}
 
-    // Nach einem Reload mit bereits erteilter Berechtigung leise nachziehen,
-    // z. B. wenn der Service Worker zwischenzeitlich aktualisiert wurde und
-    // ein neues Abo braucht.
+/** Vor dem Abmelden: sonst kaemen Mitteilungen fuer den alten Account weiter hier an. Wirft nie. */
+export async function removeSubscription(): Promise<void> {
+    try {
+        const sub = await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription();
+        if (!sub) return;
+        await supabase.rpc('delete_push_subscription', { p_endpoint: sub.endpoint });
+        await sub.unsubscribe();
+    } catch (err) {
+        console.warn('Gerät konnte nicht von Mitteilungen abgemeldet werden:', err);
+    }
+}
+
+/** Mitteilungen auf diesem Geraet, nur mit Account (Gaeste bekommen keine Einladungen). */
+export default function usePushNotifications(user: { id: string; isAnonymous: boolean } | null) {
+    const { isIOS, isStandalone } = useInstallPrompt();
+    const supported = !!VAPID_PUBLIC_KEY && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    const [permission, setPermission] = useState<NotificationPermission>(() => supported ? Notification.permission : 'default');
+    const [saveFailed, setSaveFailed] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const accountId = user && !user.isAnonymous ? user.id : null;
+
+    const save = useCallback(async () => {
+        try {
+            await saveSubscription(VAPID_PUBLIC_KEY!);
+            setSaveFailed(false);
+        } catch (err) {
+            console.warn('Mitteilungen konnten nicht eingerichtet werden:', err);
+            setSaveFailed(true);
+        }
+    }, []);
+
+    // Erlaubnis schon da: bei jedem Start und nach jedem Anmelden still erneuern.
     useEffect(() => {
-        if (!supported || !user?.id || Notification.permission !== 'granted') return;
-        (async () => {
-            try {
-                const reg = await navigator.serviceWorker.ready;
-                const existing = await reg.pushManager.getSubscription();
-                const params = existing && subscriptionParams(existing);
-                if (!params) return;
-                await supabase.rpc('save_push_subscription', params);
-            } catch {
-                // Kein Abo herzustellen ist kein Fehlerfall aus Nutzersicht --
-                // die Einladung faellt einfach auf die Liste zurueck.
-            }
-        })();
-    }, [supported, user?.id]);
+        if (supported && accountId && Notification.permission === 'granted') save();
+    }, [supported, accountId, save]);
 
-    /** Fragt bei Bedarf nach Erlaubnis und legt das Abo an. Nur aus einer
-     *  echten Nutzergeste heraus aufrufen (Browser-Vorgabe fuer den Dialog). */
-    const subscribe = useCallback(async (): Promise<boolean> => {
-        if (!supported || !VAPID_PUBLIC_KEY || !user?.id) return false;
-
-        let perm = Notification.permission;
-        if (perm === 'default') {
-            perm = await Notification.requestPermission();
+    /** Nur aus einem Tipp heraus aufrufen, sonst zeigt der Browser den Dialog nicht. */
+    const enable = async () => {
+        setBusy(true);
+        try {
+            const answer = await Notification.requestPermission();
+            setPermission(answer);
+            if (answer === 'granted') await save();
+        } finally {
+            setBusy(false);
         }
-        setPermission(perm);
-        if (perm !== 'granted') return false;
+    };
 
-        const reg = await navigator.serviceWorker.ready;
-        let sub = await reg.pushManager.getSubscription();
-        if (!sub) {
-            sub = await reg.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-            });
-        }
-
-        const params = subscriptionParams(sub);
-        if (!params) return false;
-        const { error } = await supabase.rpc('save_push_subscription', params);
-        return !error;
-    }, [supported, user?.id]);
-
-    return { supported, permission, subscribe };
+    return {
+        status: pushStatus({ supported, permission, saveFailed, iosBrowser: isIOS && !isStandalone }),
+        saveFailed,
+        busy,
+        enable,
+    };
 }
+
+export type Push = ReturnType<typeof usePushNotifications>;

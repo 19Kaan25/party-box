@@ -48,7 +48,9 @@ Produktion nur lesend abfragen: `pnpm exec supabase db query --remote=wlgvwpkqti
 - **Firebase Hosting:** nach jedem Merge mit Code-Änderung, manuell:
   `pnpm build && firebase deploy --only hosting --project party-box-45d2b`
   oder automatisch per Workflow, sobald er eingerichtet ist (unten).
-- `.env.local` muss dieselben `VITE_*`-Werte haben wie Vercel, sonst spielen die Deployments nicht zusammen.
+- `.env.local` muss dieselben Supabase-Werte haben wie Vercel, sonst spielen die Deployments nicht zusammen.
+- `.env.production.local` (gitignored, nur für `pnpm build`) braucht `VITE_VAPID_PUBLIC_KEY` und `VITE_API_BASE_URL`, sonst gibt es
+  auf der Firebase-Seite keine Mitteilungen. Nicht in `.env.local`: der Dev-Server würde sonst die Produktion aufrufen.
 
 ## Firebase-Deploy per GitHub Actions einrichten
 

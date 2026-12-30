@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
-import { LogOut, Check, Copy, Crown, UserMinus, UserPlus, Share2 } from 'lucide-react';
+import React from 'react';
+import { LogOut, Check, Copy, Crown, UserMinus, UserPlus } from 'lucide-react';
 import AuthMenu from '../auth/AuthMenu';
 import Avatar from '../friends/Avatar';
 import { createInitialGameState } from '../../constants/gameSetup';
 import { GAMES } from '../../constants/games';
-import { shareInvite } from '../../lib/inviteLink';
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 const PRESS = `transition-[background-color,scale] duration-150 active:scale-[0.97] ${FOCUS}`;
@@ -13,6 +12,8 @@ const ICON_BUTTON = `flex size-11 shrink-0 items-center justify-center rounded-x
 export default function LobbyWaitingScreen({
                                                authLogic,
                                                onOpenProfile,
+                                               onOpenAuth,
+                                               onOpenFriends,
                                                badgeCount,
                                                friendRequestCount,
                                                inviteCount,
@@ -28,11 +29,8 @@ export default function LobbyWaitingScreen({
                                                kickPlayer,
                                                updateLobbyStatus
                                            }) {
-    const [linkCopied, setLinkCopied] = useState(false);
-
-    // Freundschaftsknopf nur, wenn beide Seiten einen Benutzernamen haben und
-    // noch keinerlei Beziehung besteht (auch keine laufende Anfrage).
-    const ownHandle = authLogic.userData?.username;
+    // Freundschaftsknopf nur bei Mitspielern mit Account und ohne Beziehung (auch keine laufende Anfrage).
+    // Gäste führt er zuerst zur Registrierung.
     const relatedIds = new Set([
         ...(friendsLogic?.friends || []),
         ...(friendsLogic?.incoming || []),
@@ -40,21 +38,18 @@ export default function LobbyWaitingScreen({
     ].map((f) => f.id));
 
     const canAddFriend = (p) =>
-        !!ownHandle && p.id !== user.uid && !!p.username && !!p.discriminator && !relatedIds.has(p.id);
+        p.id !== user.uid && !!p.username && !!p.discriminator && !relatedIds.has(p.id);
+
+    const outgoingIds = new Set((friendsLogic?.outgoing || []).map((f) => f.id));
 
     const scoring = !!currentLobby.settings?.globalLeaderboard;
-
-    const invite = async () => {
-        if (!await shareInvite(currentLobby.id)) return;
-        setLinkCopied(true);
-        setTimeout(() => setLinkCopied(false), 2000);
-    };
 
     return (
         <div className="relative min-h-dvh bg-slate-900 px-4 pb-12 pt-20 text-slate-100 max-sm:in-[body:has([data-bottom-banner])]:pb-48 sm:px-8">
             <AuthMenu
                 authLogic={authLogic}
                 onOpenProfile={onOpenProfile}
+                onOpenAuth={onOpenAuth}
                 badgeCount={badgeCount}
                 friendRequestCount={friendRequestCount}
                 inviteCount={inviteCount}
@@ -67,8 +62,8 @@ export default function LobbyWaitingScreen({
                         <h2 className="font-mono text-6xl font-bold leading-none tracking-[0.12em] text-white">{currentLobby.id}</h2>
                     </div>
                     <div className="flex w-full gap-2 sm:w-auto">
-                        <button onClick={invite} className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-violet-600 px-3 font-bold hover:bg-violet-500 sm:px-5 sm:flex-none ${PRESS}`}>
-                            {linkCopied ? <Check size={18} /> : <Share2 size={18} />} {linkCopied ? 'Link kopiert' : 'Einladen'}
+                        <button onClick={onOpenFriends} className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-violet-600 px-3 font-bold hover:bg-violet-500 sm:px-5 sm:flex-none ${PRESS}`}>
+                            <UserPlus size={18} /> Einladen
                         </button>
                         <button onClick={copyToClipboard} aria-label="Code kopieren" className={`flex min-h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-slate-800 px-4 font-bold hover:bg-slate-700 sm:flex-none ${PRESS}`}>
                             {copied ? <Check size={18} className="text-green-400" /> : <Copy size={18} />} {copied ? 'Kopiert' : <>Code<span className="max-sm:hidden"> kopieren</span></>}
@@ -126,14 +121,14 @@ export default function LobbyWaitingScreen({
                                             )}
                                             {canAddFriend(p) && (
                                                 <button
-                                                    onClick={() => friendsLogic.sendRequest(`${p.username}#${p.discriminator}`)}
-                                                    disabled={friendsLogic.busy}
-                                                    className={ICON_BUTTON}
-                                                    title={`${p.username}#${p.discriminator} als Freund hinzufügen`}
+                                                    onClick={() => (user.isAnonymous ? onOpenFriends() : friendsLogic.sendRequest(`${p.username}#${p.discriminator}`))}
+                                                    disabled={friendsLogic?.busy}
+                                                    className={`min-h-11 rounded-xl px-2 text-sm font-bold text-violet-300 hover:bg-slate-700 disabled:opacity-40 ${PRESS}`}
                                                 >
-                                                    <UserPlus size={20} />
+                                                    Freund hinzufügen
                                                 </button>
                                             )}
+                                            {outgoingIds.has(p.id) && <span className="px-2 text-sm text-slate-300">Angefragt</span>}
                                             {isHost && !isMe && (
                                                 <>
                                                     <button onClick={() => promotePlayer(p.id)} className={ICON_BUTTON} title="Zum Partyleiter ernennen">
@@ -171,11 +166,6 @@ export default function LobbyWaitingScreen({
                         )}
                         {friendsLogic?.error && (
                             <p role="alert" className="mt-3 px-4 text-sm text-red-300">{friendsLogic.error}</p>
-                        )}
-                        {!ownHandle && (
-                            <p className="mt-3 px-4 text-sm text-slate-400">
-                                Mit einem eigenen Benutzernamen kannst du Mitspieler direkt als Freunde hinzufügen.
-                            </p>
                         )}
                     </section>
 

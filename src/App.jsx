@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import useAuth from './hooks/useAuth';
 import useLobby from './hooks/useLobby';
-import useFriends from './hooks/useFriends';
+import useFriends, { answeredInvite } from './hooks/useFriends';
+import usePushNotifications from './hooks/usePushNotifications';
 
+import AuthSheet from './components/auth/AuthSheet';
 import ProfileModal from './components/auth/ProfileModal';
-import InviteToasts from './components/friends/InviteToasts';
+import RequestCards from './components/friends/RequestCards';
 import InstallBanner from './components/InstallBanner';
 import HostOfflineBanner from './components/lobby/HostOfflineBanner';
 import GameRouter from './components/GameRouter';
@@ -53,11 +55,36 @@ export default function App() {
   // Globale UI-States
   const [copied, setCopied] = useState(false);
   const [profileTab, setProfileTab] = useState(null);   // null = Dialog zu
+  // { view, then }: Anmelden/Registrieren, danach optional weiter in einen Profil-Reiter. null = zu.
+  const [auth, setAuth] = useState(null);
+  const push = usePushNotifications(user);
 
   // Freunde- und Einladungen-Reiter pollen nur, solange einer von beiden
   // offen ist -- Freunde fuer den Online-Status, Einladungen dafuer, dass
   // eine inzwischen abgelaufene Einladung auch ohne Neuladen verschwindet.
   const friendsLogic = useFriends(user, lobbyLogic.lobbyId, profileTab === 'freunde' || profileTab === 'einladungen');
+
+  const { joinLobby } = lobbyLogic;
+  const { refresh, invites, joinAsked } = friendsLogic;
+  const inGame = lobbyLogic.currentLobby?.status === 'GAME_IN_PROGRESS';
+
+  /** Einladung annehmen: null = beigetreten, sonst der Grund, den die Karte anzeigt. */
+  const acceptInvite = async (invite, nickname) => {
+    const failed = await joinLobby(invite.lobby_code, nickname);
+    await refresh();
+    return failed;
+  };
+
+  // Wer selbst angefragt hat, ist mit dem Ja sofort drin. Scheitert das, bleibt die Karte stehen.
+  const autoJoined = useRef(new Set());
+  useEffect(() => {
+    const invite = !inGame && answeredInvite(invites, joinAsked);
+    // Jede Anfrage zählt einmal: Wer wieder geht und neu eingeladen wird, entscheidet selbst.
+    const asked = invite && `${invite.from_user}:${joinAsked[invite.from_user].at}`;
+    if (!asked || autoJoined.current.has(asked)) return;
+    autoJoined.current.add(asked);
+    joinLobby(invite.lobby_code).then((failed) => { if (!failed) setProfileTab(null); return refresh(); });
+  }, [invites, joinAsked, inGame, joinLobby, refresh]);
 
   // Globale Ladezustände. Der Installations-Hinweis haengt bewusst auch hier
   // dran: er soll unabhaengig von Anmeldung und Lobby erscheinen, und gerade
@@ -93,19 +120,13 @@ export default function App() {
     }
   };
 
-  // Einladung annehmen: bewusst ueber handleJoinLobby statt join_lobby
-  // direkt -- dort haengen Nickname-Pruefung, Fehlermeldungen und das
-  // Nachladen des Lobby-Zustands dran.
-  const acceptInvite = async (invite) => {
-    const ok = await lobbyLogic.handleJoinLobby(null, invite.lobby_code);
-    await friendsLogic.refresh();
-    return ok;
-  };
-
   const uiProps = {
     copied,
     handleCopy,
     openProfile: setProfileTab,
+    openAuth: (view) => setAuth({ view }),
+    // Einladen und Freunde brauchen einen Account: Gäste registrieren sich zuerst und landen dann dort.
+    openFriends: () => (user.isAnonymous ? setAuth({ view: 'register', then: 'freunde' }) : setProfileTab('freunde')),
     badgeCount: friendsLogic.badgeCount,
     // Getrennt von badgeCount (der Summe): AuthMenu muss wissen, WELCHER
     // Reiter etwas Neues hat, um dorthin statt blind zu "Freunde" zu oeffnen.
@@ -121,14 +142,29 @@ export default function App() {
                 authLogic={authLogic}
                 friendsLogic={friendsLogic}
                 inLobby={!!lobbyLogic.lobbyId}
-                lobbyCode={lobbyLogic.lobbyCode}
+                memberIds={lobbyLogic.currentLobby?.players.map((p) => p.id) ?? []}
+                push={push}
                 initialTab={profileTab}
                 onClose={() => setProfileTab(null)}
-                onAcceptInvite={async (invite) => {
+                onAcceptInvite={async (invite, nickname) => {
+                  const failed = await acceptInvite(invite, nickname);
                   // Angenommen -> die Lobby wechselt, das Modal soll den Blick
                   // darauf nicht verstellen.
-                  if (await acceptInvite(invite)) setProfileTab(null);
+                  if (!failed) setProfileTab(null);
+                  return failed;
                 }}
+            />
+        )}
+
+        {(auth || authLogic.recoveryMode) && (
+            <AuthSheet
+                authLogic={authLogic}
+                push={push}
+                nickname={lobbyLogic.playerName}
+                view={authLogic.recoveryMode ? 'recovery' : auth.view}
+                onView={(view) => setAuth((prev) => ({ ...prev, view }))}
+                onClose={() => { setAuth(null); authLogic.setError(null); }}
+                onDone={() => { setAuth(null); if (auth?.then) setProfileTab(auth.then); }}
             />
         )}
 
@@ -147,10 +183,16 @@ export default function App() {
             onClaim={lobbyLogic.claimHost}
         />
 
-        <InviteToasts
-            invites={friendsLogic.invites}
-            onAccept={acceptInvite}
-            onDecline={friendsLogic.declineInvite}
+        <RequestCards
+            invites={invites}
+            incoming={friendsLogic.incoming}
+            joinRequests={friendsLogic.joinRequests}
+            inLobby={!!lobbyLogic.lobbyId}
+            inGame={inGame}
+            onAcceptInvite={acceptInvite}
+            onDeclineInvite={friendsLogic.declineInvite}
+            onRespondFriend={friendsLogic.respond}
+            onRespondJoin={friendsLogic.respondJoinRequest}
         />
 
         <InstallBanner />

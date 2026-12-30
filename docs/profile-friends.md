@@ -38,31 +38,31 @@ Cache-Buster berechnet — `avatarUrl()` ein zweites Mal ohne `updated_at`
 aufzurufen würde den Cache-Buster verlieren). `url` gewinnt, wenn beides
 übergeben wird.
 
+## Account ohne E-Mail, Anmelden mit Name#1234
+
+- **Registrieren** (`AuthSheet.tsx`): erst `set_username` für den Gast, dann `updateUser({ email, password })`. So steht der
+  fertige `Name#1234` schon im Formular, und der Schlüsselbund speichert ihn zum Passwort. Ein Gast kann deshalb kurz einen
+  Benutzernamen ohne Account haben: „hat Account“ immer an `!user.isAnonymous` festmachen, nie am Benutzernamen.
+- **Ohne E-Mail** bekommt der Account die unsichtbare Adresse `<uid>@konto.partybox.local` (Supabase verlangt eine).
+  `ownEmail()` in `useAuth.ts` liefert nur echte Adressen; nur mit einer echten geht „Passwort vergessen“.
+- **Anmelden per Name:** RPC `login_email` prüft das Passwort und gibt nur dann die Adresse zurück, danach folgt die normale
+  Anmeldung. 10 Fehlversuche sperren den Weg für 15 Minuten (`login_attempts`), mit der E-Mail geht es weiter.
+- **E-Mail nachtragen** über RPC `set_account_email`, nicht `auth.updateUser`: das verschickt bei bestehenden Accounts immer eine
+  Bestätigungsmail und scheitert an der unsichtbaren Adresse (`email_address_invalid`).
+- Ein neuer Benutzername bekommt einen neuen Code. Zum Anmelden gilt danach nur noch der neue Name.
+
 ## Freunde, Einladungen, Beitrittsanfragen
 
-- **Freundschaft aus der Lobby heraus:** `LobbyWaitingScreen` zeigt pro Mitspieler mit
-  Benutzernamen einen `UserPlus`-Knopf, sobald keine Beziehung (Freund/eingehend/ausgehend)
-  besteht — `send_friend_request` läuft dann direkt aus der Spielerliste, ohne Umweg über
-  das Profil-Menü.
-- **Lobby-Einladungen:** eigener Reiter „Einladungen" im Profil-Modal
-  ([InvitesPanel.jsx](../src/components/friends/InvitesPanel.jsx)), getrennt vom Reiter
-  „Freunde" — beide hatten sich vorher einen kombinierten Badge geteilt, jetzt zeigt jeder
-  Reiter nur seine eigene Zahl (`ProfileModal.jsx`). `AuthMenu` öffnet beim Klick auf den
-  Avatar-Badge gezielt den Reiter mit etwas Neuem (Freundschaftsanfragen vor Einladungen).
-  Laufen serverseitig nach 24 h ab (`list_my_invites()` filtert, `purge-old-invites` räumt
-  stündlich auf) — rein clientseitiges Ausblenden reicht nicht, weil `useFriends.ts` ohne
-  ein DB-Ereignis oder offenes Panel nicht von selbst neu lädt. Rückmeldungen zu einer
-  Lobby-Einladung (z. B. „bereits eingeladen") hängen **pro Ziel-Freund**
-  (`useFriends.ts`: `inviteErrors`), nicht am geteilten `error`-State — sonst blieb die
-  Meldung sichtbar, nachdem man den Freunde-Reiter längst verlassen hatte. Verschwindet
-  nach 4 s von selbst. Eine unbeantwortete eigene Einladung blockiert nach 2 Minuten
-  keinen erneuten Versuch mehr (`invite_friend_to_lobby`).
-- **Beitrittsanfragen:** Kehrseite der Lobby-Einladung — wer selbst in keiner (oder einer
-  anderen) Lobby sitzt, fragt einen Freund, der schon drin ist, ob er beitreten darf
-  (`request_to_join_lobby`, Button in [FriendsPanel.jsx](../src/components/friends/FriendsPanel.jsx)
-  sobald `p.in_lobby`). Nimmt der Freund an, entsteht daraus **keine** direkte Beitritts-Aktion,
-  sondern dieselbe `lobby_invites`-Zeile wie bei einer normalen Einladung
-  (`respond_join_request`) — der Anfragende sieht sie im bereits bestehenden
-  „Einladungen"-Reiter und nimmt sie über den unveränderten Weg an. Eigene Tabelle
-  `lobby_join_requests`, 2-Stunden-Aufräumjob (kürzer als die 24 h der Einladungen selbst,
-  s. o. — eine spontane Anfrage veraltet schneller als eine ausgesprochene Einladung).
+- **Einladen** in der Lobby öffnet die Freundesliste (`FriendsPanel.tsx`), wer online ist zuerst. Gäste registrieren sich zuerst
+  und landen dann dort (`openFriends` in `App.jsx`). Einladungslinks gibt es nicht mehr, ohne Account zählt der Lobby-Code.
+- **Hinzufügen:** Name oder eine ganze Nachricht (`parseHandle` sucht den Namen darin), QR-Code (Inhalt `PartyBox Name#1234`,
+  Paket `qr`, Scanner als eigenes Bundle, Kamera nur über HTTPS), „Zuletzt zusammen gespielt“ (`list_recent_players`: 30 Tage,
+  gleichzeitig in derselben Lobby, nur Accounts, keine Freunde oder offenen Anfragen) oder der Knopf in der Spielerliste.
+- **Karten** (`RequestCards.tsx`): Einladungen, Beitritts- und Freundschaftsanfragen erscheinen auf jedem Bildschirm, im laufenden
+  Spiel nur Einladungen. Scheitert der Beitritt, steht der Grund auf der Karte, bei vergebenem Namen mit Feld für einen anderen.
+- **Einladungen** laufen nach 24 h ab. Dieselbe Person darf nach 2 Minuten erneut einladen; lädt jemand anderes ein, wird die
+  Einladung übernommen und aufgefrischt (`invite_friend_to_lobby`).
+- **Beitrittsanfragen:** Ein Ja legt eine normale Einladung an (`respond_join_request`). Wer in den letzten 10 Minuten selbst
+  gefragt hat, tritt damit sofort bei (`answeredInvite`). Anfragen verfallen nach 2 Stunden.
+- **Nachladen:** `useFriends` lädt bei jedem `SUBSCRIBED` und beim Zurückkommen in die App, Realtime liefert Verpasstes nicht nach.
+- Meldungen zu einer Einladung hängen am jeweiligen Freund (`inviteErrors`, `invited`), nicht am gemeinsamen `error`.

@@ -14,6 +14,8 @@ import { avatarUrl } from '../../hooks/useAuth';
  * useLobby.js aufgeloest, inklusive Cache-Buster -- `avatarUrl()` ein zweites
  * Mal ohne `updated_at` aufzurufen wuerde diesen Cache-Buster verlieren).
  * `url` gewinnt, wenn beides da ist.
+ *
+ * @param {{ person?: { avatar_path?: string | null, username?: string, display_name?: string }, url?: string | null, label?: string, size?: string }} props
  */
 export default function Avatar({ person, url: urlProp, label, size = 'w-9 h-9' }) {
     const url = urlProp !== undefined ? urlProp : avatarUrl(person?.avatar_path);

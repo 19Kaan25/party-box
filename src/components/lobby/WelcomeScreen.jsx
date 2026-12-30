@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import AuthMenu from '../auth/AuthMenu';
 import penguin from '../../assets/penguin.webp';
-import { clearCodeFromUrl, codeFromUrl } from '../../lib/inviteLink';
 
 const FIELD = 'w-full rounded-xl border border-slate-600 bg-slate-900 px-4 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2';
 const BUTTON = 'min-h-13 rounded-xl px-5 font-bold text-white transition-[background-color,scale] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
@@ -10,6 +9,7 @@ const BUTTON = 'min-h-13 rounded-xl px-5 font-bold text-white transition-[backgr
 export default function WelcomeScreen({
                                           authLogic,
                                           onOpenProfile,
+                                          onOpenAuth,
                                           badgeCount,
                                           friendRequestCount,
                                           inviteCount,
@@ -19,17 +19,14 @@ export default function WelcomeScreen({
                                           handleCreateLobby,
                                           handleJoinLobby
                                       }) {
-    const [code, setCode] = useState(() => codeFromUrl());
-
-    const join = async (e) => {
-        if (await handleJoinLobby(e, code)) clearCodeFromUrl();
-    };
+    const [code, setCode] = useState('');
 
     return (
         <div className="relative flex min-h-dvh flex-col items-center justify-center bg-slate-900 px-5 pb-10 pt-24 text-slate-100 max-sm:in-[body:has([data-bottom-banner])]:pb-48">
             <AuthMenu
                 authLogic={authLogic}
                 onOpenProfile={onOpenProfile}
+                onOpenAuth={onOpenAuth}
                 badgeCount={badgeCount}
                 friendRequestCount={friendRequestCount}
                 inviteCount={inviteCount}
@@ -63,7 +60,7 @@ export default function WelcomeScreen({
                         </p>
                     )}
 
-                    <form onSubmit={join} className="mt-6">
+                    <form onSubmit={(e) => handleJoinLobby(e, code)} className="mt-6">
                         <label htmlFor="lobby-code" className="mb-1.5 block font-bold">Lobby-Code</label>
                         <div className="flex gap-2">
                             {/* maxLength 4 passend zu public.gen_lobby_code(). */}

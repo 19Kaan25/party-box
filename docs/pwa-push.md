@@ -28,38 +28,24 @@ Zwei Regeln, die nicht verhandelbar sind:
 Details und die Falle „altes Startbildschirm-Symbol repariert sich nicht":
 [docs/known-issues.md](known-issues.md) §6–8.
 
-## Push-Benachrichtigungen (Kurz)
+## Push-Mitteilungen (Kurz)
 
-Web Push (VAPID), bewusst **kein** Firebase Cloud Messaging — Firebase wurde in
-Phase 0b gerade erst entfernt (s. CLAUDE.md, „Stand der Supabase-Migration“). Einziger Auslöser bisher:
-eine Lobby-Einladung an einen Freund, der laut `list_friends()` gerade nicht
-online ist.
+Web Push (VAPID), bewusst **kein** Firebase Cloud Messaging. Anlässe: Lobby-Einladung, Freundschaftsanfrage,
+Beitrittsanfrage, immer, auch wenn die Person online ist (wer die App wegwischt, gilt noch 90 Sekunden als online).
 
-- **Opt-in pro Nutzer**, unabhängig vom Einladen: Reiter „Profil" im
-  Profil-Modal, `usePushNotifications.ts` (Berechtigung + Abo, zeigt selbst
-  nichts an) speichert das Abo über `save_push_subscription()`. Ohne
-  `VITE_VAPID_PUBLIC_KEY` bleibt `supported` `false`, kein Fehler — die
-  Einladung fällt dann einfach auf den normalen „Einladungen"-Reiter zurück.
-- **iOS-Einschränkung:** Web Push funktioniert dort NUR für eine zum
-  Home-Bildschirm hinzugefügte App (`display-mode: standalone`), nicht im
-  normalen Safari-Tab. `ProfileModal.jsx` zeigt in diesem Fall einen Hinweis
-  statt des Aktivieren-Knopfs (`useInstallPrompt().isIOS && !isStandalone`).
-- **Ablauf beim Einladen:** Ist der Freund offline, öffnet
-  [FriendsPanel.jsx](../src/components/friends/FriendsPanel.jsx) statt eines
-  sofortigen `inviteToLobby()`-Aufrufs eine kleine Box mit Standardtext oder
-  freiem Feld. Absenden legt zuerst ganz normal die `lobby_invites`-Zeile an,
-  danach ruft [sendInvitePush.ts](../src/lib/sendInvitePush.ts)
-  `/api/send-invite-push` auf — schlägt der Push-Versand fehl, bleibt die
-  Einladung trotzdem gültig, `sendInvitePush()` wirft deshalb nie.
-- **Der Versand läuft ausschließlich über Vercel** (`api/send-invite-push.js`,
-  braucht `SUPABASE_SERVICE_ROLE_KEY` + `VAPID_PRIVATE_KEY`, beide ohne
-  `VITE_`-Präfix und nur im Vercel-Dashboard gesetzt). Die Firebase-Hosting-
-  Kopie hat keine eigenen Functions — ihr Client ruft denselben Vercel-
-  Endpunkt über die volle URL auf (`VITE_API_BASE_URL`), das macht ihn zu
-  einer Cross-Origin-Anfrage, daher die CORS-Behandlung dort. Autorisiert wird
-  **nicht** über die Origin (reine Browser-Bremse), sondern serverseitig:
-  Access-Token echt? Existiert wirklich eine `lobby_invites`-Zeile für genau
-  dieses Aufrufer/Ziel-Paar? Erst dann wird gesendet.
-- Tote Abos (Push-Dienst antwortet 404/410, z. B. nach Berechtigungsentzug)
-  räumt `api/send-invite-push.js` bei jedem Versandversuch selbst aus
-  `push_subscriptions` auf.
+- **Einschalten:** `usePushNotifications.ts` (in `App.jsx`), Anzeige `PushCard.tsx`: nach dem Registrieren und in der
+  Freundesliste einmalig (`push-card-dismissed`), im Profil immer. Nur mit Account. Ist die Erlaubnis da, erneuert der Hook
+  das Abo bei jedem Start still, auch nach einem Wechsel des VAPID-Schlüssels. Ohne `VITE_VAPID_PUBLIC_KEY` erscheint nichts.
+- **Abmelden** nimmt das Gerät mit (`removeSubscription`), sonst kämen Mitteilungen des alten Accounts weiter an.
+- **iPhone:** Web Push geht nur vom Home-Bildschirm, nicht im Safari-Tab. Die App dort hat einen eigenen Speicher:
+  Man muss sich darin noch einmal anmelden.
+- **Versand:** `useFriends` legt erst die Zeile an, dann ruft [sendPush.ts](../src/lib/sendPush.ts) `/api/send-push`. Das
+  Ergebnis (`sent`, `no_device`, `failed`) steht beim Freund. Es wirft nie: Die Einladung gilt auch ohne Mitteilung.
+- **Nur über Vercel** (`api/send-push.js`, braucht `SUPABASE_SERVICE_ROLE_KEY` und `VAPID_PRIVATE_KEY`). Firebase hat kein
+  `/api`: Der Build dort braucht `VITE_API_BASE_URL` und `VITE_VAPID_PUBLIC_KEY`, lokal aus `.env.production.local`
+  (gitignored). Ohne sie antwortet Firebase mit der Startseite und Status 200, das gilt als Fehler.
+- **Erlaubt** ist der Versand nur mit echtem Access-Token und einer höchstens 2 Minuten alten Zeile von genau diesem Absender
+  an genau dieses Ziel. Den Text baut der Server. Die Origin (CORS) ist kein Schutz.
+- Tote Abos (404/410) löscht die Funktion. Andere Ablehnungen stehen als „Push abgelehnt“ in den Vercel-Logs.
+- Ein Tipp auf die Mitteilung holt die App nach vorn; sie lädt dabei nach und zeigt die Karte (`RequestCards`).
+- Der Test der Funktion liegt in `src/test/sendPushApi.test.ts`: In `api/` würde Vercel ihn als Funktion ausliefern.

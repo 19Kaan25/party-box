@@ -46,6 +46,7 @@ Ausführung siehe „Verifizieren" unten.
 | `20260809090100_legacy_patch_activity.sql` | `legacy_apply_patch()` mappt `'ACTIVITY'` auf den neuen Enum-Wert |
 | `20260810090000_game_key_tabu.sql` | Enum-Wert `tabu` für `lobbies.current_game` — allein in einer eigenen Datei |
 | `20260810090100_legacy_patch_tabu.sql` | `legacy_apply_patch()` mappt `'TABU'` auf den neuen Enum-Wert |
+| `20261230200000_friends_and_name_login.sql` | Einladung anderer übernehmen, `list_recent_players()`, `login_email()` mit Tabelle `login_attempts`, `set_account_email()` |
 | `20261219120000_rename_game_key_finto.sql` | Enum-Wert `sprueche_klopfer` → `finto` umbenannt (Finto ersetzt Sprücheklopfer), `legacy_apply_patch()` mappt `'FINTO'` |
 
 ## RPCs
@@ -77,7 +78,10 @@ Ausführung siehe „Verifizieren" unten.
 | `respond_join_request(p_request, p_accept)` | Empfänger | Bei Zustimmung entsteht eine normale `lobby_invites`-Zeile an den Anfragenden (dieselbe Mechanik wie `invite_friend_to_lobby`) — kein zweiter Beitritts-Pfad im Client. |
 | `save_push_subscription(p_endpoint, p_p256dh, p_auth)` | jeder authentifizierte Nutzer | Legt das eigene Push-Abo an/aktualisiert es (Upsert auf `endpoint`). |
 | `delete_push_subscription(p_endpoint)` | jeder authentifizierte Nutzer | Entfernt das eigene Push-Abo, z. B. bei widerrufener Berechtigung. |
-| `invite_friend_to_lobby(p_lobby, p_to_user)` | aktives Mitglied **und** bestätigter Freund | Legt eine Einladung an. |
+| `invite_friend_to_lobby(p_lobby, p_to_user)` | aktives Mitglied **und** bestätigter Freund | Legt eine Einladung an oder übernimmt die eines anderen; die eigene erst nach 2 Minuten erneut. |
+| `list_recent_players()` | jeder authentifizierte Nutzer | Accounts, die in den letzten 30 Tagen gleichzeitig in derselben Lobby waren, ohne Freunde und offene Anfragen. |
+| `login_email(p_username, p_discriminator, p_password)` | jeder authentifizierte Nutzer | Adresse zum Namen, **nur bei richtigem Passwort**, sonst `null`. 10 Fehlversuche je Account in 15 Minuten, dann `TOO_MANY_ATTEMPTS`. |
+| `set_account_email(p_email)` | Accounts (keine Gäste) | E-Mail nachtragen oder ändern, gilt sofort. |
 | `list_my_invites()` | Empfänger | Offene Einladungen **inklusive Lobby-Code**, jünger als 24 h — hier angebracht, man wurde ausdrücklich eingeladen. |
 | `decline_invite(p_invite)` | Empfänger | Löscht die Einladung. `join_lobby` räumt sie beim Beitritt selbst ab. |
 
