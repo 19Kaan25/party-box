@@ -40,7 +40,9 @@ die reine Logik prüft [activityLogic.test.js](../../src/games/activityLogic.tes
 - **Schwierigkeit:** Maßstab ist der [Leitfaden](../../docs/activity-karten-leitfaden.md) (schwer
   darzustellen, nie schwer zu wissen). Eingestuft wird **fest nach erwarteter Ratezeit** (3 unter 15 s, 4 bis
   35 s, 5 darüber), nie nach Anteilen — Quote und Prozentverteilung hatten beide zum Auffüllen
-  verleitet, und die 5er waren oft nach Sekunden erraten. Der Validator
+  verleitet, und die 5er waren oft nach Sekunden erraten. Entscheidend ist der Fünf-Sekunden-Test im Leitfaden, viele Handgriffe
+  machen nichts schwer. Pantomime-Begriffe müssen auf jeder Stufe spielbar sein, jede 5 hat einen Spielweg im
+  [Prüfbogen](../../docs/activity-pruefbogen.md). Der Validator
   verlangt nur noch mindestens 10 pro Kategorie und Stufe. Gespeicherte Kategorien alter Lobbys
   filtert `knownCategories()` ([activityUi.js](../../src/games/activityUi.js)).
 - **Wort-Statistik aus echten Partien:** Jeder gezeigte Begriff landet als Ereignis in

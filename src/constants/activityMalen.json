@@ -5,10 +5,6 @@
       "difficulty": 3
     },
     {
-      "word": "Balkon",
-      "difficulty": 4
-    },
-    {
       "word": "Besen",
       "difficulty": 3
     },
@@ -33,10 +29,6 @@
       "difficulty": 3
     },
     {
-      "word": "Fliegenklatsche",
-      "difficulty": 4
-    },
-    {
       "word": "Gießkanne",
       "difficulty": 3
     },
@@ -49,16 +41,8 @@
       "difficulty": 3
     },
     {
-      "word": "Kühlschrank",
-      "difficulty": 4
-    },
-    {
       "word": "Lampe",
       "difficulty": 3
-    },
-    {
-      "word": "Rasenmäher",
-      "difficulty": 4
     },
     {
       "word": "Schlüssel",
@@ -67,10 +51,6 @@
     {
       "word": "Sofa",
       "difficulty": 3
-    },
-    {
-      "word": "Staubsauger",
-      "difficulty": 4
     },
     {
       "word": "Stuhl",
@@ -89,16 +69,28 @@
       "difficulty": 3
     },
     {
-      "word": "Vorhang",
-      "difficulty": 4
+      "word": "Waschmaschine",
+      "difficulty": 3
     },
     {
       "word": "Zahnbürste",
       "difficulty": 3
     },
     {
-      "word": "Ausschlafen",
-      "difficulty": 5
+      "word": "Frühstück im Bett",
+      "difficulty": 3
+    },
+    {
+      "word": "Liegestuhl",
+      "difficulty": 3
+    },
+    {
+      "word": "Schubkarre",
+      "difficulty": 3
+    },
+    {
+      "word": "Balkon",
+      "difficulty": 4
     },
     {
       "word": "Bügelbrett",
@@ -109,7 +101,23 @@
       "difficulty": 4
     },
     {
+      "word": "Einbruch",
+      "difficulty": 4
+    },
+    {
+      "word": "Fliegenklatsche",
+      "difficulty": 4
+    },
+    {
       "word": "Hochbett",
+      "difficulty": 4
+    },
+    {
+      "word": "Hotel Mama",
+      "difficulty": 4
+    },
+    {
+      "word": "Kabelsalat",
       "difficulty": 4
     },
     {
@@ -117,23 +125,47 @@
       "difficulty": 4
     },
     {
-      "word": "Liegestuhl",
+      "word": "Kühlschrank",
       "difficulty": 4
     },
     {
       "word": "Mittagsschlaf",
-      "difficulty": 5
-    },
-    {
-      "word": "Schubkarre",
       "difficulty": 4
     },
     {
-      "word": "Sperrmüll",
-      "difficulty": 5
+      "word": "Nachbar",
+      "difficulty": 4
+    },
+    {
+      "word": "Rasenmäher",
+      "difficulty": 4
+    },
+    {
+      "word": "Rohrbruch",
+      "difficulty": 4
+    },
+    {
+      "word": "Spülmaschine einräumen",
+      "difficulty": 4
+    },
+    {
+      "word": "Staubsauger",
+      "difficulty": 4
+    },
+    {
+      "word": "Stromausfall",
+      "difficulty": 4
     },
     {
       "word": "Umzugskarton",
+      "difficulty": 4
+    },
+    {
+      "word": "Vorhang",
+      "difficulty": 4
+    },
+    {
+      "word": "Wäscheberg bügeln",
       "difficulty": 4
     },
     {
@@ -141,16 +173,12 @@
       "difficulty": 4
     },
     {
-      "word": "Waschmaschine",
-      "difficulty": 3
+      "word": "Ausschlafen",
+      "difficulty": 5
     },
     {
       "word": "Frühjahrsputz",
       "difficulty": 5
-    },
-    {
-      "word": "Frühstück im Bett",
-      "difficulty": 4
     },
     {
       "word": "Hausarrest",
@@ -161,40 +189,40 @@
       "difficulty": 5
     },
     {
-      "word": "Nachbar",
-      "difficulty": 4
-    },
-    {
-      "word": "Nachtruhe",
+      "word": "Nachbarschaftsstreit",
       "difficulty": 5
     },
     {
-      "word": "Rohrbruch im Keller",
-      "difficulty": 4
+      "word": "Putzfimmel",
+      "difficulty": 5
     },
     {
       "word": "Ruhestörung",
       "difficulty": 5
     },
     {
-      "word": "Spülmaschine einräumen",
-      "difficulty": 4
-    },
-    {
-      "word": "Stromausfall beim Abendessen",
+      "word": "Sperrmüll",
       "difficulty": 5
     },
     {
-      "word": "Unordnung",
+      "word": "Staubfänger",
+      "difficulty": 5
+    },
+    {
+      "word": "Steuererklärung",
+      "difficulty": 5
+    },
+    {
+      "word": "Sturmfreie Bude",
+      "difficulty": 5
+    },
+    {
+      "word": "Tapetenwechsel",
       "difficulty": 5
     },
     {
       "word": "Verschlafen",
       "difficulty": 5
-    },
-    {
-      "word": "Wäscheberg bügeln",
-      "difficulty": 4
     }
   ],
   "essen": [
@@ -213,10 +241,6 @@
     {
       "word": "Brot",
       "difficulty": 3
-    },
-    {
-      "word": "Brötchen",
-      "difficulty": 4
     },
     {
       "word": "Cocktail",
@@ -255,19 +279,23 @@
       "difficulty": 3
     },
     {
-      "word": "Sandwich",
-      "difficulty": 4
+      "word": "Pommes mit Ketchup",
+      "difficulty": 3
+    },
+    {
+      "word": "Spaghetti mit Soße",
+      "difficulty": 3
     },
     {
       "word": "Spiegelei",
       "difficulty": 3
     },
     {
-      "word": "Sushi",
-      "difficulty": 4
+      "word": "Tasse",
+      "difficulty": 3
     },
     {
-      "word": "Tasse",
+      "word": "Toaster",
       "difficulty": 3
     },
     {
@@ -279,11 +307,19 @@
       "difficulty": 3
     },
     {
+      "word": "Croissant",
+      "difficulty": 3
+    },
+    {
+      "word": "Abendbrot",
+      "difficulty": 4
+    },
+    {
       "word": "Bäckerei",
       "difficulty": 4
     },
     {
-      "word": "Croissant",
+      "word": "Brötchen",
       "difficulty": 4
     },
     {
@@ -291,12 +327,32 @@
       "difficulty": 4
     },
     {
+      "word": "Diät",
+      "difficulty": 4
+    },
+    {
+      "word": "Dönerspieß",
+      "difficulty": 4
+    },
+    {
+      "word": "Fast Food",
+      "difficulty": 4
+    },
+    {
       "word": "Kaffeemaschine",
       "difficulty": 4
     },
     {
+      "word": "Lasagne",
+      "difficulty": 4
+    },
+    {
+      "word": "Magenknurren",
+      "difficulty": 4
+    },
+    {
       "word": "Mittagessen",
-      "difficulty": 5
+      "difficulty": 4
     },
     {
       "word": "Nudelholz",
@@ -311,43 +367,35 @@
       "difficulty": 4
     },
     {
-      "word": "Pommes mit Ketchup",
-      "difficulty": 3
-    },
-    {
       "word": "Reibe",
       "difficulty": 4
     },
     {
-      "word": "Spaghetti mit Soße",
-      "difficulty": 3
+      "word": "Restaurantbesuch",
+      "difficulty": 4
     },
     {
-      "word": "Toaster",
-      "difficulty": 3
+      "word": "Sandwich",
+      "difficulty": 4
+    },
+    {
+      "word": "Sushi",
+      "difficulty": 4
+    },
+    {
+      "word": "Vegetarier",
+      "difficulty": 4
     },
     {
       "word": "Waffeleisen",
       "difficulty": 4
     },
     {
-      "word": "Abendbrot",
+      "word": "Feinschmecker",
       "difficulty": 5
     },
     {
-      "word": "Diät",
-      "difficulty": 5
-    },
-    {
-      "word": "Dönerspieß",
-      "difficulty": 4
-    },
-    {
-      "word": "Fast Food",
-      "difficulty": 4
-    },
-    {
-      "word": "Geschmack",
+      "word": "Geheimrezept",
       "difficulty": 5
     },
     {
@@ -355,35 +403,27 @@
       "difficulty": 5
     },
     {
-      "word": "Kantine",
+      "word": "Hungerstreik",
       "difficulty": 5
     },
     {
-      "word": "Lasagne",
-      "difficulty": 4
+      "word": "Katerfrühstück",
+      "difficulty": 5
     },
     {
       "word": "Lebensmittelvergiftung",
       "difficulty": 5
     },
     {
-      "word": "Magenknurren",
+      "word": "Mitternachtssnack",
       "difficulty": 5
     },
     {
-      "word": "Nachtisch",
+      "word": "Resteessen",
       "difficulty": 5
     },
     {
-      "word": "Restaurantbesuch",
-      "difficulty": 4
-    },
-    {
-      "word": "Reste essen",
-      "difficulty": 5
-    },
-    {
-      "word": "Schlemmen",
+      "word": "Selbstbedienung",
       "difficulty": 5
     },
     {
@@ -392,6 +432,10 @@
     },
     {
       "word": "Sonntagsbraten",
+      "difficulty": 5
+    },
+    {
+      "word": "Tischmanieren",
       "difficulty": 5
     },
     {
@@ -409,8 +453,8 @@
       "difficulty": 3
     },
     {
-      "word": "Detektiv",
-      "difficulty": 4
+      "word": "Bauarbeiter",
+      "difficulty": 3
     },
     {
       "word": "Feuerwehrmann",
@@ -421,24 +465,24 @@
       "difficulty": 3
     },
     {
-      "word": "Kapitän",
-      "difficulty": 4
-    },
-    {
-      "word": "Putzfrau",
+      "word": "Koch",
       "difficulty": 3
     },
     {
-      "word": "Richter",
-      "difficulty": 4
+      "word": "Lehrer",
+      "difficulty": 3
+    },
+    {
+      "word": "Maler auf Leiter",
+      "difficulty": 3
     },
     {
       "word": "Soldat",
       "difficulty": 3
     },
     {
-      "word": "Tierarzt",
-      "difficulty": 4
+      "word": "Zahnarzt",
+      "difficulty": 3
     },
     {
       "word": "Bademeister",
@@ -453,20 +497,32 @@
       "difficulty": 4
     },
     {
+      "word": "Detektiv",
+      "difficulty": 4
+    },
+    {
       "word": "Friseursalon",
       "difficulty": 4
     },
     {
       "word": "Homeoffice",
-      "difficulty": 5
+      "difficulty": 4
     },
     {
       "word": "Jäger",
       "difficulty": 4
     },
     {
-      "word": "Maler auf Leiter",
-      "difficulty": 3
+      "word": "Kaffeepause im Büro",
+      "difficulty": 4
+    },
+    {
+      "word": "Kapitän",
+      "difficulty": 4
+    },
+    {
+      "word": "Karriereleiter",
+      "difficulty": 4
     },
     {
       "word": "Mechaniker",
@@ -477,7 +533,19 @@
       "difficulty": 4
     },
     {
+      "word": "Müllabfuhr",
+      "difficulty": 4
+    },
+    {
+      "word": "Pizzabote",
+      "difficulty": 4
+    },
+    {
       "word": "Polizist bei Kontrolle",
+      "difficulty": 4
+    },
+    {
+      "word": "Putzfrau",
       "difficulty": 4
     },
     {
@@ -485,7 +553,27 @@
       "difficulty": 4
     },
     {
+      "word": "Richter",
+      "difficulty": 4
+    },
+    {
+      "word": "Schaffner",
+      "difficulty": 4
+    },
+    {
       "word": "Schäfer",
+      "difficulty": 4
+    },
+    {
+      "word": "Schneider",
+      "difficulty": 4
+    },
+    {
+      "word": "Streik",
+      "difficulty": 4
+    },
+    {
+      "word": "Tierarzt",
       "difficulty": 4
     },
     {
@@ -501,20 +589,24 @@
       "difficulty": 5
     },
     {
-      "word": "Feierabend",
+      "word": "Betriebsklima",
       "difficulty": 5
     },
     {
-      "word": "Förster",
+      "word": "Blaumachen",
+      "difficulty": 5
+    },
+    {
+      "word": "Dolmetscher",
+      "difficulty": 5
+    },
+    {
+      "word": "Feierabend",
       "difficulty": 5
     },
     {
       "word": "Gehaltserhöhung",
       "difficulty": 5
-    },
-    {
-      "word": "Kaffeepause im Büro",
-      "difficulty": 4
     },
     {
       "word": "Kündigung",
@@ -525,44 +617,20 @@
       "difficulty": 5
     },
     {
-      "word": "Müllabfuhr am Morgen",
-      "difficulty": 4
-    },
-    {
-      "word": "Pizzabote",
-      "difficulty": 4
-    },
-    {
-      "word": "Schaffner",
+      "word": "Praktikant",
       "difficulty": 5
     },
     {
-      "word": "Schneider",
-      "difficulty": 4
+      "word": "Ruhestand",
+      "difficulty": 5
     },
     {
-      "word": "Streik",
+      "word": "Traumberuf",
       "difficulty": 5
     },
     {
       "word": "Vorstellungsgespräch",
       "difficulty": 5
-    },
-    {
-      "word": "Koch",
-      "difficulty": 3
-    },
-    {
-      "word": "Zahnarzt",
-      "difficulty": 3
-    },
-    {
-      "word": "Lehrer",
-      "difficulty": 3
-    },
-    {
-      "word": "Bauarbeiter",
-      "difficulty": 3
     }
   ],
   "unterwegs": [
@@ -599,6 +667,10 @@
       "difficulty": 3
     },
     {
+      "word": "Krankenwagen",
+      "difficulty": 3
+    },
+    {
       "word": "Motorrad",
       "difficulty": 3
     },
@@ -607,11 +679,19 @@
       "difficulty": 3
     },
     {
+      "word": "Zebrastreifen",
+      "difficulty": 3
+    },
+    {
       "word": "Zug",
       "difficulty": 3
     },
     {
       "word": "Bagger",
+      "difficulty": 3
+    },
+    {
+      "word": "Autobahnstau",
       "difficulty": 4
     },
     {
@@ -623,7 +703,23 @@
       "difficulty": 4
     },
     {
+      "word": "Busfahrt im Regen",
+      "difficulty": 4
+    },
+    {
       "word": "Einbahnstraße",
+      "difficulty": 4
+    },
+    {
+      "word": "Fahrradpanne",
+      "difficulty": 4
+    },
+    {
+      "word": "Fahrstuhl steckt fest",
+      "difficulty": 4
+    },
+    {
+      "word": "Flugangst",
       "difficulty": 4
     },
     {
@@ -631,12 +727,20 @@
       "difficulty": 4
     },
     {
-      "word": "Führerschein",
-      "difficulty": 5
+      "word": "Flohmarkt",
+      "difficulty": 4
     },
     {
-      "word": "Krankenwagen",
-      "difficulty": 3
+      "word": "Führerschein",
+      "difficulty": 4
+    },
+    {
+      "word": "Geisterfahrer",
+      "difficulty": 4
+    },
+    {
+      "word": "Kassenschlange",
+      "difficulty": 4
     },
     {
       "word": "Müllauto",
@@ -647,11 +751,31 @@
       "difficulty": 4
     },
     {
+      "word": "Passkontrolle",
+      "difficulty": 4
+    },
+    {
+      "word": "Reisefieber",
+      "difficulty": 4
+    },
+    {
       "word": "Sackgasse",
       "difficulty": 4
     },
     {
       "word": "Schulbus",
+      "difficulty": 4
+    },
+    {
+      "word": "Schwarzfahren",
+      "difficulty": 4
+    },
+    {
+      "word": "Stadtrundfahrt",
+      "difficulty": 4
+    },
+    {
+      "word": "Strafzettel",
       "difficulty": 4
     },
     {
@@ -671,11 +795,15 @@
       "difficulty": 4
     },
     {
-      "word": "Zebrastreifen",
-      "difficulty": 3
+      "word": "Verspätung",
+      "difficulty": 4
     },
     {
-      "word": "Autobahnstau",
+      "word": "Wochenmarkt",
+      "difficulty": 4
+    },
+    {
+      "word": "Wohnungssuche",
       "difficulty": 4
     },
     {
@@ -687,23 +815,11 @@
       "difficulty": 5
     },
     {
-      "word": "Busfahrt im Regen",
-      "difficulty": 4
+      "word": "Blinder Passagier",
+      "difficulty": 5
     },
     {
-      "word": "Fahrradreparatur am Straßenrand",
-      "difficulty": 4
-    },
-    {
-      "word": "Fahrstuhl steckt fest",
-      "difficulty": 4
-    },
-    {
-      "word": "Falschparker mit Strafzettel",
-      "difficulty": 4
-    },
-    {
-      "word": "Flugangst",
+      "word": "Fahrerflucht",
       "difficulty": 5
     },
     {
@@ -711,20 +827,12 @@
       "difficulty": 5
     },
     {
-      "word": "Kassenschlange",
-      "difficulty": 4
-    },
-    {
-      "word": "Passkontrolle",
+      "word": "Jetlag",
       "difficulty": 5
     },
     {
-      "word": "Pauschalurlaub",
+      "word": "Kaufrausch",
       "difficulty": 5
-    },
-    {
-      "word": "Reisefieber",
-      "difficulty": 4
     },
     {
       "word": "Rushhour",
@@ -732,18 +840,6 @@
     },
     {
       "word": "Schlussverkauf",
-      "difficulty": 5
-    },
-    {
-      "word": "Schwarzfahren",
-      "difficulty": 5
-    },
-    {
-      "word": "Stadtrundfahrt",
-      "difficulty": 5
-    },
-    {
-      "word": "Verspätung",
       "difficulty": 5
     },
     {
@@ -756,10 +852,6 @@
     },
     {
       "word": "Wocheneinkauf",
-      "difficulty": 5
-    },
-    {
-      "word": "Wochenmarkt",
       "difficulty": 5
     }
   ],
@@ -781,10 +873,6 @@
       "difficulty": 3
     },
     {
-      "word": "Haifischflosse",
-      "difficulty": 3
-    },
-    {
       "word": "Hirsch",
       "difficulty": 3
     },
@@ -797,12 +885,12 @@
       "difficulty": 3
     },
     {
-      "word": "Kuh",
+      "word": "Krabbe",
       "difficulty": 3
     },
     {
-      "word": "Küken",
-      "difficulty": 4
+      "word": "Kuh",
+      "difficulty": 3
     },
     {
       "word": "Marienkäfer",
@@ -813,11 +901,15 @@
       "difficulty": 3
     },
     {
-      "word": "Nashorn",
-      "difficulty": 4
+      "word": "Pfau",
+      "difficulty": 3
     },
     {
-      "word": "Pfau",
+      "word": "Qualle",
+      "difficulty": 3
+    },
+    {
+      "word": "Raupe wird Schmetterling",
       "difficulty": 3
     },
     {
@@ -837,6 +929,10 @@
       "difficulty": 3
     },
     {
+      "word": "Vogelnest",
+      "difficulty": 3
+    },
+    {
       "word": "Wal",
       "difficulty": 3
     },
@@ -849,7 +945,19 @@
       "difficulty": 3
     },
     {
+      "word": "Nashorn",
+      "difficulty": 3
+    },
+    {
+      "word": "Angsthase",
+      "difficulty": 4
+    },
+    {
       "word": "Bär klaut Honig",
+      "difficulty": 4
+    },
+    {
+      "word": "Biber",
       "difficulty": 4
     },
     {
@@ -861,19 +969,27 @@
       "difficulty": 4
     },
     {
+      "word": "Eselsbrücke",
+      "difficulty": 4
+    },
+    {
       "word": "Flusspferd",
-      "difficulty": 5
+      "difficulty": 4
+    },
+    {
+      "word": "Fuchs im Hühnerstall",
+      "difficulty": 4
     },
     {
       "word": "Huhn",
       "difficulty": 4
     },
     {
-      "word": "Krabbe",
-      "difficulty": 3
+      "word": "Krokodilstränen",
+      "difficulty": 4
     },
     {
-      "word": "Kühe auf Weide",
+      "word": "Küken",
       "difficulty": 4
     },
     {
@@ -881,95 +997,39 @@
       "difficulty": 4
     },
     {
-      "word": "Qualle",
-      "difficulty": 3
-    },
-    {
-      "word": "Stachelschwein",
-      "difficulty": 4
-    },
-    {
-      "word": "Streichelzoo",
-      "difficulty": 5
-    },
-    {
-      "word": "Tierheim",
-      "difficulty": 5
-    },
-    {
-      "word": "Tukan",
-      "difficulty": 4
-    },
-    {
-      "word": "Vogelnest",
-      "difficulty": 3
-    },
-    {
-      "word": "Walross",
-      "difficulty": 4
-    },
-    {
-      "word": "Winterschlaf",
-      "difficulty": 4
-    },
-    {
-      "word": "Aussterben",
-      "difficulty": 5
-    },
-    {
-      "word": "Beute",
-      "difficulty": 5
-    },
-    {
-      "word": "Biber",
-      "difficulty": 4
-    },
-    {
-      "word": "Dachs",
-      "difficulty": 5
-    },
-    {
-      "word": "Falke",
-      "difficulty": 5
-    },
-    {
-      "word": "Fuchs im Hühnerstall",
-      "difficulty": 4
-    },
-    {
-      "word": "Fütterung",
-      "difficulty": 5
-    },
-    {
-      "word": "Haustier",
-      "difficulty": 5
-    },
-    {
-      "word": "Krähe",
-      "difficulty": 5
-    },
-    {
       "word": "Leopard",
       "difficulty": 4
-    },
-    {
-      "word": "Raupe wird Schmetterling",
-      "difficulty": 3
     },
     {
       "word": "Reh",
       "difficulty": 4
     },
     {
-      "word": "Rudel",
-      "difficulty": 5
+      "word": "Schneckentempo",
+      "difficulty": 4
     },
     {
-      "word": "Schwarm",
-      "difficulty": 5
+      "word": "Stachelschwein",
+      "difficulty": 4
+    },
+    {
+      "word": "Tierheim",
+      "difficulty": 4
+    },
+    {
+      "word": "Trojanisches Pferd",
+      "difficulty": 4
     },
     {
       "word": "Truthahn",
+      "difficulty": 4
+    },
+    {
+      "word": "Tukan",
+      "difficulty": 4
+    },
+    {
+      "word": "Walross",
       "difficulty": 4
     },
     {
@@ -977,8 +1037,68 @@
       "difficulty": 4
     },
     {
+      "word": "Winterschlaf",
+      "difficulty": 4
+    },
+    {
       "word": "Zugvögel im Herbst",
       "difficulty": 4
+    },
+    {
+      "word": "Raubtierfütterung",
+      "difficulty": 4
+    },
+    {
+      "word": "Aussterben",
+      "difficulty": 5
+    },
+    {
+      "word": "Katzenjammer",
+      "difficulty": 5
+    },
+    {
+      "word": "Kuhhandel",
+      "difficulty": 5
+    },
+    {
+      "word": "Lockvogel",
+      "difficulty": 5
+    },
+    {
+      "word": "Pechvogel",
+      "difficulty": 5
+    },
+    {
+      "word": "Rabenmutter",
+      "difficulty": 5
+    },
+    {
+      "word": "Schmutzfink",
+      "difficulty": 5
+    },
+    {
+      "word": "Spaßvogel",
+      "difficulty": 5
+    },
+    {
+      "word": "Streichelzoo",
+      "difficulty": 5
+    },
+    {
+      "word": "Stubentiger",
+      "difficulty": 5
+    },
+    {
+      "word": "Versuchskaninchen",
+      "difficulty": 5
+    },
+    {
+      "word": "Vogelperspektive",
+      "difficulty": 5
+    },
+    {
+      "word": "Wolf im Schafspelz",
+      "difficulty": 5
     }
   ],
   "natur": [
@@ -1071,6 +1191,10 @@
       "difficulty": 3
     },
     {
+      "word": "Tulpe",
+      "difficulty": 3
+    },
+    {
       "word": "Vulkan",
       "difficulty": 3
     },
@@ -1079,16 +1203,40 @@
       "difficulty": 3
     },
     {
+      "word": "Hütte im Schnee",
+      "difficulty": 3
+    },
+    {
+      "word": "Kirschbaum",
+      "difficulty": 3
+    },
+    {
+      "word": "Bergsee",
+      "difficulty": 4
+    },
+    {
+      "word": "Dschungel",
+      "difficulty": 4
+    },
+    {
       "word": "Eisberg",
       "difficulty": 4
     },
     {
-      "word": "Flut",
-      "difficulty": 5
+      "word": "Eiszeit",
+      "difficulty": 4
+    },
+    {
+      "word": "Erderwärmung",
+      "difficulty": 4
     },
     {
       "word": "Frühling",
-      "difficulty": 5
+      "difficulty": 4
+    },
+    {
+      "word": "Gänseblümchen",
+      "difficulty": 4
     },
     {
       "word": "Gewitter über Feld",
@@ -1099,19 +1247,19 @@
       "difficulty": 4
     },
     {
+      "word": "Herbstwald mit Pilzen",
+      "difficulty": 4
+    },
+    {
       "word": "Hitzewelle",
-      "difficulty": 5
+      "difficulty": 4
     },
     {
       "word": "Höhle",
       "difficulty": 4
     },
     {
-      "word": "Hütte im Schnee",
-      "difficulty": 4
-    },
-    {
-      "word": "Kirschbaum",
+      "word": "Jahreszeiten",
       "difficulty": 4
     },
     {
@@ -1120,7 +1268,15 @@
     },
     {
       "word": "Polarlicht",
-      "difficulty": 5
+      "difficulty": 4
+    },
+    {
+      "word": "Sonnenfinsternis",
+      "difficulty": 4
+    },
+    {
+      "word": "Steinlawine",
+      "difficulty": 4
     },
     {
       "word": "Sturm auf See",
@@ -1131,8 +1287,8 @@
       "difficulty": 4
     },
     {
-      "word": "Tulpe",
-      "difficulty": 3
+      "word": "Trauerweide",
+      "difficulty": 4
     },
     {
       "word": "Vollmondnacht",
@@ -1143,52 +1299,48 @@
       "difficulty": 4
     },
     {
+      "word": "Luftverschmutzung",
+      "difficulty": 4
+    },
+    {
+      "word": "Nachtfrost",
+      "difficulty": 4
+    },
+    {
+      "word": "Tauwetter",
+      "difficulty": 4
+    },
+    {
       "word": "Aprilwetter",
       "difficulty": 5
     },
     {
-      "word": "Bergsee mit Spiegelung",
-      "difficulty": 4
-    },
-    {
-      "word": "Dämmerung",
+      "word": "Dürre",
       "difficulty": 5
     },
     {
-      "word": "Dschungel",
+      "word": "Ebbe und Flut",
       "difficulty": 5
     },
     {
-      "word": "Eiszeit",
+      "word": "Echo",
       "difficulty": 5
     },
     {
-      "word": "Erderwärmung",
-      "difficulty": 4
-    },
-    {
-      "word": "Gänseblümchen",
-      "difficulty": 4
-    },
-    {
-      "word": "Gletscher",
+      "word": "Frühjahrsmüdigkeit",
       "difficulty": 5
     },
     {
-      "word": "Herbstwald mit Pilzen",
-      "difficulty": 4
-    },
-    {
-      "word": "Jahreszeit",
+      "word": "Heuschnupfen",
       "difficulty": 5
     },
     {
-      "word": "Schwüle",
+      "word": "Naturkatastrophe",
       "difficulty": 5
     },
     {
-      "word": "Steinlawine",
-      "difficulty": 4
+      "word": "Schneechaos",
+      "difficulty": 5
     },
     {
       "word": "Sturmflut",
@@ -1199,11 +1351,7 @@
       "difficulty": 5
     },
     {
-      "word": "Tauwetter",
-      "difficulty": 5
-    },
-    {
-      "word": "Trauerweide",
+      "word": "Treibhauseffekt",
       "difficulty": 5
     }
   ],
@@ -1245,11 +1393,15 @@
       "difficulty": 3
     },
     {
-      "word": "Kletterwand",
-      "difficulty": 4
+      "word": "Pokal",
+      "difficulty": 3
     },
     {
-      "word": "Pokal",
+      "word": "Rollschuh",
+      "difficulty": 3
+    },
+    {
+      "word": "Schach",
       "difficulty": 3
     },
     {
@@ -1258,6 +1410,10 @@
     },
     {
       "word": "Schlittschuhe",
+      "difficulty": 3
+    },
+    {
+      "word": "Siegerpodest",
       "difficulty": 3
     },
     {
@@ -1285,11 +1441,23 @@
       "difficulty": 3
     },
     {
+      "word": "Rote Karte",
+      "difficulty": 3
+    },
+    {
+      "word": "Anpfiff",
+      "difficulty": 4
+    },
+    {
       "word": "Bergsteiger",
       "difficulty": 4
     },
     {
       "word": "Boxring",
+      "difficulty": 4
+    },
+    {
+      "word": "Eigentor",
       "difficulty": 4
     },
     {
@@ -1301,7 +1469,7 @@
       "difficulty": 4
     },
     {
-      "word": "Elfmeter beim Fußball",
+      "word": "Elfmeter",
       "difficulty": 4
     },
     {
@@ -1309,7 +1477,19 @@
       "difficulty": 4
     },
     {
+      "word": "Fußballstadion",
+      "difficulty": 4
+    },
+    {
       "word": "Golfplatz",
+      "difficulty": 4
+    },
+    {
+      "word": "Kletterwand",
+      "difficulty": 4
+    },
+    {
+      "word": "Muskelkater",
       "difficulty": 4
     },
     {
@@ -1321,24 +1501,16 @@
       "difficulty": 4
     },
     {
-      "word": "Rollschuh",
-      "difficulty": 3
-    },
-    {
-      "word": "Rote Karte",
+      "word": "Schwalbe",
       "difficulty": 4
-    },
-    {
-      "word": "Schach",
-      "difficulty": 3
     },
     {
       "word": "Schwebebalken",
       "difficulty": 4
     },
     {
-      "word": "Siegerpodest",
-      "difficulty": 3
+      "word": "Skatepark",
+      "difficulty": 4
     },
     {
       "word": "Skipiste",
@@ -1365,11 +1537,11 @@
       "difficulty": 4
     },
     {
-      "word": "Abstieg",
+      "word": "Abseits",
       "difficulty": 5
     },
     {
-      "word": "Anpfiff",
+      "word": "Außenseiter",
       "difficulty": 5
     },
     {
@@ -1381,23 +1553,27 @@
       "difficulty": 5
     },
     {
-      "word": "Dressur",
-      "difficulty": 5
-    },
-    {
       "word": "Ersatzbank",
       "difficulty": 5
     },
     {
-      "word": "Fußballstadion",
-      "difficulty": 4
+      "word": "Fairplay",
+      "difficulty": 5
+    },
+    {
+      "word": "Fehlstart",
+      "difficulty": 5
+    },
+    {
+      "word": "Fotofinish",
+      "difficulty": 5
     },
     {
       "word": "Halbzeit",
       "difficulty": 5
     },
     {
-      "word": "Meisterschaft",
+      "word": "Heimvorteil",
       "difficulty": 5
     },
     {
@@ -1405,7 +1581,7 @@
       "difficulty": 5
     },
     {
-      "word": "Schlusspfiff",
+      "word": "Schlechter Verlierer",
       "difficulty": 5
     },
     {
@@ -1413,19 +1589,11 @@
       "difficulty": 5
     },
     {
-      "word": "Skatepark",
-      "difficulty": 4
-    },
-    {
       "word": "Spielverderber",
       "difficulty": 5
     },
     {
-      "word": "Sportunterricht",
-      "difficulty": 5
-    },
-    {
-      "word": "Trainingslager",
+      "word": "Unentschieden",
       "difficulty": 5
     },
     {
@@ -1438,6 +1606,10 @@
     }
   ],
   "freizeit": [
+    {
+      "word": "Achterbahn",
+      "difficulty": 3
+    },
     {
       "word": "Angel",
       "difficulty": 3
@@ -1499,15 +1671,19 @@
       "difficulty": 3
     },
     {
-      "word": "Lebkuchenhaus",
-      "difficulty": 4
-    },
-    {
       "word": "Luftballon",
       "difficulty": 3
     },
     {
       "word": "Mikrofon",
+      "difficulty": 3
+    },
+    {
+      "word": "Notenschlüssel",
+      "difficulty": 3
+    },
+    {
+      "word": "Ohrwurm",
       "difficulty": 3
     },
     {
@@ -1547,31 +1723,31 @@
       "difficulty": 3
     },
     {
-      "word": "Wasserrutsche",
-      "difficulty": 4
+      "word": "Trompete",
+      "difficulty": 3
     },
     {
       "word": "Weihnachtsbaum",
       "difficulty": 3
     },
     {
-      "word": "Wunderkerze",
-      "difficulty": 4
+      "word": "Weihnachtsmann mit Schlitten",
+      "difficulty": 3
     },
     {
       "word": "Zauberer mit Hase",
       "difficulty": 3
     },
     {
-      "word": "Zauberhut",
-      "difficulty": 4
-    },
-    {
       "word": "Zelt",
       "difficulty": 3
     },
     {
-      "word": "Achterbahn",
+      "word": "Wasserrutsche",
+      "difficulty": 3
+    },
+    {
+      "word": "Zauberhut",
       "difficulty": 3
     },
     {
@@ -1583,10 +1759,6 @@
       "difficulty": 4
     },
     {
-      "word": "Bescherung",
-      "difficulty": 5
-    },
-    {
       "word": "Campingplatz",
       "difficulty": 4
     },
@@ -1595,8 +1767,16 @@
       "difficulty": 4
     },
     {
+      "word": "Durst",
+      "difficulty": 4
+    },
+    {
       "word": "Filmabend",
-      "difficulty": 5
+      "difficulty": 4
+    },
+    {
+      "word": "Filmdreh am Set",
+      "difficulty": 4
     },
     {
       "word": "Flöte",
@@ -1611,6 +1791,10 @@
       "difficulty": 4
     },
     {
+      "word": "Glückspilz",
+      "difficulty": 4
+    },
+    {
       "word": "Grillparty im Garten",
       "difficulty": 4
     },
@@ -1619,16 +1803,8 @@
       "difficulty": 4
     },
     {
-      "word": "Gute Laune",
-      "difficulty": 5
-    },
-    {
       "word": "Halloween-Party",
       "difficulty": 4
-    },
-    {
-      "word": "Heiligabend",
-      "difficulty": 5
     },
     {
       "word": "Hochzeitstorte anschneiden",
@@ -1639,7 +1815,19 @@
       "difficulty": 4
     },
     {
+      "word": "Karaoke-Abend",
+      "difficulty": 4
+    },
+    {
+      "word": "Karnevalsumzug",
+      "difficulty": 4
+    },
+    {
       "word": "Karussell",
+      "difficulty": 4
+    },
+    {
+      "word": "Kater",
       "difficulty": 4
     },
     {
@@ -1651,12 +1839,24 @@
       "difficulty": 4
     },
     {
+      "word": "Kostümparty",
+      "difficulty": 4
+    },
+    {
+      "word": "Lampenfieber",
+      "difficulty": 4
+    },
+    {
+      "word": "Lebkuchenhaus",
+      "difficulty": 4
+    },
+    {
       "word": "Musiker",
       "difficulty": 4
     },
     {
-      "word": "Notenschlüssel",
-      "difficulty": 3
+      "word": "Picknick im Park",
+      "difficulty": 4
     },
     {
       "word": "Ritterturnier",
@@ -1671,6 +1871,10 @@
       "difficulty": 4
     },
     {
+      "word": "Schnapsidee",
+      "difficulty": 4
+    },
+    {
       "word": "Schneeballschlacht",
       "difficulty": 4
     },
@@ -1679,8 +1883,8 @@
       "difficulty": 4
     },
     {
-      "word": "Sommerferien",
-      "difficulty": 5
+      "word": "Spieleabend",
+      "difficulty": 4
     },
     {
       "word": "Strandkorb",
@@ -1691,20 +1895,24 @@
       "difficulty": 4
     },
     {
-      "word": "Trompete",
-      "difficulty": 3
-    },
-    {
-      "word": "Überraschungsparty",
-      "difficulty": 5
+      "word": "Tanzabend im Club",
+      "difficulty": 4
     },
     {
       "word": "Wanderstiefel",
       "difficulty": 4
     },
     {
-      "word": "Weihnachtsmann mit Schlitten",
-      "difficulty": 3
+      "word": "Weihnachtsfeier",
+      "difficulty": 4
+    },
+    {
+      "word": "Weihnachtsmarkt",
+      "difficulty": 4
+    },
+    {
+      "word": "Wunderkerze",
+      "difficulty": 4
     },
     {
       "word": "Zeltlager am See",
@@ -1715,35 +1923,51 @@
       "difficulty": 5
     },
     {
-      "word": "Durst",
-      "difficulty": 4
-    },
-    {
-      "word": "Entspannung",
+      "word": "Bescherung",
       "difficulty": 5
     },
     {
-      "word": "Filmdreh am Set",
-      "difficulty": 4
+      "word": "Blind Date",
+      "difficulty": 5
+    },
+    {
+      "word": "Doppelgänger",
+      "difficulty": 5
+    },
+    {
+      "word": "Eifersucht",
+      "difficulty": 5
+    },
+    {
+      "word": "Fernweh",
+      "difficulty": 5
     },
     {
       "word": "Geburtstagsständchen",
       "difficulty": 5
     },
     {
-      "word": "Karaoke-Abend",
-      "difficulty": 4
-    },
-    {
-      "word": "Karnevalsumzug",
+      "word": "Gerücht",
       "difficulty": 5
     },
     {
-      "word": "Kater",
-      "difficulty": 4
+      "word": "Gruppenzwang",
+      "difficulty": 5
     },
     {
-      "word": "Kostümparty",
+      "word": "Heiligabend",
+      "difficulty": 5
+    },
+    {
+      "word": "Heimweh",
+      "difficulty": 5
+    },
+    {
+      "word": "Klassentreffen",
+      "difficulty": 5
+    },
+    {
+      "word": "Langeweile",
       "difficulty": 5
     },
     {
@@ -1751,40 +1975,24 @@
       "difficulty": 5
     },
     {
-      "word": "Ohrwurm",
-      "difficulty": 3
-    },
-    {
-      "word": "Partystimmung",
+      "word": "Schadenfreude",
       "difficulty": 5
     },
     {
-      "word": "Picknick im Park",
-      "difficulty": 4
+      "word": "Sommerferien",
+      "difficulty": 5
     },
     {
       "word": "Sonntagsspaziergang",
       "difficulty": 5
     },
     {
-      "word": "Spieleabend",
+      "word": "Überraschungsparty",
       "difficulty": 5
     },
     {
-      "word": "Tanzabend im Club",
-      "difficulty": 4
-    },
-    {
-      "word": "Urlaubsstimmung",
+      "word": "Vorfreude",
       "difficulty": 5
-    },
-    {
-      "word": "Weihnachtsfeier",
-      "difficulty": 5
-    },
-    {
-      "word": "Weihnachtsmarkt",
-      "difficulty": 4
     },
     {
       "word": "Wiedersehen",
@@ -1792,6 +2000,10 @@
     },
     {
       "word": "Wochenende",
+      "difficulty": 5
+    },
+    {
+      "word": "Zeitreise",
       "difficulty": 5
     }
   ]

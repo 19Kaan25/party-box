@@ -20,10 +20,17 @@ begabt, aber er gibt sich Mühe. Gezählt wird ab dem Moment, in dem er loslegt.
 schwersten 30 % als Stufe 5. Dadurch rutschte Leichtes in Stufe 5, nur um den Anteil zu füllen. Heute darf eine Stufe
 kleiner sein. Fehlen einer Kategorie Begriffe, kommen neue dazu, die wirklich zu der Stufe passen.
 
-**Drei Fragen helfen beim Einstufen:**
-1. Was zeichnet, zeigt oder sagt ein normaler Spieler in den ersten fünf Sekunden, und was ruft das Team dann? Sitzt das, ist es eine 3.
-2. Gibt es ein Wortspiel oder Teilbilder? „Ohrwurm“ (Ohr plus Wurm) und „Reisefieber“ (Koffer plus Thermometer) sind gezeichnet leicht, obwohl sie abstrakt klingen.
-3. Gibt es einen näherliegenden Nachbarn, den alle zuerst rufen (Eisbär: „Bär“, Kobra: „Schlange“)? Dann ist es eher 4 oder 5.
+**Der Fünf-Sekunden-Test entscheidet:** Was zeichnet, zeigt oder sagt ein normaler Spieler in den ersten fünf Sekunden, und was ruft das Team dann?
+- **3:** Es ruft den Begriff. Man weiß sofort, was man machen muss, und jeder erkennt es („Kontaktlinse einsetzen“, „Schlafwandeln“).
+- **4:** Es ruft etwas aus der richtigen Ecke, das genaue Wort braucht einen zweiten Hinweis („Bad putzen“, „Reisefieber“).
+- **5:** Für das Wort gibt es keinen fertigen Einstieg. Der Darsteller muss sich einen Weg ausdenken, das Team muss kombinieren („Schwarzfahren“, „Zugabe“).
+
+**Viele Handgriffe machen einen Begriff nicht schwer.** Im Zweifel gilt die leichtere Stufe.
+
+**Zwei weitere Fragen helfen beim Einstufen:**
+1. Gibt es ein Wortspiel oder Teilbilder? „Ohrwurm“ (Ohr plus Wurm) und „Reisefieber“ (Koffer plus Thermometer) sind gezeichnet leicht, obwohl sie abstrakt klingen.
+2. Gibt es einen näherliegenden Nachbarn, den alle zuerst rufen (Eisbär: „Bär“, Kobra: „Schlange“)? Dann ist es eher eine 4.
+   Eine 5 wird es dadurch nie: Was nur durch Verwechslung schwer ist (Krähe, Falke, Puma), ist Glückssache und kommt raus.
 
 **Länge ist kein Maßstab.** „Polizist bei Kontrolle“ ist nicht schwerer als „Polizist“, denn das
 Erkennbare ist sofort da, und der Rest kommt von allein. Eine Wortgruppe darf nur eine höhere Stufe
@@ -56,24 +63,27 @@ bekommen, wenn ihr Kern selbst schwer darzustellen ist.
   Sternschnuppe (eher 3, die Form ist eindeutig).
 - **5:** ein Zustand, Gefühl, Zeitpunkt oder Vorgang ohne feste Form, oder ein Begriff, den man nur
   über zwei oder drei Teilbilder erschließt.
-  *Gut:* Heimweh, Mittagspause, Gerücht, Ausverkauf, Muskelkater, Feierabend, Erkältung, Urlaubsende.
+  *Gut:* Heimweh, Mittagspause, Gerücht, Schlussverkauf, Feierabend, Blinder Passagier.
   *Falsch als 5:* Nashorn, Schildkröte, Geburtstagstorte (alle sofort erkennbar, also 3–4),
   Spaghetti mit Soße (Länge macht keine 5).
 
 ### Pantomime (`activityPantomime.json`)
+
+**Auf jeder Stufe gilt: Man muss es mit dem Körper spielen können.** Der Begriff braucht eine Handlung, eine Figur oder eine Situation.
+Raus müssen Gegenstände, Orte und Begriffe ohne Handlung („Rauchmelder“, „Futternapf“, „Vegetarier“, „Reisebüro“).
 
 - **3:** eine Tätigkeit oder ein Tier mit einer einzigen, allgemein bekannten Geste.
   *Gut:* Zähneputzen, Schwimmen, Affe, Telefonieren, Boxen. *Falsch als 3:* Krebs, Gans
   (keine eindeutige Geste, eher 4).
 - **4:** eine Tätigkeit oder ein Beruf, der eine kurze Abfolge braucht, oder ein Tier, das nur über
   ein Merkmal erkennbar ist.
-  *Gut:* Reifen wechseln, Pilot, Flamingo, Zwiebeln schneiden, Torwart. *Falsch als 4:* Kochen
+  *Gut:* Reifen wechseln, Pilot, Bad putzen, Geisterfahrer, Schlüssel vergessen. *Falsch als 4:* Kochen
   (zu leicht), Steuererklärung (das ist eine 5).
-- **5:** Dinge, Orte oder abstrakte Begriffe ohne typische Bewegung. Der Darsteller muss umschreiben,
-  etwa durch eine Geschichte, eine Reaktion oder das Zerlegen des Begriffs.
-  *Gut:* Sonnenfinsternis, Pfandflasche, Ferien, Steuererklärung, Funkloch, Langeweile,
-  Wohnungsbesichtigung, Ebbe und Flut. *Falsch als 5:* Pilot, Delfin, Stier, Müllmann, Torwart,
-  Bodybuilder (eine klare Geste reicht, also 3–4).
+- **5:** eine Situation, ein Gefühl oder eine Redewendung ohne fertige Geste, die sich aber als kleine Geschichte oder aus zwei
+  Teilen spielen lässt. **Pflicht ist ein Spielweg in einem Satz** (steht im [Prüfbogen](activity-pruefbogen.md)). Wer keinen
+  findet, streicht den Begriff.
+  *Gut:* Schwarzfahren, Zugabe, Blaumachen, Kabelsalat, Eigentor, Déjà-vu. *Falsch als 5:* Kontaktlinse einsetzen,
+  Schlafwandeln (sofort klar, also 3), Notlüge („Lüge“ geht, für „Not“ gibt es keine Geste, also raus).
 
 ### Erklären (`activityTabu.json`, mit 5 Tabu-Wörtern)
 
@@ -83,9 +93,9 @@ fünf verbotenen Wörtern gespielt wird.
 - **3:** ein Alltagsbegriff, der sich trotz der Tabu-Wörter mit einem anderen Merkmal sofort eingrenzen
   lässt. *Gut:* Seife, Wecker, Kerze, Popcorn, Trampolin.
 - **4:** ein Begriff, bei dem die naheliegenden Merkmale verboten sind, sodass ein Umweg nötig ist, oder
-  einer mit nahen Verwechslungskandidaten. *Gut:* Kleiderbügel, Fundbüro, Pfandflasche, Schiedsrichter.
+  einer mit nahen Verwechslungskandidaten. *Gut:* Kleiderbügel, Fundbüro, Pfandflasche, Nachttisch.
 - **5:** alltagsbekannt, aber abstrakt, oder die Tabu-Wörter nehmen fast jeden direkten Weg weg.
-  *Gut:* Vorfreude, Gewissen, Ausrede, Gerücht, Trinkgeld, Gänsehaut, Lampenfieber.
+  *Gut:* Gerücht, Geduld, Geborgenheit, Extrawurst, Zwickmühle, Zivilcourage.
   *Falsch als 5:* Quokka, Okapi, Souffleur, Vernissage (unbekannt, das verstößt gegen die Fairness-Regel),
   Bügeleisen, Fernbedienung, Hängematte (leicht, also 3).
 
@@ -100,7 +110,7 @@ die, an die man beim Raten zuerst denkt.
 | `essen` | Essen | Lebensmittel, Gerichte, Getränke, Kochen, Küchengeräte |
 | `berufe` | Berufe | Berufe und typische Arbeitssituationen |
 | `unterwegs` | Unterwegs | Verkehr, Fahrzeuge, Reisen, Orte in der Stadt, Behörden, Einkaufen |
-| `tiere` | Tiere | nur Tiere und Tierverhalten |
+| `tiere` | Tiere | Tiere, Tierverhalten und Redewendungen mit Tieren („Eselsbrücke“) |
 | `natur` | Natur & Wetter | Pflanzen, Landschaft, Wetter, Himmel, Jahreszeiten |
 | `sport_spiele` | Sport | Sportarten, Sportgeräte, Spiele (in Tabu mit „Sport & Spiele“ zusammengelegt) |
 | `freizeit` | Freizeit & Feste | Hobbys, Musik, Film, Feste, Feiertage, Ausgehen, Gefühle und Zustände im Alltag |
