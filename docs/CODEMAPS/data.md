@@ -27,6 +27,7 @@ Betrieb (lokal starten, Migration ausrollen): [RUNBOOK.md](../RUNBOOK.md).
 | `player_secrets` | geheime Rolle/Wort pro Spieler (eigen-lesbar) | `useLobby` (`mySecret`), Spiele noch nicht |
 | `round_submissions`, `game_events` | für die Spiele-Phasen 1–5 vorbereitet | noch nicht |
 | `friendships`, `lobby_invites`, `lobby_join_requests` | Freunde, Einladungen (24 h), Beitrittsanfragen | `useFriends` über RPCs |
+| `lobby_handoffs` | Einmal-Tokens (10 min) für das Anmelden in der Lobby | nur über die beiden RPCs |
 | `user_status` | `last_seen_at` / aktuelle Lobby für die Freundesliste | über `touch_presence`, `list_friends` |
 | `push_subscriptions` | Web-Push-Abos | RPC `save_push_subscription`; gelesen von `api/` |
 | `activity_word_events` | Statistik erratener/übersprungener Activity-Begriffe | RPC `log_activity_word` |
@@ -34,7 +35,7 @@ Betrieb (lokal starten, Migration ausrollen): [RUNBOOK.md](../RUNBOOK.md).
 
 ## RPCs nach Bereich
 
-- **Lobby:** `create_lobby`, `join_lobby`, `leave_lobby`, `kick_member`, `promote_host`, `claim_host`, `legacy_apply_patch`
+- **Lobby:** `create_lobby`, `join_lobby`, `leave_lobby`, `kick_member`, `promote_host`, `claim_host`, `legacy_apply_patch`, `begin_lobby_handoff` / `finish_lobby_handoff` (Anmelden in der Lobby: Platz wandert vom Gast auf den Account, `useAuth`)
 - **Identität:** `set_username` (würfelt Code neu), `find_profile_by_handle`, `touch_presence`, `go_offline`
 - **Freunde:** `send_friend_request`, `respond_friend_request`, `remove_friend`, `list_friends`
 - **Einladungen:** `invite_friend_to_lobby`, `decline_invite`, `list_my_invites`, `request_to_join_lobby`, `respond_join_request`, `list_my_join_requests`

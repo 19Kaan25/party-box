@@ -7,7 +7,6 @@
 - Start und Lobby neu gestaltet: Party-Pinguin, Schrift Bricolage Grotesque (liegt in der App), Spiele als Farbkacheln.
 - Neu: Einladungslink (`/?lobby=CODE` füllt den Code aus) und Mindestspielerzahl auf den Kacheln.
 - Jeder neue Bildschirm beginnt oben; vorher öffneten die Einstellungen an der Scrollposition der Lobby.
-
 - Anmelden in der Lobby behält Platz, Punkte, Nickname und Partyleitung (Migration `20261230120000_lobby_handoff.sql`).
   Vorher flog man beim Anmelden hinaus, und der Gast blieb als Karteileiche stehen. Registrieren behielt den Platz schon immer.
 - Das Anmeldefenster schließt bei Tipp auf den restlichen Bildschirm und mit Escape.
