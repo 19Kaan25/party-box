@@ -50,8 +50,9 @@ export default function CodenamesEngine({ lobby, user, isHost, db, updateLobbySt
     const lobbyRef = doc(db, 'lobbies', lobbyCode);
     await updateDoc(lobbyRef, {
       'gameState.phase': 'BOARD_SETUP',
-      'gameState.pinnedWords': [],
-      'gameState.customWords': []
+      // Wer nur kurz zu den Teams zurückging, behält seine Wörter.
+      'gameState.pinnedWords': pinnedWords,
+      'gameState.customWords': customWords
     });
   };
 
@@ -221,7 +222,7 @@ export default function CodenamesEngine({ lobby, user, isHost, db, updateLobbySt
       <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8 flex flex-col relative">
         <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} absolute={true} />
         <div className="max-w-5xl mx-auto w-full flex-grow flex flex-col">
-          <div className="text-center mb-8 mt-6">
+          <div className="text-center mb-8 mt-14">
             <h2 className="text-4xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-blue-500 uppercase">Codenames</h2>
             <p className="text-slate-400 mt-2">Wählt eure Teams und bestimmt die Geheimdienstchefs.</p>
           </div>
@@ -310,14 +311,9 @@ export default function CodenamesEngine({ lobby, user, isHost, db, updateLobbySt
             </div>
 
             {isHost && (
-              <div className="flex gap-4 w-full md:w-auto">
-                <button onClick={() => updateLobbyStatus('LOBBY_WAITING', null, { gameState: {} })} className="flex-1 md:flex-none bg-slate-700 hover:bg-slate-600 text-white px-6 py-3 rounded-xl font-medium transition-colors">
-                  Zurück
-                </button>
-                <button onClick={proceedToBoardSetup} className="flex-1 md:flex-none bg-gradient-to-r from-red-600 to-blue-600 hover:from-red-500 hover:to-blue-500 text-white px-8 py-3 rounded-xl font-bold shadow-lg transition-all active:scale-95">
-                  Spielfeld generieren
-                </button>
-              </div>
+              <button onClick={proceedToBoardSetup} className="w-full md:w-auto bg-gradient-to-r from-red-600 to-blue-600 hover:from-red-500 hover:to-blue-500 text-white px-8 py-3 rounded-xl font-bold shadow-lg transition-all active:scale-95">
+                Spielfeld generieren
+              </button>
             )}
             {!isHost && <p className="text-slate-500 text-sm italic">Warte auf Host...</p>}
           </div>
@@ -335,7 +331,7 @@ export default function CodenamesEngine({ lobby, user, isHost, db, updateLobbySt
         <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} absolute={false} maxWidthClass="max-w-5xl" />
         {!isHost && <p className="text-sm text-slate-500 mb-3">Live-Ansicht – der Host bereitet das Spielfeld vor.</p>}
         <fieldset disabled={!isHost} className={`w-full flex flex-col items-center ${!isHost ? 'opacity-60' : ''}`}>
-        <h2 className="text-3xl font-bold text-slate-200 mb-6">Spielfeld vorbereiten</h2>
+        <h2 className="text-3xl font-bold text-slate-200 mb-6 mt-14">Spielfeld vorbereiten</h2>
         
         <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-8 flex-grow mb-8">
           {/* Left: Word Pool */}

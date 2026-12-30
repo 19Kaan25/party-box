@@ -95,8 +95,8 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
             <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8 flex flex-col relative">
                 <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} absolute={true} />
 
-                {!isHost && <p className="text-center text-sm text-slate-500 mt-6">Live-Ansicht – der Host nimmt die Einstellungen vor.</p>}
-                <div className={`max-w-4xl mx-auto w-full mt-6 ${!isHost ? 'opacity-60 pointer-events-none' : ''}`}>
+                {!isHost && <p className="text-center text-sm text-slate-500 mt-14">Live-Ansicht – der Host nimmt die Einstellungen vor.</p>}
+                <div className={`max-w-4xl mx-auto w-full mt-14 ${!isHost ? 'opacity-60 pointer-events-none' : ''}`}>
                     <div className="text-center mb-8">
                         <h2 className="text-4xl font-black tracking-widest text-indigo-400 uppercase">Werwolf</h2>
                         <p className="text-slate-400 mt-2">Wähle einen Erzähler und konfiguriere die Rollen.</p>
@@ -164,18 +164,13 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
                         </div>
                     </div>
 
-                    <div className="mt-8 flex gap-4">
-                        <button onClick={() => updateLobbyStatus('LOBBY_WAITING', null, { gameState: {} })} className="w-1/3 bg-slate-700 hover:bg-slate-600 text-white px-6 py-4 rounded-2xl font-bold transition-all active:scale-95 text-lg">
-                            Zurück
-                        </button>
-                        <button
-                            onClick={startGame}
-                            disabled={!isReady}
-                            className={`w-2/3 px-8 py-4 rounded-2xl font-bold shadow-lg transition-all text-xl ${isReady ? 'bg-indigo-600 hover:bg-indigo-500 text-white active:scale-95' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}`}
-                        >
-                            {isReady ? 'Spiel starten' : 'Rollenanzahl anpassen!'}
-                        </button>
-                    </div>
+                    <button
+                        onClick={startGame}
+                        disabled={!isReady}
+                        className={`mt-8 w-full px-8 py-4 rounded-2xl font-bold shadow-lg transition-all text-xl ${isReady ? 'bg-indigo-600 hover:bg-indigo-500 text-white active:scale-95' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}`}
+                    >
+                        {isReady ? 'Spiel starten' : 'Rollenanzahl anpassen!'}
+                    </button>
                 </div>
             </div>
         );

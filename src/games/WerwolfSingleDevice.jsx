@@ -233,8 +233,8 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
             <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8">
                 <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} />
 
-                {!isHost && <p className="text-center text-sm text-slate-500 mt-8">Live-Ansicht – der Host nimmt die Einstellungen vor.</p>}
-                <div className={`max-w-4xl mx-auto mt-8 ${!isHost ? 'opacity-60 pointer-events-none' : ''}`}>
+                {!isHost && <p className="text-center text-sm text-slate-500 mt-14">Live-Ansicht – der Host nimmt die Einstellungen vor.</p>}
+                <div className={`max-w-4xl mx-auto mt-14 ${!isHost ? 'opacity-60 pointer-events-none' : ''}`}>
                     <div className="text-center mb-8">
                         <h2 className="text-4xl font-black tracking-widest text-indigo-400 uppercase">Werwolf</h2>
                         <p className="text-slate-400 mt-2">Ein Handy für alle – der Erzähler führt durch die Nacht</p>

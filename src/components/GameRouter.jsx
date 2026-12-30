@@ -17,6 +17,9 @@ import ActivityEngine from '../games/ActivityEngine';
 import TabuEngine from '../games/TabuEngine';
 import JeopardyEngine from '../games/JeopardyEngine';
 
+// In diesen Phasen läuft noch keine Partie: Der Kopf zeigt „← Lobby“ statt „Zu den Spieleinstellungen“.
+const SETUP_PHASES = ['SETUP', 'TEAM_SETUP', 'BOARD_SETUP'];
+
 export default function GameRouter({ authLogic, lobbyLogic, friendsLogic, uiProps }) {
     const { user } = authLogic;
     const {
@@ -137,6 +140,12 @@ export default function GameRouter({ authLogic, lobbyLogic, friendsLogic, uiProp
         gameState: createRestartGameState(currentLobby.currentGame, currentLobby.gameState),
     });
 
+    const phase = currentLobby.gameState?.phase;
+    // Codenames richtet in zwei Schritten ein: vom Spielfeld zurück zu den Teams, die Einteilung bleibt.
+    const previousStep = isHost && phase === 'BOARD_SETUP'
+        ? { label: 'Teams', run: () => updateLobbyStatus(null, null, { 'gameState.phase': 'TEAM_SETUP' }) }
+        : null;
+
     return (
         <GlobalGameHeaderProvider>
             <GameHeader
@@ -146,6 +155,8 @@ export default function GameRouter({ authLogic, lobbyLogic, friendsLogic, uiProp
                 updateLobbyStatus={updateLobbyStatus}
                 onReturnToLobby={returnToLobby}
                 onRestart={restartGame}
+                inSetup={SETUP_PHASES.includes(phase)}
+                previousStep={previousStep}
             />
             <React.Fragment key={`${currentLobby.currentGame}-${currentLobby.gameState?.restartVersion || 0}`}>
                 {engine}
