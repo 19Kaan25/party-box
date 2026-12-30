@@ -16,8 +16,11 @@ const ROLE_CHIP: Record<Role, { text: string; cls: string }> = {
 };
 
 /** Immer oben: eigene Rolle, was gerade passiert, was zu tun ist und welcher Schritt läuft. */
-export function StatusBand({ guide, role, stage, type, open, onHelp }: {
+export function StatusBand({ guide, role, stage, type, open, answerSeconds, showSteps, onHelp }: {
     guide: { title: string; hint: string }; role: Role; stage: Stage; type: TypeInfo; open: boolean; onHelp: () => void;
+    /** Restzeit für „War es noch rechtzeitig?“, nur bei denen, die antworten dürfen. */
+    answerSeconds: number | null;
+    showSteps: boolean;
 }) {
     const current = stepIndex(stage);
     const chip = ROLE_CHIP[role];
@@ -30,9 +33,19 @@ export function StatusBand({ guide, role, stage, type, open, onHelp }: {
             </div>
             <div className={`mt-2 rounded-3xl p-4 text-white shadow-xl ${type.band}`}>
                 <div className="flex items-start gap-3">
-                    <span className="flex shrink-0 flex-col items-center gap-1 text-xs font-bold">
-                        <type.Icon size={34} aria-hidden /> {type.label}
-                    </span>
+                    {answerSeconds === null ? (
+                        <span className="flex shrink-0 flex-col items-center gap-1 text-xs font-bold">
+                            <type.Icon size={34} aria-hidden /> {type.label}
+                        </span>
+                    ) : (
+                        <span
+                            role="timer"
+                            aria-label={`Noch ${answerSeconds} Sekunden zum Antworten`}
+                            className={`flex size-12 shrink-0 items-center justify-center rounded-full border-4 border-white text-2xl font-black tabular-nums ${answerSeconds <= 3 ? 'bg-red-600 motion-safe:animate-[activity-beat_1s_ease-in-out_infinite]' : 'bg-black/25'}`}
+                        >
+                            {answerSeconds}
+                        </span>
+                    )}
                     <div className="min-w-0 flex-1" aria-live="polite">
                         <h2 className="text-xl font-black leading-tight text-balance break-words">{guide.title}</h2>
                         <p className="mt-1 text-sm leading-snug text-white/90">{guide.hint}</p>
@@ -41,22 +54,22 @@ export function StatusBand({ guide, role, stage, type, open, onHelp }: {
                         <HelpCircle size={24} />
                     </button>
                 </div>
-                <ol className="mt-3 grid grid-cols-4 gap-1.5 text-xs" aria-label="Ablauf eines Zugs">
+                {showSteps && <ol className="mt-3 grid grid-cols-4 gap-1.5 text-xs" aria-label="Ablauf eines Zugs">
                     {STEPS.map((step, i) => (
                         <li key={step} aria-current={i === current ? 'step' : undefined} className={i === current ? 'font-black' : 'text-white/75'}>
                             <span className={`mb-1 block h-1.5 rounded-full ${i <= current ? 'bg-white' : 'bg-white/25'}`} />
                             {step}
                         </li>
                     ))}
-                </ol>
+                </ol>}
             </div>
         </section>
     );
 }
 
 /** Schmaler Teamstand: wer liegt wo, wer ist dran. Das ganze Brett ist während der Runde eingeklappt. */
-export function TeamStrip({ order, positions, goal, activeTeam, nameOf, letterOf, onOpen }: {
-    order: string[]; positions: Record<string, number>; goal: number; activeTeam: string;
+export function TeamStrip({ order, positions, goal, activeTeam, myTeam, nameOf, letterOf, onOpen }: {
+    order: string[]; positions: Record<string, number>; goal: number; activeTeam: string; myTeam: string | null;
     nameOf: (team: string) => string; letterOf?: (team: string) => string;
     /** Zeigt, wer in welchem Team ist. Fehlt zu dritt, dort ist jeder sein eigenes Team. */
     onOpen?: () => void;
@@ -66,12 +79,14 @@ export function TeamStrip({ order, positions, goal, activeTeam, nameOf, letterOf
         <ul className="grid gap-2" style={{ gridTemplateColumns: `repeat(${order.length}, minmax(0, 1fr))` }} aria-label={`Teamstand, Ziel ist Feld ${goal}`}>
             {order.map((team) => {
                 const pos = positions[team] || 0;
+                const mine = team === myTeam;
                 const content = (
                     <>
                         <span className="flex items-center gap-1 text-xs font-bold">
                             <TeamToken team={team} size={14} letter={letterOf?.(team)} />
                             <span className="truncate">{nameOf(team)}</span>
-                            {onOpen && <ChevronDown size={12} className="ml-auto shrink-0 text-slate-400" aria-hidden />}
+                            {mine && order.length === 2 && <span className="shrink-0">(dein Team)</span>}
+                            {onOpen && !mine && <ChevronDown size={12} className="ml-auto shrink-0 text-slate-400" aria-hidden />}
                         </span>
                         <span className="flex items-center gap-1.5 text-xs">
                             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-950/60">
@@ -79,13 +94,15 @@ export function TeamStrip({ order, positions, goal, activeTeam, nameOf, letterOf
                             </span>
                             <span className="shrink-0 tabular-nums text-slate-300">{pos >= goal ? 'Ziel' : `${pos}/${goal}`}</span>
                         </span>
+                        {/* Ab drei Teams ist neben dem Namen kein Platz. */}
+                        {mine && order.length > 2 && <span className="block text-xs font-bold">{onOpen ? 'dein Team' : 'du'}</span>}
                     </>
                 );
-                const cls = `block w-full rounded-xl px-2 py-1.5 text-left ${team === activeTeam ? 'bg-slate-700 ring-2 ring-white/70' : 'bg-slate-800'}`;
+                const cls = `block h-full w-full rounded-xl px-2 py-1.5 text-left ${team === activeTeam ? 'bg-slate-700 ring-2 ring-white/70' : 'bg-slate-800'}`;
                 return (
                     <li key={team}>
                         {onOpen
-                            ? <button onClick={onOpen} aria-label={`Team ${nameOf(team)}, Feld ${pos} von ${goal}. Mitspieler anzeigen`} className={`${cls} min-h-11`}>{content}</button>
+                            ? <button onClick={onOpen} aria-label={`Team ${nameOf(team)}, Feld ${pos} von ${goal}${mine ? ', dein Team' : ''}. Mitspieler anzeigen`} className={`${cls} min-h-11`}>{content}</button>
                             : <div className={cls}>{content}</div>}
                     </li>
                 );
@@ -126,13 +143,17 @@ export function TeamsDialog({ order, teams, positions, goal, me, actor, players,
     );
 }
 
-export function TimerBar({ remainingMs, totalMs, countdown, paused, bar, big }: {
-    remainingMs: number; totalMs: number; countdown: number; paused: boolean; bar: string;
+export function TimerBar({ remainingMs, totalMs, countdownMs, countdownTotalMs, paused, bar, big }: {
+    remainingMs: number; totalMs: number; paused: boolean; bar: string;
+    /** Kurzer Countdown nach „Los“, 0 sobald die eigentliche Zeit läuft. */
+    countdownMs: number; countdownTotalMs: number;
     /** Groß für alle, die weder Karte noch Zeichnung vor sich haben. */
     big: boolean;
 }) {
     const seconds = Math.ceil(remainingMs / 1000);
-    const urgent = !paused && !countdown && seconds <= 10;
+    const countdown = Math.ceil(countdownMs / 1000);
+    const share = countdown ? countdownMs / countdownTotalMs : remainingMs / totalMs;
+    const urgent = !paused && !countdown && seconds > 0 && seconds <= 10;
     return (
         <div role="timer" aria-label={countdown ? `Start in ${countdown}` : `Noch ${seconds} Sekunden`} className={`flex items-center ${big ? 'flex-col gap-4 py-8' : 'gap-3'}`}>
             <span className={`shrink-0 font-black tabular-nums ${big ? 'text-9xl leading-none' : 'w-14 text-right text-3xl'} ${urgent ? 'text-red-400 motion-safe:animate-pulse' : paused ? 'text-slate-400' : ''}`}>
@@ -141,7 +162,7 @@ export function TimerBar({ remainingMs, totalMs, countdown, paused, bar, big }: 
             <span className={`h-3 overflow-hidden rounded-full bg-slate-950/60 ${big ? 'w-full' : 'flex-1'}`}>
                 <span
                     className={`block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-linear ${urgent ? 'bg-red-500' : paused ? 'bg-slate-500' : bar}`}
-                    style={{ width: `${countdown ? 100 : (remainingMs / totalMs) * 100}%` }}
+                    style={{ width: `${Math.min(1, share) * 100}%` }}
                 />
             </span>
             {paused && <span className="shrink-0 text-sm font-bold text-slate-300">Pause</span>}

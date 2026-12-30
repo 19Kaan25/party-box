@@ -16,9 +16,9 @@ die reine Logik prüft [activityLogic.test.js](../../src/games/activityLogic.tes
 - **Zeichnen läuft per Broadcast, nicht über `gameState`**
   ([ActivityCanvas.jsx](../../src/games/ActivityCanvas.jsx), Kanal `activity:{code}`): jeder
   Patch löste bei allen einen Refetch aus. Striche alle 100 ms gebündelt, Koordinaten 0–1
-  auf fester 3:4-Fläche. Wer neu lädt, fragt mit `need` nach, der Darsteller antwortet mit
+  auf fester 5:4-Fläche. Wer neu lädt, fragt mit `need` nach, der Darsteller antwortet mit
   `full`. Lädt der Darsteller selbst neu, ist die Zeichnung weg (akzeptiert).
-  Feste interne Auflösung 750×1000 auf jedem Gerät (CSS skaliert) — sonst liefe der
+  Feste interne Auflösung 1000×800 auf jedem Gerät (CSS skaliert) — sonst liefe der
   Füll-Eimer je nach Gerät unterschiedlich aus. Füllungen sind Einträge `{f:1, p:[Punkt]}`
   in derselben Strichliste, Radierer = weißer Strich, Rückgängig zeichnet alles neu.
 - **Begriff erst nach „Los" + Countdown sichtbar**, Tauschen auch erst dann (Zeit läuft
@@ -60,7 +60,8 @@ die reine Logik prüft [activityLogic.test.js](../../src/games/activityLogic.tes
 - **Farben:** Zeichnen türkis, Pantomime pink, Erklären violett färben den ganzen Bildschirm (`TYPE_INFO`). Orange
   heißt „hier tippen“, Teamfarben bleiben den Teams. Während der Runde ist das Brett eingeklappt.
 - **Platz beim Zeichnen:** Hauptknopf über der Leinwand und nichts Schwebendes darunter, sonst verdeckt es die
-  Werkzeuge. Änderungen am Kopfbereich auf 375 × 667 ansehen.
+  Werkzeuge. Teamstand und Ablauf sind für den Zeichner ausgeblendet, damit Fläche (volle Breite) und Werkzeugleiste
+  ohne Scrollen passen. Änderungen am Kopfbereich auf 375 × 667 ansehen, auch in einer offenen Runde.
 - **Startfeld:** Jede Partie lost **eine** Art für Feld 0 aus (`gameState.startType`), sie gilt für alle Teams und
   steht auf dem Brett.
 - **Zurückschieben mit Kette:** Wer auf ein besetztes Feld zieht, schiebt die Figur dort eins zurück, und die schiebt
@@ -75,6 +76,11 @@ die reine Logik prüft [activityLogic.test.js](../../src/games/activityLogic.tes
   für Korrekturen des Hosts.
 - **Zeit um:** Nach `endsAt` gibt es `GRACE_MS` (5 s) für „Ja, erraten“ oder „Nein“, nur für Darsteller und Aufpasser, die
   erste Antwort zählt. Rein aus der Uhr abgeleitet, kein eigenes Feld im `gameState`.
+- **Schiedsrichter-Menü:** Felder und Überspringen werden erst lokal eingestellt und dann mit einem Tipp als **eine**
+  Korrektur `adjust` gespeichert (Änderungen, keine Zielfelder, damit ein Zug dazwischen erhalten bleibt). Sonst käme pro
+  Feld eine Abstimmung. „Ergebnis … ändern“ gibt es nur, solange kein Durchgang läuft.
+- **Rückfrage** (`window.confirm`) vor allem, was Figuren versetzt oder etwas beendet. Nie bei „Erraten“ und bei der Frage
+  nach Zeitende, dort zählt jede Sekunde. Auch nicht beim Speichern der Felder, das ist schon der zweite Schritt.
 - **Kurzanleitung** öffnet sich nur im Setup von selbst, nie während der Partie.
 - **`TeamSection`** ([ActivitySetup.jsx](../../src/games/ActivitySetup.jsx)) teilen sich Activity, Tabu, Jeopardy und
   Stadt Land Fluss: Team wählen, dann Namen antippen (`assignTo`).

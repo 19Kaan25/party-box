@@ -23,14 +23,14 @@ import { supabase } from '../lib/supabase';
  * 'full'. Lädt der Darsteller selbst neu, ist die Zeichnung weg.
  */
 
-const W = 750;
-const H = 1000;
+const W = 1000;
+const H = 800;
 const COLORS = [
     '#0f172a', '#64748b', '#ffffff', '#92400e', '#fcd5b4',
     '#dc2626', '#f97316', '#facc15', '#84cc16', '#16a34a',
     '#06b6d4', '#2563eb', '#7c3aed', '#ec4899', '#f9a8d4',
 ];
-const WIDTHS = [0.008, 0.018, 0.04];
+const WIDTHS = [0.006, 0.012, 0.028];
 const ERASER = '#ffffff';
 const FLUSH_MS = 100;
 const FILL_TOLERANCE = 120; // Summe der Kanal-Abweichungen; fängt Kantenglättung der Striche ab
@@ -265,12 +265,12 @@ export default function ActivityCanvas({ lobbyCode, drawKey, isActor, canDraw })
                 onPointerUp={onUp}
                 onPointerCancel={onUp}
                 onContextMenu={(e) => e.preventDefault()}
-                className="rounded-2xl border border-slate-600 bg-white shadow-xl"
-                // Breite aus der Höhe ableiten statt max-height: so bleibt es exakt 3:4 und
-                // die normierten Koordinaten sind auf jedem Gerät unverzerrt. Höhe ≤ 44vh,
-                // damit "Erraten" beim Malen ohne Scrollen erreichbar bleibt.
+                className="max-w-full rounded-2xl border border-slate-600 bg-white shadow-xl"
+                // Breite aus der Höhe ableiten statt max-height: so bleibt es exakt 5:4 und
+                // die normierten Koordinaten sind auf jedem Gerät unverzerrt. Höhe ≤ 42svh,
+                // damit "Erraten" und die Werkzeuge beim Malen ohne Scrollen erreichbar bleiben.
                 // touch-action:none — sonst scrollt die Seite beim Malen bzw. Pull-to-Refresh greift.
-                style={{ width: 'min(100%, 28vh)', aspectRatio: '3 / 4', touchAction: 'none', cursor: tool === 'fill' ? 'cell' : 'crosshair' }}
+                style={{ width: 'min(100%, 52svh)', aspectRatio: '5 / 4', touchAction: 'none', cursor: tool === 'fill' ? 'cell' : 'crosshair' }}
             />
             {isActor && canDraw && (
                 <div className="relative flex w-full max-w-md items-center gap-1">

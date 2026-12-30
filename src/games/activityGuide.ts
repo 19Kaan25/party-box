@@ -100,6 +100,26 @@ export function guideFor(g: GuideInput): { title: string; hint: string } {
     return { title: `Schau zu: ${team} rät`, hint: role === 'idle' ? `Diesmal rätst du nicht mit. ${WATCH[type]}` : watching };
 }
 
+/** Kein Punkt: warum nicht, und wo das Team stehen bleibt. Dazwischen steht der Teamname. */
+export function stayNote(kind: string, position: number): { why: string; where: string } {
+    return {
+        why: ({
+            zeit: 'Begriff wurde nicht erraten.', aufgegeben: 'Begriff wurde nicht erraten.',
+            regelverstoss: 'Regelverstoß, der Begriff zählt nicht.', abgebrochen: 'Der Durchgang wurde abgebrochen.',
+        } as Record<string, string>)[kind] || '',
+        where: position > 0 ? `bleibt auf Feld ${position}.` : 'bleibt auf dem Startfeld.',
+    };
+}
+
+/** Gesammelte Korrektur in Worten, z. B. für die Abstimmung. Werte sind Änderungen, keine Zielfelder. */
+export function adjustLabel(pos: Record<string, number>, skips: Record<string, number>, nameOf: (team: string) => string): string {
+    const changed = (list: Record<string, number>) => Object.entries(list).filter(([, n]) => n);
+    return [
+        ...changed(pos).map(([team, n]) => `${nameOf(team)} ${Math.abs(n)} ${Math.abs(n) === 1 ? 'Feld' : 'Felder'} ${n > 0 ? 'vor' : 'zurück'}`),
+        ...changed(skips).map(([team, n]) => `${nameOf(team)} ${Math.abs(n)}× ${n > 0 ? 'mehr' : 'weniger'} überspringen`),
+    ].join(', ');
+}
+
 /** Die drei Stufen zur Auswahl. In offenen Runden zählt die Stufe nicht (feste Felder), dann ist `fields` null. */
 export const levelsFor = (open: boolean) => [3, 4, 5].map((level, i) => ({
     level, name: ['Leicht', 'Mittel', 'Schwer'][i], fields: open ? null : `${level} Felder`,

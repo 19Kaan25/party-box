@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { guideFor, levelsFor, moveNotes, roleOf, stepIndex, type GuideInput, type Role, type Stage } from './activityGuide';
+import { adjustLabel, guideFor, levelsFor, moveNotes, roleOf, stayNote, stepIndex, type GuideInput, type Role, type Stage } from './activityGuide';
 
 const teams = { red: ['a', 'b'], blue: ['c', 'd'] };
 const turn = { actor: 'a', team: 'red', open: false, watchers: ['c'], guesser: null };
@@ -131,4 +131,18 @@ describe('moveNotes', () => {
     test('niemand bewegt sich: leere Liste', () => {
         expect(notes({}, { kind: 'zeit' }, { red: 2 }, { red: 2 })).toEqual([]);
     });
+});
+
+test('stayNote: warum niemand vorrückt und wo das Team stehen bleibt', () => {
+    expect(stayNote('zeit', 6)).toEqual({ why: 'Begriff wurde nicht erraten.', where: 'bleibt auf Feld 6.' });
+    expect(stayNote('aufgegeben', 0)).toEqual({ why: 'Begriff wurde nicht erraten.', where: 'bleibt auf dem Startfeld.' });
+    expect(stayNote('regelverstoss', 6).why).toBe('Regelverstoß, der Begriff zählt nicht.');
+    expect(stayNote('abgebrochen', 6).why).toBe('Der Durchgang wurde abgebrochen.');
+});
+
+test('adjustLabel: alle Änderungen in einem Satz, unveränderte Teams fehlen', () => {
+    const name = (k: string) => `Team ${k}`;
+    expect(adjustLabel({ red: 1, blue: -2, green: 0 }, { red: 1, blue: -1 }, name))
+        .toBe('Team red 1 Feld vor, Team blue 2 Felder zurück, Team red 1× mehr überspringen, Team blue 1× weniger überspringen');
+    expect(adjustLabel({ red: 0 }, {}, name)).toBe('');
 });

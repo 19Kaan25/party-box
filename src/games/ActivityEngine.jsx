@@ -13,7 +13,7 @@ import {
     TYPES, typeFor, nextTeam, freshTurn, repeatTurn, settleReport, shuffled, drawFromDeck, pickWatchers, movesFor, applyMoves, rankOf, globalPointsFor, OPEN_CHANCE, OPEN_OWN, OPEN_OTHER, OPEN_ACTOR,
 } from './activityLogic';
 import { TYPE_INFO, TEAM_INFO, seenWords, rememberWord, introSeen, markIntroSeen } from './activityUi';
-import { guideFor, levelsFor, moveNotes, roleOf } from './activityGuide';
+import { guideFor, levelsFor, moveNotes, roleOf, stayNote } from './activityGuide';
 import ActivityBoard, { TeamToken } from './ActivityBoard';
 import ActivityCanvas from './ActivityCanvas';
 import ActivitySetup from './ActivitySetup';
@@ -56,6 +56,7 @@ const REPORT_REASONS = {
     MIME: ['Ton/Sprechen', 'Gegenstand', 'Sonstiges'],
     EXPLAIN: ['Wortteil/abgeleitete Form', 'Sonstiges'],
 };
+const RESULT_NOUN = { DRAW: 'Zeichnung', MIME: 'Darstellung', EXPLAIN: 'Erklärung' };
 const RESULT_LABEL = {
     erraten: 'Erraten',
     zeit: 'Zeit abgelaufen',
@@ -128,6 +129,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     const card = turn?.card != null ? poolFor(turn.type, turn.difficulty, cfg.categories || [])[turn.card] : null;
     const running = turn?.stage === 'RUNNING';
     const countdown = running && now < turn.startAt ? Math.ceil((turn.startAt - now) / 1000) : 0;
+    const countdownMs = countdown ? turn.startAt - now : 0;
     const grace = running && !turn.result && now >= turn.endsAt;
     const remainingMs = turn
         ? (turn.stage === 'PAUSED' ? turn.remainingMs : Math.max(0, Math.min(turn.endsAt - Math.max(now, turn.startAt), (cfg.seconds || 60) * 1000)))
@@ -251,13 +253,20 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
 
     // ---- Aktionen ----
 
-    /** Nächsten Versuch zusammenstellen (nur Host). Liefert gameState-Teilwerte. */
-    const buildTurn = (gs) => {
+    /** Wer ist als Nächstes dran und womit? Auch für die Vorschau in der Auflösung. */
+    const nextUp = (gs) => {
         const team = nextTeam(gs.order, gs.turn?.team, (k) => gs.teams[k].some(isPresent));
         if (!team) return null;
         const members = gs.teams[team].filter(isPresent);
         const count = gs.actorCount?.[team] || 0;
-        const type = typeFor(gs.positions[team] || 0, gs.startType);
+        return { team, actor: members[count % members.length], type: typeFor(gs.positions[team] || 0, gs.startType) };
+    };
+
+    /** Nächsten Versuch zusammenstellen (nur Host). Liefert gameState-Teilwerte. */
+    const buildTurn = (gs) => {
+        const next = nextUp(gs);
+        if (!next) return null;
+        const { team, actor, type } = next;
         const open = !gs.three && Math.random() < OPEN_CHANCE;
         const { watchers, guesser } = pickWatchers({
             mode: gs.cfg.watcher, three: gs.three, open, type, actorTeam: team, teams: gs.teams,
@@ -272,9 +281,9 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         }
         return {
             turn: {
-                ...freshTurn, n: (gs.turn?.n || 0) + 1, team, actor: members[count % members.length], type, open, watchers, guesser,
+                ...freshTurn, n: (gs.turn?.n || 0) + 1, team, actor, type, open, watchers, guesser,
             },
-            actorCount: { ...(gs.actorCount || {}), [team]: count + 1 },
+            actorCount: { ...(gs.actorCount || {}), [team]: (gs.actorCount?.[team] || 0) + 1 },
             watchCount,
             teamWatchCount,
         };
@@ -491,11 +500,14 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
             'gameState.proposal': null,
         });
     };
-    const hostEnd = () => { if (isHost) write({ 'gameState.phase': 'RESULTS' }); };
+    const hostEnd = () => { if (isHost && window.confirm('Spiel jetzt mit Zwischenstand beenden?')) write({ 'gameState.phase': 'RESULTS' }); };
     const assignSpectator = (id, team) => {
         if (!isHost || three || !teams[team]) return;
         write({ [`gameState.teams.${team}`]: [...teams[team], id], 'gameState.history': hostLog(`${nameOf(id)} spielt jetzt in ${teamName(team)} mit`) });
     };
+
+    /** „Ergebnis der Zeichnung von „Zebra“ (Anna)“. Ohne Begriff, wenn vor dem Ziehen abgebrochen wurde. */
+    const resultNameOf = (e) => `Ergebnis der ${RESULT_NOUN[e.type]} von ${e.word ? `„${e.word}“ (${nameOf(e.actor)})` : nameOf(e.actor)}`;
 
     /** Korrekturen. In VOTE laufen sie erst über eine Abstimmung hierher. */
     const runTool = async (kind, payload, by = 'Host') => {
@@ -515,20 +527,24 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
             const label = payload.winner ? `${RESULT_LABEL[payload.kind]} (${teamName(payload.winner)})` : RESULT_LABEL[payload.kind];
             await write({
                 'gameState.positions': after,
-                'gameState.history': [...updated, { host: true, n: gs.turn?.n, text: `${by} hat Versuch ${e.n} geändert: ${label}` }].slice(-HISTORY_LIMIT),
+                'gameState.history': [...updated, { host: true, n: gs.turn?.n, text: `${by}: ${resultNameOf(e)} geändert auf ${label}` }].slice(-HISTORY_LIMIT),
             });
             return;
         }
-        if (kind === 'pos') {
-            const value = Math.max(0, Math.min(gs.goal, payload.value));
-            await write({ [`gameState.positions.${payload.team}`]: value, 'gameState.history': hostLog(`${by}: ${teamName(payload.team)} auf Feld ${value} gesetzt`) });
-            return;
-        }
-        if (kind === 'skips') {
-            const cur = gs.skipsLeft?.[payload.team] ?? 0;
-            if (cur < 0) return;
-            const value = Math.max(0, cur + payload.delta);
-            await write({ [`gameState.skipsLeft.${payload.team}`]: value, 'gameState.history': hostLog(`${by}: ${teamName(payload.team)} darf noch ${value}× überspringen`) });
+        if (kind === 'adjust') {
+            const patch = {};
+            const texts = [];
+            for (const [team, change] of Object.entries(payload.pos).filter(([, n]) => n)) {
+                const value = Math.max(0, Math.min(gs.goal, (gs.positions?.[team] || 0) + change));
+                patch[`gameState.positions.${team}`] = value;
+                texts.push(`${teamName(team)} auf Feld ${value} gesetzt`);
+            }
+            for (const [team, change] of Object.entries(payload.skips).filter(([, n]) => n)) {
+                const value = Math.max(0, (gs.skipsLeft?.[team] ?? 0) + change);
+                patch[`gameState.skipsLeft.${team}`] = value;
+                texts.push(`${teamName(team)} darf noch ${value}× überspringen`);
+            }
+            await write({ ...patch, 'gameState.history': hostLog(`${by}: ${texts.join(', ')}`) });
             return;
         }
         if (kind === 'ban') {
@@ -547,6 +563,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     /** Korrektur über das Werkzeug: direkt (HOST) oder als Vorschlag (VOTE). */
     const correction = (kind, payload, label) => {
         if (!isHost || cfg.referee === 'OFF') return;
+        if (kind !== 'ban') setRefereeOpen(false);   // dahinter stehen die neuen Felder bzw. die Abstimmung
         if (cfg.referee === 'VOTE') propose(kind, payload, label);
         else runTool(kind, payload);
     };
@@ -662,6 +679,8 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
 
     // Beim Zeichnen ist der Platz knapp: Begriff und Hauptknopf teilen sich dort eine Zeile.
     const draw = turn.type === 'DRAW';
+    // Wer zeichnet, braucht jeden Millimeter für Fläche und Werkzeuge; Teamstand und Ablauf sind dann weg.
+    const drawing = draw && isActor && running;
     const guessedButton = (size) => (
         <button onClick={() => finish('erraten', three ? teamOf(turn.guesser) : null)} className={`${size} ${PRIMARY}`}>
             <Check size={24} /> {grace ? 'Ja, erraten' : 'Erraten'}
@@ -685,8 +704,8 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     return (
         <div className={`min-h-screen bg-slate-900 bg-gradient-to-b ${typeInfo.page} to-slate-900 to-60% text-white flex flex-col items-center px-3 pt-3 sm:p-6 pb-10`}>
             <div className="w-full max-w-xl space-y-3">
-                <StatusBand guide={guide} role={role} stage={turn.stage} type={typeInfo} open={!!turn.open} onHelp={() => setRulesOpen(true)} />
-                <TeamStrip order={order} positions={positions} goal={goal} activeTeam={turn.team} letterOf={letterOf} nameOf={(k) => (three ? nameOf(teams[k]?.[0]) : TEAM_INFO[k].label)} onOpen={three ? undefined : () => setTeamsOpen(true)} />
+                <StatusBand guide={guide} role={role} stage={turn.stage} type={typeInfo} open={!!turn.open} answerSeconds={grace && canConfirmGuess ? Math.max(1, Math.ceil((turn.endsAt + GRACE_MS - now) / 1000)) : null} showSteps={!drawing} onHelp={() => setRulesOpen(true)} />
+                {!drawing && <TeamStrip order={order} positions={positions} goal={goal} activeTeam={turn.team} myTeam={myTeam} letterOf={letterOf} nameOf={(k) => (three ? nameOf(teams[k]?.[0]) : TEAM_INFO[k].label)} onOpen={three ? undefined : () => setTeamsOpen(true)} />}
                 {!three && turn.stage === 'CHOOSE' && <p className="text-center text-xs text-slate-300">Team antippen, um zu sehen, wer dabei ist.</p>}
                 {turn.repeat && ['CHOOSE', 'READY'].includes(turn.stage) && (
                     <p className="flex items-center justify-center gap-2 rounded-xl bg-slate-800 p-3 text-sm font-bold">
@@ -694,7 +713,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                     </p>
                 )}
                 {['RUNNING', 'PAUSED'].includes(turn.stage) && (
-                    <TimerBar remainingMs={remainingMs} totalMs={(cfg.seconds || 60) * 1000} countdown={countdown} paused={turn.stage === 'PAUSED'} bar={typeInfo.bar} big={running && turn.type !== 'DRAW' && !isActor && !isWatcher} />
+                    <TimerBar remainingMs={remainingMs} totalMs={(cfg.seconds || 60) * 1000} countdownMs={countdownMs} countdownTotalMs={COUNTDOWN_MS} paused={turn.stage === 'PAUSED'} bar={typeInfo.bar} big={running && turn.type !== 'DRAW' && !isActor && !isWatcher} />
                 )}
                 {turn.watchers?.length > 0 && turn.stage !== 'REVEAL' && cfg.watcher !== 'OPPONENTS' && (
                     <p className="text-sm text-slate-300">
@@ -787,12 +806,17 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                     const notes = e ? moveNotes({
                         three, open: !!e.open, team: e.team, difficulty: e.difficulty || 0, watcherTeams: (e.watchers || []).map(teamOf).filter(Boolean),
                     }, e, e.before || {}, positions, goal, teamName) : [];
-                    const next = nextTeam(order, turn.team, (k) => (teams[k] || []).some(isPresent));
-                    const nextPos = positions[next] || 0;
+                    const stay = e && !notes.some((note) => note.team === e.team) ? stayNote(e.kind, positions[e.team] || 0) : null;
+                    const next = nextUp(gameState);
                     return (
                         <div className="rounded-3xl bg-slate-800 p-5">
                             <p className="text-center text-sm text-slate-300">Der Begriff war</p>
                             <p className="mb-4 text-center text-4xl font-black text-balance break-words motion-safe:animate-[activity-pop_450ms_ease-out_both]">{e?.word || card?.word || 'noch nicht gezogen'}</p>
+                            {stay && (
+                                <p className="mb-2 text-center text-slate-300">
+                                    {stay.why} <b className={TEAM_INFO[e.team].text}>{teamName(e.team)}</b> {stay.where}
+                                </p>
+                            )}
                             <ul className="space-y-2">
                                 {notes.map(({ team, delta, reason, pushed }) => (
                                     <li key={team} className="flex items-center gap-3 rounded-xl bg-slate-900/60 px-3 py-2">
@@ -805,11 +829,10 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                                         <span className={`text-2xl font-black tabular-nums ${delta > 0 ? 'text-green-400' : 'text-red-400'}`}>{delta > 0 ? `+${delta}` : `−${-delta}`}</span>
                                     </li>
                                 ))}
-                                {notes.length === 0 && <li className="text-center text-slate-300">Niemand rückt vor.</li>}
                             </ul>
                             {!finished && next && (
                                 <p className="mt-4 text-center text-sm text-slate-300">
-                                    Als Nächstes: <b className={TEAM_INFO[next].text}>{teamName(next)}</b>{` mit ${TYPE_INFO[typeFor(nextPos, gameState.startType)].label}`}
+                                    Als Nächstes: <b className={TEAM_INFO[next.team].text}>{nameOf(next.actor)}</b>{` mit ${TYPE_INFO[next.type].label}`}
                                 </p>
                             )}
                             {isHost && (
@@ -835,7 +858,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                                         {three ? nameOf(teams[k]?.[0]) : teamName(k)}
                                     </button>
                                 ))}
-                                <button onClick={() => finish(grace ? 'zeit' : 'aufgegeben')} className="min-h-12 rounded-xl bg-slate-700 font-bold">Niemand</button>
+                                <button onClick={() => (grace ? finish('zeit') : window.confirm('Durchgang beenden? Dann hat ihn niemand erraten.') && finish('aufgegeben'))} className="min-h-12 rounded-xl bg-slate-700 font-bold">Niemand</button>
                             </div>
                         </div>
                     ) : (
@@ -931,6 +954,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                     nameOf={nameOf}
                     teamOf={teamOf}
                     resultLabel={RESULT_LABEL}
+                    resultNameOf={resultNameOf}
                     onCorrection={correction}
                     onPause={hostPause}
                     onResume={hostResume}

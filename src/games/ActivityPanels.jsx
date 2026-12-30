@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { X, Pause, Play, Ban, Flag, Minus, Plus, Vote, Check, RotateCcw, ChevronDown, ShieldAlert } from 'lucide-react';
 import { TYPE_INFO, TEAM_INFO } from './activityUi';
 import { MAX_FALSE_REPORTS } from './activityLogic';
+import { adjustLabel } from './activityGuide';
 
 export function Modal({ title, onClose, children }) {
     return (
@@ -197,6 +198,52 @@ function Block({ title, open = false, children }) {
     );
 }
 
+const STEP = 'flex size-11 shrink-0 items-center justify-center rounded-xl bg-slate-700 hover:bg-slate-600 disabled:opacity-40';
+
+function Stepper({ label, value, change, min, max, less, more, onChange }) {
+    return (
+        <div className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 text-sm text-slate-300">{label}</span>
+            <button onClick={() => onChange(change - 1)} disabled={value + change <= min} aria-label={less} className={STEP}><Minus size={16} /></button>
+            <span className="w-16 text-center font-bold tabular-nums">{change ? <><span className="text-slate-400">{value} → </span>{value + change}</> : value}</span>
+            <button onClick={() => onChange(change + 1)} disabled={value + change >= max} aria-label={more} className={STEP}><Plus size={16} /></button>
+        </div>
+    );
+}
+
+/** Erst alles einstellen, dann einmal speichern: sonst gäbe es für jedes Feld eine eigene Abstimmung. */
+function AdjustBlock({ order, positions, goal, skipsLeft, teamName, voteMode, busy, onSave }) {
+    // Änderungen statt Zielfelder: zieht inzwischen eine Figur, bleibt der Zug erhalten.
+    const [pos, setPos] = useState({});
+    const [skips, setSkips] = useState({});
+    const summary = adjustLabel(pos, skips, teamName);
+    return (
+        <Block title="Felder und Überspringen anpassen">
+            <div className="space-y-3">
+                {order.map((k) => (
+                    <div key={k} className="space-y-1.5">
+                        <p className={`text-sm font-bold break-words ${TEAM_INFO[k].text}`}>{teamName(k)}</p>
+                        <Stepper
+                            label={`Feld (Ziel ${goal})`} value={positions[k] || 0} change={pos[k] || 0} min={0} max={goal}
+                            less={`${teamName(k)} ein Feld zurück`} more={`${teamName(k)} ein Feld vor`} onChange={(n) => setPos({ ...pos, [k]: n })}
+                        />
+                        {skipsLeft?.[k] >= 0 && (
+                            <Stepper
+                                label="Überspringen" value={skipsLeft[k]} change={skips[k] || 0} min={0} max={99}
+                                less={`${teamName(k)} einmal weniger überspringen`} more={`${teamName(k)} einmal mehr überspringen`} onChange={(n) => setSkips({ ...skips, [k]: n })}
+                            />
+                        )}
+                    </div>
+                ))}
+                {summary && <p className="text-sm text-slate-300">{summary}</p>}
+                <button onClick={() => onSave({ pos, skips }, summary)} disabled={busy || !summary} className="w-full rounded-xl bg-orange-500 py-3 font-black text-slate-950 disabled:opacity-40">
+                    {voteMode ? 'Zur Abstimmung stellen' : 'Speichern'}
+                </button>
+            </div>
+        </Block>
+    );
+}
+
 /**
  * Schiedsrichter-Werkzeug, nur für den Host. Technische Notfälle (Pause,
  * Abbruch, Spielende, Nachzügler) gibt es in jedem Modus; Korrekturen
@@ -204,13 +251,17 @@ function Block({ title, open = false, children }) {
  */
 export function RefereePanel({
     onClose, mode, involved, turn, order, positions, goal, skipsLeft, falseReports, history, appliedN,
-    players, three, proposal, teamName, nameOf, teamOf, resultLabel,
+    players, three, proposal, teamName, nameOf, teamOf, resultLabel, resultNameOf,
     onCorrection, onPause, onResume, onAbort, onEnd, onAssign, repeat, onRepeat,
 }) {
     const corrections = mode !== 'OFF';
     const voteMode = mode === 'VOTE';
     const busy = voteMode && !!proposal;
+    const live = ['RUNNING', 'PAUSED'].includes(turn?.stage);
     const lastEntry = [...history].reverse().find((e) => !e.host && e.n === appliedN);
+    const resultName = lastEntry && resultNameOf(lastEntry);
+    // „Zeit abgelaufen“ hat keinen eigenen Knopf, es ist auch „Nicht erraten“.
+    const isCurrent = (o) => o.kind === (lastEntry.kind === 'zeit' ? 'aufgegeben' : lastEntry.kind) && o.winner === (lastEntry.winner || null);
     const spectators = players.filter((p) => !teamOf(p.id));
     const btn = 'px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-bold disabled:opacity-40';
 
@@ -243,52 +294,40 @@ export function RefereePanel({
                 </button>
             )}
 
-            <Block title="Laufender Versuch" open>
-                <div className="flex flex-wrap gap-2">
-                    <button onClick={onPause} disabled={turn?.stage !== 'RUNNING'} className={btn}><Pause size={14} className="inline mr-1" />Pausieren</button>
-                    <button onClick={onResume} disabled={!(turn?.stage === 'PAUSED' && turn.hold)} className={btn}><Play size={14} className="inline mr-1" />Fortsetzen</button>
-                    <button onClick={() => window.confirm('Versuch abbrechen? Niemand rückt vor.') && onAbort()} disabled={!turn || turn.stage === 'REVEAL' || !!turn.result} className={btn}>Abbrechen</button>
-                    <button onClick={() => window.confirm('Spiel jetzt mit Zwischenstand beenden?') && onEnd()} className={btn}><Flag size={14} className="inline mr-1" />Mit Zwischenstand beenden</button>
-                </div>
-            </Block>
-
-            {corrections && lastEntry && (
-                <Block open title={`Ergebnis von Versuch ${lastEntry.n} ändern (jetzt: ${resultLabel[lastEntry.kind]})`}>
+            {corrections && lastEntry && !live && (
+                <Block open title={`${resultName} ändern`}>
+                    {!resultOptions.some(isCurrent) && <p className="mb-2 text-sm text-slate-300">Jetzt: {resultLabel[lastEntry.kind]}</p>}
                     <div className="flex flex-wrap gap-2">
                         {resultOptions.map((o) => (
                             <button
                                 key={o.label}
-                                disabled={busy}
-                                onClick={() => onCorrection('result', { kind: o.kind, winner: o.winner }, `Versuch ${lastEntry.n} auf „${o.label}" ändern`)}
-                                className={btn}
+                                disabled={busy || isCurrent(o)}
+                                aria-pressed={isCurrent(o)}
+                                onClick={() => window.confirm(`${resultName} auf „${o.label}“ ändern?${voteMode ? ' Darüber stimmt die Gruppe ab.' : ' Die Figuren werden neu gesetzt.'}`)
+                                    && onCorrection('result', { kind: o.kind, winner: o.winner }, `${resultName} auf „${o.label}“ ändern`)}
+                                className={`min-h-11 rounded-xl px-3 text-sm font-bold ${isCurrent(o) ? 'bg-white text-slate-900' : 'bg-slate-700 hover:bg-slate-600 disabled:opacity-40'}`}
                             >
-                                {o.label}
+                                {isCurrent(o) && <Check size={16} className="mr-1 inline" aria-hidden />}{o.label}{isCurrent(o) && ' (jetzt)'}
                             </button>
                         ))}
                     </div>
                 </Block>
             )}
 
+            <Block title="Laufender Versuch" open>
+                <div className="flex flex-wrap gap-2">
+                    <button onClick={onPause} disabled={turn?.stage !== 'RUNNING'} className={btn}><Pause size={14} className="inline mr-1" />Pausieren</button>
+                    <button onClick={onResume} disabled={!(turn?.stage === 'PAUSED' && turn.hold)} className={btn}><Play size={14} className="inline mr-1" />Fortsetzen</button>
+                    <button onClick={() => window.confirm('Versuch abbrechen? Niemand rückt vor.') && onAbort()} disabled={!turn || turn.stage === 'REVEAL' || !!turn.result} className={btn}>Abbrechen</button>
+                    <button onClick={onEnd} className={btn}><Flag size={14} className="inline mr-1" />Mit Zwischenstand beenden</button>
+                </div>
+            </Block>
+
             {corrections && (
-                <Block title="Felder und Überspringen anpassen">
-                    <div className="space-y-2">
-                        {order.map((k) => (
-                            <div key={k} className="flex items-center gap-2 flex-wrap">
-                                <span className={`font-bold text-sm w-28 truncate ${TEAM_INFO[k].text}`}>{teamName(k)}</span>
-                                <button disabled={busy} onClick={() => onCorrection('pos', { team: k, value: (positions[k] || 0) - 1 }, `${teamName(k)} ein Feld zurück`)} className={btn}><Minus size={14} /></button>
-                                <span className="font-mono w-14 text-center text-sm">{positions[k] || 0}/{goal}</span>
-                                <button disabled={busy} onClick={() => onCorrection('pos', { team: k, value: (positions[k] || 0) + 1 }, `${teamName(k)} ein Feld vor`)} className={btn}><Plus size={14} /></button>
-                                {skipsLeft && <span className="text-xs text-slate-400 ml-2">Überspringen {skipsLeft[k] < 0 ? '∞' : skipsLeft[k]}</span>}
-                                {skipsLeft?.[k] >= 0 && (
-                                    <>
-                                        <button disabled={busy} onClick={() => onCorrection('skips', { team: k, delta: -1 }, `${teamName(k)}: einmal weniger überspringen`)} className={btn}><Minus size={12} /></button>
-                                        <button disabled={busy} onClick={() => onCorrection('skips', { team: k, delta: 1 }, `${teamName(k)}: einmal mehr überspringen`)} className={btn}><Plus size={12} /></button>
-                                    </>
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                </Block>
+                <AdjustBlock
+                    order={order} positions={positions} goal={goal} skipsLeft={skipsLeft} teamName={teamName} voteMode={voteMode} busy={busy}
+                    onSave={(payload, label) => onCorrection('adjust', payload, label)}
+                />
             )}
 
             {corrections && (
@@ -301,7 +340,7 @@ export function RefereePanel({
                                     <span className="flex-1 truncate">{p.name} <span className="text-slate-500">({falseReports[p.id] || 0} Fehlmeldungen)</span></span>
                                     <button
                                         disabled={busy}
-                                        onClick={() => onCorrection('ban', { id: p.id, banned: !banned }, `${p.name} ${banned ? 'darf wieder melden' : 'verliert das Melderecht'}`)}
+                                        onClick={() => window.confirm(`${p.name} ${banned ? 'wieder melden lassen' : 'das Melderecht entziehen'}?`) && onCorrection('ban', { id: p.id, banned: !banned }, `${p.name} ${banned ? 'darf wieder melden' : 'verliert das Melderecht'}`)}
                                         className={btn}
                                     >
                                         <Ban size={12} className="inline mr-1" />{banned ? 'Freigeben' : 'Sperren'}
