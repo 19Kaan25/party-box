@@ -55,6 +55,6 @@ Bedarf automatisch an den nächsten Spieler.
 
 - [docs/CODEMAPS/](docs/CODEMAPS/): wo was liegt (Architektur, Frontend, Daten, Spiele)
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): warum es so gebaut ist
-- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): Ablauf einer Änderung (TDD, `pnpm verify`, PR)
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): Ablauf einer Änderung (TDD, `pnpm verify`, Branch, Freigabe)
 - [docs/RUNBOOK.md](docs/RUNBOOK.md): lokale DB, Migrationen, Ausrollen, Störungen
 - [docs/known-issues.md](docs/known-issues.md): bekannte Probleme

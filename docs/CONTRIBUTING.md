@@ -23,12 +23,14 @@ Login: `anna@partybox.local` / `partybox-demo`. Weitere Abläufe: [RUNBOOK.md](R
    Realtime oder einem Spielablauf zusätzlich `pnpm test:e2e`.
 5. **Doku mitziehen:**
    - betroffene [CODEMAPS](CODEMAPS/) aktualisieren (neue Datei, neuer Hook, neue Tabelle, neue Phase),
-   - eine Datei in [changes/](changes/) für den PR anlegen,
+   - eine Datei in [changes/](changes/) für die Änderung anlegen,
    - neue Migration: `pnpm db:reset && pnpm db:types`, Typen mitcommitten.
 6. **Commit** auf Deutsch, Conventional Commits: `feat: …`, `fix: …`, `chore: …`, `docs: …`, `test: …`.
-7. **PR** gegen `main`. Die CI muss grün sein. Gemergt wird nur nach Durchsicht.
-   Bei gestapelten PRs (PR zielt auf den Branch eines anderen PRs) einzeln mergen und warten, bis GitHub den
-   nächsten auf `main` umgestellt hat; „Create a merge commit“, nicht Squash.
+7. **Branch pushen, kein PR.** Die CI prüft jeden Branch-Push, Vercel baut eine Vorschau.
+8. **Kaan testet** lokal oder über die Vorschau und gibt frei („passt“).
+9. **Merge auf `main`** nur mit Freigabe und grüner CI: `git switch main && git pull --ff-only &&
+   git merge --no-ff <branch> && git push origin main`. Danach den Branch löschen und bei Code-Änderungen
+   auf Firebase deployen ([RUNBOOK](RUNBOOK.md) „Ausrollen“).
 
 ## Konventionen in Kürze
 
