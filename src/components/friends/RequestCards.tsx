@@ -24,12 +24,13 @@ export default function RequestCards({
     invites, incoming, joinRequests, inLobby, inGame, onAcceptInvite, onDeclineInvite, onRespondFriend, onRespondJoin,
 }: Props) {
     const [later, setLater] = useState<string[]>([]);
-    const friends = inGame ? [] : incoming.filter((f) => !later.includes(f.id));
+    // Nacheinander, sonst verdecken mehrere Karten auf dem Handy die Knöpfe darunter.
+    const friends = inGame ? [] : incoming.filter((f) => !later.includes(f.id)).slice(0, 1);
     const joins = inGame ? [] : joinRequests;
     if (!invites.length && !friends.length && !joins.length) return null;
 
     return (
-        <div className="fixed bottom-4 right-4 z-[90] flex max-h-[70dvh] w-88 max-w-[calc(100vw-2rem)] flex-col gap-2 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+        <div data-bottom-banner className="fixed bottom-4 right-4 z-[90] flex max-h-[70dvh] w-88 max-w-[calc(100vw-2rem)] flex-col gap-2 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
             {invites.map((inv) => (
                 <InviteCard key={inv.id} invite={inv} inLobby={inLobby} onAccept={onAcceptInvite} onDecline={onDeclineInvite} />
             ))}

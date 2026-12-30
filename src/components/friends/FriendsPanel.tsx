@@ -11,6 +11,9 @@ import PushCard from '../PushCard';
 import { FIELD, ICON, PRIMARY, SECONDARY } from '../ui';
 import Avatar from './Avatar';
 
+/** Kleinere Schrift: Name und Knöpfe passen so bei 360 px in eine Zeile. */
+const SMALL = `${SECONDARY} text-sm`;
+
 const QrScanner = lazy(() => import('./QrScanner'));
 
 interface Person { id: string; username: string; discriminator: string; avatar_path: string }
@@ -65,7 +68,7 @@ export default function FriendsPanel({ friendsLogic, ownHandle, inLobby, memberI
                 <Section title="Anfragen an dich">
                     {incoming.map((p) => (
                         <Row key={p.id} person={p}>
-                            <button onClick={() => respond(p.id, true)} disabled={busy} className={SECONDARY}>Annehmen</button>
+                            <button onClick={() => respond(p.id, true)} disabled={busy} className={SMALL}>Annehmen</button>
                             <button onClick={() => respond(p.id, false)} disabled={busy} aria-label="Ablehnen" title="Ablehnen" className={ICON}><X size={20} /></button>
                         </Row>
                     ))}
@@ -81,20 +84,20 @@ export default function FriendsPanel({ friendsLogic, ownHandle, inLobby, memberI
                         const entry = invite ?? asked;
                         return (
                             <Row key={p.id} person={p} online={p.online}
-                                note={(entry && pushText(entry)) || statusText(p, here)} problem={inviteErrors[p.id]}>
+                                note={statusText(p, here)} result={entry && pushText(entry)} problem={inviteErrors[p.id]}>
                                 {inLobby && !here && (
-                                    <button onClick={() => inviteToLobby(p.id)} disabled={busy || !!invite} className={SECONDARY}>
+                                    <button onClick={() => inviteToLobby(p.id)} disabled={busy || !!invite} className={`min-w-27 ${SMALL}`}>
                                         {invite ? 'Eingeladen' : 'Einladen'}
                                     </button>
                                 )}
                                 {!inLobby && p.in_lobby && (
-                                    <button onClick={() => requestToJoin(p.id)} disabled={busy || !!asked} className={SECONDARY}>
+                                    <button onClick={() => requestToJoin(p.id)} disabled={busy || !!asked} className={SMALL}>
                                         {asked ? 'Angefragt' : 'Beitreten'}
                                     </button>
                                 )}
                                 <button
                                     onClick={() => { if (window.confirm(`${handleOf(p)} wirklich als Freund entfernen?`)) removeFriend(p.id); }}
-                                    disabled={busy} aria-label="Freund entfernen" title="Freund entfernen" className={ICON}
+                                    disabled={busy} aria-label="Freund entfernen" title="Freund entfernen" className={`-mr-3 ${ICON}`}
                                 >
                                     <Trash2 size={18} />
                                 </button>
@@ -119,8 +122,8 @@ export default function FriendsPanel({ friendsLogic, ownHandle, inLobby, memberI
                 {sentTo && <p role="status" className="mt-2 text-green-300">Anfrage an {sentTo} geschickt.</p>}
 
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                    <button onClick={() => setQr(qr === 'show' ? null : 'show')} aria-expanded={qr === 'show'} className={SECONDARY}>Mein QR-Code</button>
-                    <button onClick={() => setQr(qr === 'scan' ? null : 'scan')} aria-expanded={qr === 'scan'} className={SECONDARY}>Code scannen</button>
+                    <button onClick={() => setQr(qr === 'show' ? null : 'show')} aria-expanded={qr === 'show'} className={SMALL}>Mein QR-Code</button>
+                    <button onClick={() => setQr(qr === 'scan' ? null : 'scan')} aria-expanded={qr === 'scan'} className={SMALL}>Code scannen</button>
                 </div>
                 {qr === 'show' && (
                     <img
@@ -145,7 +148,7 @@ export default function FriendsPanel({ friendsLogic, ownHandle, inLobby, memberI
                 <Section title="Zuletzt zusammen gespielt">
                     {recent.map((p) => (
                         <Row key={p.id} person={p} note={relativeTimeDe(p.last_played_at)}>
-                            <button onClick={() => request(handleOf(p))} disabled={busy} className={SECONDARY}>Hinzufügen</button>
+                            <button onClick={() => request(handleOf(p))} disabled={busy} className={SMALL}>Hinzufügen</button>
                         </Row>
                     ))}
                 </Section>
@@ -155,7 +158,7 @@ export default function FriendsPanel({ friendsLogic, ownHandle, inLobby, memberI
                 <Section title="Gesendete Anfragen">
                     {outgoing.map((p) => (
                         <Row key={p.id} person={p}>
-                            <button onClick={() => removeFriend(p.id)} disabled={busy} className={SECONDARY}>Zurückziehen</button>
+                            <button onClick={() => removeFriend(p.id)} disabled={busy} className={SMALL}>Zurückziehen</button>
                         </Row>
                     ))}
                 </Section>
@@ -173,8 +176,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-function Row({ person, online, note, problem, children }: {
-    person: Person; online?: boolean; note?: string; problem?: string; children: ReactNode;
+function Row({ person, online, note, result, problem, children }: {
+    person: Person; online?: boolean; note?: string; result?: string | null; problem?: string; children: ReactNode;
 }) {
     return (
         <li className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2.5">
@@ -182,11 +185,12 @@ function Row({ person, online, note, problem, children }: {
                 <Avatar person={person} size="w-10 h-10" />
                 {online && <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-slate-800 bg-green-400" />}
             </div>
-            <div className="min-w-0 grow basis-28 pl-1 leading-tight">
+            <div className="min-w-0 grow pl-1 leading-tight">
                 <p className="font-bold [overflow-wrap:anywhere]">{handleOf(person)}</p>
                 {note && <p className="text-sm text-slate-300">{note}</p>}
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1">{children}</div>
+            {result && <p className="basis-full pl-13 text-sm text-slate-300">{result}</p>}
             {problem && <p role="alert" className="basis-full text-sm text-amber-300">{problem}</p>}
         </li>
     );

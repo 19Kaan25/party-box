@@ -55,3 +55,11 @@ test('im laufenden Spiel stören nur Einladungen, keine Anfragen', () => {
     expect(screen.getByRole('button', { name: 'Beitreten' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Annehmen' })).not.toBeInTheDocument();
 });
+
+test('Freundschaftsanfragen kommen nacheinander, und die Seite darunter lässt Platz', async () => {
+    renderCards({ incoming: [{ ...person, id: 'a' }, { ...person, id: 'b', username: 'Ben' }] });
+    expect(screen.getAllByRole('button', { name: 'Annehmen' })).toHaveLength(1);
+    expect(document.querySelector('[data-bottom-banner]')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Später' }));
+    expect(screen.getByText('Ben#1111')).toBeInTheDocument();
+});
