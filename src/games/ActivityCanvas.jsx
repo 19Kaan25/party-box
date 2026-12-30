@@ -23,14 +23,14 @@ import { supabase } from '../lib/supabase';
  * 'full'. Lädt der Darsteller selbst neu, ist die Zeichnung weg.
  */
 
-const W = 750;
-const H = 1000;
+const W = 1000;
+const H = 800;
 const COLORS = [
     '#0f172a', '#64748b', '#ffffff', '#92400e', '#fcd5b4',
     '#dc2626', '#f97316', '#facc15', '#84cc16', '#16a34a',
     '#06b6d4', '#2563eb', '#7c3aed', '#ec4899', '#f9a8d4',
 ];
-const WIDTHS = [0.008, 0.018, 0.04];
+const WIDTHS = [0.006, 0.012, 0.028];
 const ERASER = '#ffffff';
 const FLUSH_MS = 100;
 const FILL_TOLERANCE = 120; // Summe der Kanal-Abweichungen; fängt Kantenglättung der Striche ab
@@ -251,8 +251,8 @@ export default function ActivityCanvas({ lobbyCode, drawKey, isActor, canDraw })
         if (close) setPaletteOpen(false);
     };
 
-    const toolBtn = (active) => `w-7 h-7 rounded-lg flex items-center justify-center ${active ? 'bg-orange-600 text-white' : 'bg-slate-800 text-slate-200'}`;
-    const sep = <span className="w-px h-6 bg-slate-700 mx-0.5" />;
+    const toolBtn = (active) => `h-11 flex-1 rounded-xl flex items-center justify-center ${active ? 'bg-orange-600 text-white' : 'bg-slate-800 text-slate-200'}`;
+    const sep = <span className="w-px h-7 shrink-0 bg-slate-600" />;
 
     return (
         <div className="w-full flex flex-col items-center gap-2 select-none" style={{ WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}>
@@ -265,29 +265,29 @@ export default function ActivityCanvas({ lobbyCode, drawKey, isActor, canDraw })
                 onPointerUp={onUp}
                 onPointerCancel={onUp}
                 onContextMenu={(e) => e.preventDefault()}
-                className="rounded-2xl border border-slate-600 bg-white shadow-xl"
-                // Breite aus der Höhe ableiten statt max-height: so bleibt es exakt 3:4 und
-                // die normierten Koordinaten sind auf jedem Gerät unverzerrt. Höhe ≤ 44vh,
-                // damit "Erraten" beim Malen ohne Scrollen erreichbar bleibt.
+                className="max-w-full rounded-2xl border border-slate-600 bg-white shadow-xl"
+                // Breite aus der Höhe ableiten statt max-height: so bleibt es exakt 5:4 und
+                // die normierten Koordinaten sind auf jedem Gerät unverzerrt. Höhe ≤ 42svh,
+                // damit "Erraten" und die Werkzeuge beim Malen ohne Scrollen erreichbar bleiben.
                 // touch-action:none — sonst scrollt die Seite beim Malen bzw. Pull-to-Refresh greift.
-                style={{ width: 'min(100%, 31vh)', aspectRatio: '3 / 4', touchAction: 'none', cursor: tool === 'fill' ? 'cell' : 'crosshair' }}
+                style={{ width: 'min(100%, 52svh)', aspectRatio: '5 / 4', touchAction: 'none', cursor: tool === 'fill' ? 'cell' : 'crosshair' }}
             />
             {isActor && canDraw && (
-                <div className="relative flex items-center gap-1 justify-center">
+                <div className="relative flex w-full max-w-md items-center gap-1">
                     {paletteOpen && (
-                        <div className="absolute bottom-full mb-2 left-0 z-20 bg-slate-800 border border-slate-600 rounded-2xl p-2 shadow-2xl grid grid-cols-8 gap-1.5">
+                        <div className="absolute bottom-full mb-2 left-0 z-20 bg-slate-800 border border-slate-600 rounded-2xl p-2 shadow-2xl grid grid-cols-6 gap-2">
                             {COLORS.map((c) => (
                                 <button
                                     key={c}
                                     onClick={() => pickColor(c)}
                                     aria-label={`Farbe ${c}`}
-                                    className={`w-8 h-8 rounded-full border-2 ${color === c && tool !== 'eraser' ? 'border-orange-400 scale-110' : 'border-slate-600'}`}
+                                    className={`size-11 rounded-full border-2 ${color === c && tool !== 'eraser' ? 'border-orange-400 scale-110' : 'border-slate-600'}`}
                                     style={{ background: c }}
                                 />
                             ))}
                             <label
                                 aria-label="Eigene Farbe"
-                                className="relative w-8 h-8 rounded-full border-2 border-slate-600 overflow-hidden"
+                                className="relative size-11 rounded-full border-2 border-slate-600 overflow-hidden"
                                 style={{ background: 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' }}
                             >
                                 <input
@@ -302,30 +302,30 @@ export default function ActivityCanvas({ lobbyCode, drawKey, isActor, canDraw })
                     <button
                         onClick={() => setPaletteOpen((o) => !o)}
                         aria-label="Farbe wählen"
-                        className={`w-7 h-7 rounded-full border-2 ${paletteOpen ? 'border-orange-400' : 'border-white'}`}
+                        className={`size-10 shrink-0 rounded-full border-4 ${paletteOpen ? 'border-orange-400' : 'border-white'}`}
                         style={{ background: color }}
                     />
                     {sep}
-                    <button onClick={() => setTool('pen')} aria-label="Stift" className={toolBtn(tool === 'pen')}><Pencil size={15} /></button>
-                    <button onClick={() => setTool('fill')} aria-label="Fläche füllen" className={toolBtn(tool === 'fill')}><PaintBucket size={15} /></button>
-                    <button onClick={() => setTool('eraser')} aria-label="Radierer" className={toolBtn(tool === 'eraser')}><Eraser size={15} /></button>
+                    <button onClick={() => setTool('pen')} aria-label="Stift" className={toolBtn(tool === 'pen')}><Pencil size={20} /></button>
+                    <button onClick={() => setTool('fill')} aria-label="Fläche füllen" className={toolBtn(tool === 'fill')}><PaintBucket size={20} /></button>
+                    <button onClick={() => setTool('eraser')} aria-label="Radierer" className={toolBtn(tool === 'eraser')}><Eraser size={20} /></button>
                     {sep}
                     {WIDTHS.map((w, i) => (
                         <button
                             key={w}
                             onClick={() => { setWidth(w); if (tool === 'fill') setTool('pen'); }}
                             aria-label={['Dünn', 'Mittel', 'Dick'][i]}
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center ${width === w && tool !== 'fill' ? 'bg-slate-600' : 'bg-slate-800'}`}
+                            className={`h-11 flex-1 rounded-xl flex items-center justify-center ${width === w && tool !== 'fill' ? 'bg-slate-600' : 'bg-slate-800'}`}
                         >
                             <span className="rounded-full bg-white" style={{ width: 4 + i * 4, height: 4 + i * 4 }} />
                         </button>
                     ))}
                     {sep}
-                    <button onClick={undo} aria-label="Rückgängig" className="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-slate-200">
-                        <Undo2 size={16} />
+                    <button onClick={undo} aria-label="Rückgängig" className="h-11 flex-1 rounded-xl bg-slate-800 flex items-center justify-center text-slate-200">
+                        <Undo2 size={20} />
                     </button>
-                    <button onClick={clear} aria-label="Alles löschen" className="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-red-300">
-                        <Trash2 size={16} />
+                    <button onClick={clear} aria-label="Alles löschen" className="h-11 flex-1 rounded-xl bg-slate-800 flex items-center justify-center text-red-300">
+                        <Trash2 size={20} />
                     </button>
                 </div>
             )}

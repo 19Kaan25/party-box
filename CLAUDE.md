@@ -27,7 +27,7 @@ Aktuell: #11 Tabu/Activity Mehrfach-Meldung, #13 Pantomime, #14 Jeopardy/Quizdue
 
 - **Firebase-Deploy-Workflow** ist vorbereitet, aber inaktiv, bis Secret und Variablen gesetzt sind
   ([RUNBOOK](docs/RUNBOOK.md) „Firebase-Deploy per GitHub Actions einrichten“). Danach den Abschnitt „Hosting“ unten anpassen.
-- **E2E deckt nur Imposter, Stadt Land Fluss, Finto, Werwolf und Jeopardy am Fernseher ab** (`e2e/*.spec.ts`); die anderen 4 Spiele haben keinen Mehrspieler-Test.
+- **E2E deckt nur Imposter, Stadt Land Fluss, Finto, Werwolf, Activity und Jeopardy am Fernseher ab** (`e2e/*.spec.ts`); die anderen 3 Spiele haben keinen Mehrspieler-Test.
 - Grund für das zweite Hosting (Firebase) in [ARCHITECTURE.md](docs/ARCHITECTURE.md) §7 nachtragen.
 
 ## Identität: es gibt genau zwei Namen

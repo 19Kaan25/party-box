@@ -81,11 +81,12 @@ test('Jeopardy am Fernseher: Teams mit eigenem Buzzer-Handy', async ({ browser }
     await host.getByRole('button', { name: 'Teams', exact: true }).click();
     await host.getByRole('button', { name: 'Buzzer am Handy' }).click();
 
-    // Rot: Tom und Berta, Blau: Oma und Cem. Alle sind erst ohne Team, ein Tipp geht nach Rot, zwei nach Blau.
+    // Von Hand: Team wählen, dann die Namen antippen. Rot ist vorausgewählt.
     const chip = (name: string) => host.getByRole('button', { name, exact: true }).last();
-    for (const name of ['Tom', 'Berta', 'Oma', 'Cem']) await chip(name).click();
-    await expect(host.getByText('Ohne Team:')).toHaveCount(0);
+    for (const name of ['Tom', 'Berta']) await chip(name).click();
+    await host.getByRole('button', { name: /^Team Blau auswählen/ }).click();
     for (const name of ['Oma', 'Cem']) await chip(name).click();
+    await expect(host.getByText('Ohne Team:')).toHaveCount(0);
     await host.getByRole('button', { name: 'Spiel starten' }).click();
 
     await expect(tv.getByText(/^Team (Rot|Blau) wählt$/)).toBeVisible();

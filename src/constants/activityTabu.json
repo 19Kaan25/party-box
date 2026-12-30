@@ -45,28 +45,6 @@
       ]
     },
     {
-      "word": "Fotoalbum",
-      "difficulty": 4,
-      "forbidden": [
-        "Bilder",
-        "Erinnerungen",
-        "Seiten",
-        "Familie",
-        "einkleben"
-      ]
-    },
-    {
-      "word": "Fußmatte",
-      "difficulty": 4,
-      "forbidden": [
-        "Eingang",
-        "Tür",
-        "Schuhe",
-        "abtreten",
-        "Willkommen"
-      ]
-    },
-    {
       "word": "Handtuch",
       "difficulty": 3,
       "forbidden": [
@@ -155,17 +133,6 @@
       ]
     },
     {
-      "word": "Liegestuhl",
-      "difficulty": 4,
-      "forbidden": [
-        "Sonne",
-        "Strand",
-        "Garten",
-        "klappen",
-        "Urlaub"
-      ]
-    },
-    {
       "word": "Mülltonne",
       "difficulty": 3,
       "forbidden": [
@@ -174,28 +141,6 @@
         "Deckel",
         "Abholung",
         "Wegwerfen"
-      ]
-    },
-    {
-      "word": "Nachttisch",
-      "difficulty": 4,
-      "forbidden": [
-        "Bett",
-        "Lampe",
-        "Schublade",
-        "Wecker",
-        "schlafen"
-      ]
-    },
-    {
-      "word": "Schlüsselbund",
-      "difficulty": 4,
-      "forbidden": [
-        "Tür",
-        "aufschließen",
-        "Ring",
-        "Hosentasche",
-        "Anhänger"
       ]
     },
     {
@@ -265,39 +210,6 @@
       ]
     },
     {
-      "word": "Umzug",
-      "difficulty": 4,
-      "forbidden": [
-        "Kartons",
-        "Möbel",
-        "Wohnung",
-        "tragen",
-        "Transporter"
-      ]
-    },
-    {
-      "word": "Waschbecken",
-      "difficulty": 4,
-      "forbidden": [
-        "Hahn",
-        "Wasser",
-        "Bad",
-        "Spülen",
-        "Abfluss"
-      ]
-    },
-    {
-      "word": "Wäscheberg",
-      "difficulty": 4,
-      "forbidden": [
-        "waschen",
-        "Kleidung",
-        "Haufen",
-        "Korb",
-        "bügeln"
-      ]
-    },
-    {
       "word": "Wecker",
       "difficulty": 3,
       "forbidden": [
@@ -320,47 +232,14 @@
       ]
     },
     {
-      "word": "Abstellkammer",
-      "difficulty": 5,
-      "forbidden": [
-        "Besen",
-        "Lager",
-        "Kram",
-        "Tür",
-        "Staubsauger"
-      ]
-    },
-    {
       "word": "Ausschlafen",
-      "difficulty": 4,
+      "difficulty": 3,
       "forbidden": [
         "Wecker",
         "Morgen",
         "Bett",
         "Wochenende",
         "lange"
-      ]
-    },
-    {
-      "word": "Duschvorhang",
-      "difficulty": 4,
-      "forbidden": [
-        "Bad",
-        "nass",
-        "Stoff",
-        "zuziehen",
-        "Wasser"
-      ]
-    },
-    {
-      "word": "Ersatzschlüssel",
-      "difficulty": 5,
-      "forbidden": [
-        "Nachbar",
-        "Tür",
-        "verloren",
-        "zweiter",
-        "Fußmatte"
       ]
     },
     {
@@ -386,8 +265,162 @@
       ]
     },
     {
+      "word": "Kleiderschrank",
+      "difficulty": 3,
+      "forbidden": [
+        "Hose",
+        "Tür",
+        "Bügel",
+        "Schlafzimmer",
+        "Klamotten"
+      ]
+    },
+    {
+      "word": "Stromausfall",
+      "difficulty": 3,
+      "forbidden": [
+        "dunkel",
+        "Kerze",
+        "Licht",
+        "Sicherung",
+        "Blackout"
+      ]
+    },
+    {
+      "word": "Reißverschluss",
+      "difficulty": 3,
+      "forbidden": [
+        "Jacke",
+        "Hose",
+        "Zippen",
+        "Schieber",
+        "Zuziehen"
+      ]
+    },
+    {
+      "word": "Umzug",
+      "difficulty": 3,
+      "forbidden": [
+        "Kartons",
+        "Möbel",
+        "Wohnung",
+        "tragen",
+        "Transporter"
+      ]
+    },
+    {
+      "word": "Fotoalbum",
+      "difficulty": 4,
+      "forbidden": [
+        "Bilder",
+        "Erinnerungen",
+        "Seiten",
+        "Familie",
+        "einkleben"
+      ]
+    },
+    {
+      "word": "Fußmatte",
+      "difficulty": 4,
+      "forbidden": [
+        "Eingang",
+        "Tür",
+        "Schuhe",
+        "abtreten",
+        "Willkommen"
+      ]
+    },
+    {
+      "word": "Liegestuhl",
+      "difficulty": 4,
+      "forbidden": [
+        "Sonne",
+        "Strand",
+        "Garten",
+        "klappen",
+        "Urlaub"
+      ]
+    },
+    {
+      "word": "Nachttisch",
+      "difficulty": 4,
+      "forbidden": [
+        "Bett",
+        "Lampe",
+        "Schublade",
+        "Wecker",
+        "schlafen"
+      ]
+    },
+    {
+      "word": "Schlüsselbund",
+      "difficulty": 4,
+      "forbidden": [
+        "Tür",
+        "aufschließen",
+        "Ring",
+        "Hosentasche",
+        "Anhänger"
+      ]
+    },
+    {
+      "word": "Waschbecken",
+      "difficulty": 4,
+      "forbidden": [
+        "Hahn",
+        "Wasser",
+        "Bad",
+        "Spülen",
+        "Abfluss"
+      ]
+    },
+    {
+      "word": "Wäscheberg",
+      "difficulty": 4,
+      "forbidden": [
+        "waschen",
+        "Kleidung",
+        "Haufen",
+        "Korb",
+        "bügeln"
+      ]
+    },
+    {
+      "word": "Abstellkammer",
+      "difficulty": 4,
+      "forbidden": [
+        "Besen",
+        "Lager",
+        "Kram",
+        "Tür",
+        "Staubsauger"
+      ]
+    },
+    {
+      "word": "Duschvorhang",
+      "difficulty": 4,
+      "forbidden": [
+        "Bad",
+        "nass",
+        "Stoff",
+        "zuziehen",
+        "Wasser"
+      ]
+    },
+    {
+      "word": "Ersatzschlüssel",
+      "difficulty": 4,
+      "forbidden": [
+        "Nachbar",
+        "Tür",
+        "verloren",
+        "zweiter",
+        "Fußmatte"
+      ]
+    },
+    {
       "word": "Kabelsalat",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Strom",
         "Stecker",
@@ -408,17 +441,6 @@
       ]
     },
     {
-      "word": "Kleiderschrank",
-      "difficulty": 3,
-      "forbidden": [
-        "Hose",
-        "Tür",
-        "Bügel",
-        "Schlafzimmer",
-        "Klamotten"
-      ]
-    },
-    {
       "word": "Regal",
       "difficulty": 4,
       "forbidden": [
@@ -427,17 +449,6 @@
         "Brett",
         "Wand",
         "Stellen"
-      ]
-    },
-    {
-      "word": "Stromausfall",
-      "difficulty": 4,
-      "forbidden": [
-        "dunkel",
-        "Kerze",
-        "Licht",
-        "Sicherung",
-        "Blackout"
       ]
     },
     {
@@ -464,7 +475,7 @@
     },
     {
       "word": "Hotel Mama",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Eltern",
         "wohnen",
@@ -485,19 +496,8 @@
       ]
     },
     {
-      "word": "Lieblingsplatz",
-      "difficulty": 5,
-      "forbidden": [
-        "Sofa",
-        "gemütlich",
-        "sitzen",
-        "immer",
-        "Ecke"
-      ]
-    },
-    {
       "word": "Nachbarschaft",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "wohnen",
         "nebenan",
@@ -519,7 +519,7 @@
     },
     {
       "word": "Putzfimmel",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "putzen",
         "sauber",
@@ -529,14 +529,36 @@
       ]
     },
     {
-      "word": "Reißverschluss",
+      "word": "Sturmfreie Bude",
       "difficulty": 4,
       "forbidden": [
-        "Jacke",
-        "Hose",
-        "Zippen",
-        "Schieber",
-        "Zuziehen"
+        "Eltern",
+        "allein",
+        "Party",
+        "Wohnung",
+        "weg"
+      ]
+    },
+    {
+      "word": "Einweihungsparty",
+      "difficulty": 4,
+      "forbidden": [
+        "Umzug",
+        "Wohnung",
+        "feiern",
+        "Gäste",
+        "neu"
+      ]
+    },
+    {
+      "word": "Lieblingsplatz",
+      "difficulty": 5,
+      "forbidden": [
+        "Sofa",
+        "gemütlich",
+        "sitzen",
+        "immer",
+        "Ecke"
       ]
     },
     {
@@ -551,17 +573,6 @@
       ]
     },
     {
-      "word": "Sturmfreie Bude",
-      "difficulty": 5,
-      "forbidden": [
-        "Eltern",
-        "allein",
-        "Party",
-        "Wohnung",
-        "weg"
-      ]
-    },
-    {
       "word": "Ordnung",
       "difficulty": 5,
       "forbidden": [
@@ -573,17 +584,6 @@
       ]
     },
     {
-      "word": "Einweihungsparty",
-      "difficulty": 5,
-      "forbidden": [
-        "Umzug",
-        "Wohnung",
-        "feiern",
-        "Gäste",
-        "neu"
-      ]
-    },
-    {
       "word": "Tapetenwechsel",
       "difficulty": 5,
       "forbidden": [
@@ -592,6 +592,94 @@
         "Abwechslung",
         "neu",
         "Muster"
+      ]
+    },
+    {
+      "word": "Gastfreundschaft",
+      "difficulty": 5,
+      "forbidden": [
+        "Besuch",
+        "willkommen",
+        "Einladung",
+        "bewirten",
+        "herzlich"
+      ]
+    },
+    {
+      "word": "Geborgenheit",
+      "difficulty": 5,
+      "forbidden": [
+        "sicher",
+        "Wärme",
+        "Familie",
+        "beschützt",
+        "kuscheln"
+      ]
+    },
+    {
+      "word": "Gemütlichkeit",
+      "difficulty": 5,
+      "forbidden": [
+        "Sofa",
+        "Kerzen",
+        "Decke",
+        "kuschelig",
+        "entspannt"
+      ]
+    },
+    {
+      "word": "Haussegen",
+      "difficulty": 5,
+      "forbidden": [
+        "schief",
+        "Streit",
+        "hängen",
+        "Familie",
+        "Ehe"
+      ]
+    },
+    {
+      "word": "Privatsphäre",
+      "difficulty": 5,
+      "forbidden": [
+        "allein",
+        "stören",
+        "Daten",
+        "persönlich",
+        "Tür"
+      ]
+    },
+    {
+      "word": "Provisorium",
+      "difficulty": 5,
+      "forbidden": [
+        "vorübergehend",
+        "Notlösung",
+        "improvisieren",
+        "Klebeband",
+        "ersetzen"
+      ]
+    },
+    {
+      "word": "Rückzugsort",
+      "difficulty": 5,
+      "forbidden": [
+        "Ruhe",
+        "allein",
+        "Zimmer",
+        "Höhle",
+        "verstecken"
+      ]
+    },
+    {
+      "word": "Selbstständigkeit",
+      "difficulty": 5,
+      "forbidden": [
+        "allein",
+        "ausziehen",
+        "Firma",
+        "erwachsen",
+        "unabhängig"
       ]
     }
   ],
@@ -619,28 +707,6 @@
       ]
     },
     {
-      "word": "Fondue",
-      "difficulty": 4,
-      "forbidden": [
-        "Käse",
-        "Brot",
-        "Gabel",
-        "Schweiz",
-        "Topf"
-      ]
-    },
-    {
-      "word": "Grillen",
-      "difficulty": 4,
-      "forbidden": [
-        "Würstchen",
-        "Kohle",
-        "Sommer",
-        "Rost",
-        "Garten"
-      ]
-    },
-    {
       "word": "Honig",
       "difficulty": 3,
       "forbidden": [
@@ -663,17 +729,6 @@
       ]
     },
     {
-      "word": "Korkenzieher",
-      "difficulty": 4,
-      "forbidden": [
-        "Wein",
-        "Flasche",
-        "Verschluss",
-        "drehen",
-        "Sekt"
-      ]
-    },
-    {
       "word": "Kürbis",
       "difficulty": 3,
       "forbidden": [
@@ -682,17 +737,6 @@
         "Herbst",
         "Suppe",
         "aushöhlen"
-      ]
-    },
-    {
-      "word": "Lebkuchen",
-      "difficulty": 4,
-      "forbidden": [
-        "Weihnachten",
-        "Gewürz",
-        "Herz",
-        "Nürnberg",
-        "Zuckerguss"
       ]
     },
     {
@@ -715,17 +759,6 @@
         "Teller",
         "heiß",
         "Küche"
-      ]
-    },
-    {
-      "word": "Müsli",
-      "difficulty": 4,
-      "forbidden": [
-        "Frühstück",
-        "Milch",
-        "Haferflocken",
-        "Schale",
-        "Joghurt"
       ]
     },
     {
@@ -806,6 +839,94 @@
       ]
     },
     {
+      "word": "Salzstreuer",
+      "difficulty": 3,
+      "forbidden": [
+        "Pfeffer",
+        "Tisch",
+        "Würze",
+        "Löcher",
+        "Essen"
+      ]
+    },
+    {
+      "word": "Senf",
+      "difficulty": 3,
+      "forbidden": [
+        "Wurst",
+        "gelb",
+        "Tube",
+        "Hotdog",
+        "scharf"
+      ]
+    },
+    {
+      "word": "Teebeutel",
+      "difficulty": 3,
+      "forbidden": [
+        "Tasse",
+        "Wasser",
+        "Faden",
+        "ziehen",
+        "Kräuter"
+      ]
+    },
+    {
+      "word": "Fondue",
+      "difficulty": 4,
+      "forbidden": [
+        "Käse",
+        "Brot",
+        "Gabel",
+        "Schweiz",
+        "Topf"
+      ]
+    },
+    {
+      "word": "Grillen",
+      "difficulty": 4,
+      "forbidden": [
+        "Würstchen",
+        "Kohle",
+        "Sommer",
+        "Rost",
+        "Garten"
+      ]
+    },
+    {
+      "word": "Korkenzieher",
+      "difficulty": 4,
+      "forbidden": [
+        "Wein",
+        "Flasche",
+        "Verschluss",
+        "drehen",
+        "Sekt"
+      ]
+    },
+    {
+      "word": "Lebkuchen",
+      "difficulty": 4,
+      "forbidden": [
+        "Weihnachten",
+        "Gewürz",
+        "Herz",
+        "Nürnberg",
+        "Zuckerguss"
+      ]
+    },
+    {
+      "word": "Müsli",
+      "difficulty": 4,
+      "forbidden": [
+        "Frühstück",
+        "Milch",
+        "Haferflocken",
+        "Schale",
+        "Joghurt"
+      ]
+    },
+    {
       "word": "Dosenöffner",
       "difficulty": 4,
       "forbidden": [
@@ -872,17 +993,6 @@
       ]
     },
     {
-      "word": "Salzstreuer",
-      "difficulty": 3,
-      "forbidden": [
-        "Pfeffer",
-        "Tisch",
-        "Würze",
-        "Löcher",
-        "Essen"
-      ]
-    },
-    {
       "word": "Schneebesen",
       "difficulty": 4,
       "forbidden": [
@@ -891,28 +1001,6 @@
         "Sahne",
         "Rühren",
         "Küche"
-      ]
-    },
-    {
-      "word": "Senf",
-      "difficulty": 3,
-      "forbidden": [
-        "Wurst",
-        "gelb",
-        "Tube",
-        "Hotdog",
-        "scharf"
-      ]
-    },
-    {
-      "word": "Teebeutel",
-      "difficulty": 3,
-      "forbidden": [
-        "Tasse",
-        "Wasser",
-        "Faden",
-        "ziehen",
-        "Kräuter"
       ]
     },
     {
@@ -939,7 +1027,7 @@
     },
     {
       "word": "Fingerfood",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Buffet",
         "Party",
@@ -950,7 +1038,7 @@
     },
     {
       "word": "Kalorien",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Diät",
         "Gewicht",
@@ -972,7 +1060,7 @@
     },
     {
       "word": "Katerfrühstück",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Alkohol",
         "Party",
@@ -994,7 +1082,7 @@
     },
     {
       "word": "Meerrettich",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "scharf",
         "Wurzel",
@@ -1005,7 +1093,7 @@
     },
     {
       "word": "Resteessen",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "übrig",
         "Kühlschrank",
@@ -1027,7 +1115,7 @@
     },
     {
       "word": "Tischgebet",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Segen",
         "Amen",
@@ -1037,8 +1125,30 @@
       ]
     },
     {
+      "word": "Geheimrezept",
+      "difficulty": 4,
+      "forbidden": [
+        "Oma",
+        "Zutat",
+        "kochen",
+        "verraten",
+        "Soße"
+      ]
+    },
+    {
+      "word": "Selbstbedienung",
+      "difficulty": 4,
+      "forbidden": [
+        "Buffet",
+        "Tablett",
+        "Kellner",
+        "holen",
+        "Restaurant"
+      ]
+    },
+    {
       "word": "Tischmanieren",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Benehmen",
         "Messer",
@@ -1059,17 +1169,6 @@
       ]
     },
     {
-      "word": "Geheimrezept",
-      "difficulty": 5,
-      "forbidden": [
-        "Oma",
-        "Zutat",
-        "kochen",
-        "verraten",
-        "Soße"
-      ]
-    },
-    {
       "word": "Nachgeschmack",
       "difficulty": 5,
       "forbidden": [
@@ -1081,14 +1180,102 @@
       ]
     },
     {
-      "word": "Selbstbedienung",
+      "word": "Durststrecke",
       "difficulty": 5,
       "forbidden": [
-        "Buffet",
-        "Tablett",
-        "Kellner",
-        "holen",
-        "Restaurant"
+        "Wüste",
+        "Wasser",
+        "durchhalten",
+        "schwierig",
+        "Phase"
+      ]
+    },
+    {
+      "word": "Extrawurst",
+      "difficulty": 5,
+      "forbidden": [
+        "Sonderbehandlung",
+        "Ausnahme",
+        "Metzger",
+        "bekommen",
+        "verlangen"
+      ]
+    },
+    {
+      "word": "Gaumenfreude",
+      "difficulty": 5,
+      "forbidden": [
+        "lecker",
+        "Genuss",
+        "Mund",
+        "Delikatesse",
+        "schmecken"
+      ]
+    },
+    {
+      "word": "Genuss",
+      "difficulty": 5,
+      "forbidden": [
+        "lecker",
+        "Schokolade",
+        "Wein",
+        "schmecken",
+        "Freude"
+      ]
+    },
+    {
+      "word": "Geschmackssache",
+      "difficulty": 5,
+      "forbidden": [
+        "Meinung",
+        "streiten",
+        "verschieden",
+        "mögen",
+        "gefallen"
+      ]
+    },
+    {
+      "word": "Haltbarkeit",
+      "difficulty": 5,
+      "forbidden": [
+        "Datum",
+        "abgelaufen",
+        "Kühlschrank",
+        "schlecht",
+        "Konserve"
+      ]
+    },
+    {
+      "word": "Heißhunger",
+      "difficulty": 5,
+      "forbidden": [
+        "Schwangerschaft",
+        "Schokolade",
+        "plötzlich",
+        "Kühlschrank",
+        "Attacke"
+      ]
+    },
+    {
+      "word": "Sparflamme",
+      "difficulty": 5,
+      "forbidden": [
+        "Herd",
+        "wenig",
+        "Energie",
+        "Gas",
+        "klein"
+      ]
+    },
+    {
+      "word": "Verdauung",
+      "difficulty": 5,
+      "forbidden": [
+        "Magen",
+        "Darm",
+        "Toilette",
+        "Schnaps",
+        "Körper"
       ]
     }
   ],
@@ -1124,17 +1311,6 @@
         "Lustig",
         "Manege",
         "Schminke"
-      ]
-    },
-    {
-      "word": "Dachdecker",
-      "difficulty": 4,
-      "forbidden": [
-        "Ziegel",
-        "Leiter",
-        "Haus",
-        "Höhe",
-        "Handwerker"
       ]
     },
     {
@@ -1216,7 +1392,7 @@
     },
     {
       "word": "Richter",
-      "difficulty": 4,
+      "difficulty": 3,
       "forbidden": [
         "Prozess",
         "Urteil",
@@ -1226,19 +1402,8 @@
       ]
     },
     {
-      "word": "Schaffner",
-      "difficulty": 4,
-      "forbidden": [
-        "Zug",
-        "Fahrkarte",
-        "Kontrolle",
-        "Bahn",
-        "Uniform"
-      ]
-    },
-    {
       "word": "Schneider",
-      "difficulty": 4,
+      "difficulty": 3,
       "forbidden": [
         "Nadel",
         "Stoff",
@@ -1267,6 +1432,61 @@
         "Rezept",
         "Kittel",
         "Arznei"
+      ]
+    },
+    {
+      "word": "Kassierer",
+      "difficulty": 3,
+      "forbidden": [
+        "Supermarkt",
+        "Band",
+        "Bezahlen",
+        "Scanner",
+        "Bon"
+      ]
+    },
+    {
+      "word": "Tierarzt",
+      "difficulty": 3,
+      "forbidden": [
+        "Hund",
+        "Katze",
+        "Impfung",
+        "Praxis",
+        "Pfote"
+      ]
+    },
+    {
+      "word": "Ruhestand",
+      "difficulty": 3,
+      "forbidden": [
+        "Rente",
+        "Alt",
+        "Arbeit",
+        "Pension",
+        "Aufhören"
+      ]
+    },
+    {
+      "word": "Dachdecker",
+      "difficulty": 4,
+      "forbidden": [
+        "Ziegel",
+        "Leiter",
+        "Haus",
+        "Höhe",
+        "Handwerker"
+      ]
+    },
+    {
+      "word": "Schaffner",
+      "difficulty": 4,
+      "forbidden": [
+        "Zug",
+        "Fahrkarte",
+        "Kontrolle",
+        "Bahn",
+        "Uniform"
       ]
     },
     {
@@ -1347,17 +1567,6 @@
       ]
     },
     {
-      "word": "Kassierer",
-      "difficulty": 3,
-      "forbidden": [
-        "Supermarkt",
-        "Band",
-        "Bezahlen",
-        "Scanner",
-        "Bon"
-      ]
-    },
-    {
       "word": "Kollege",
       "difficulty": 4,
       "forbidden": [
@@ -1424,17 +1633,6 @@
       ]
     },
     {
-      "word": "Tierarzt",
-      "difficulty": 3,
-      "forbidden": [
-        "Hund",
-        "Katze",
-        "Impfung",
-        "Praxis",
-        "Pfote"
-      ]
-    },
-    {
       "word": "Tischler",
       "difficulty": 4,
       "forbidden": [
@@ -1458,7 +1656,7 @@
     },
     {
       "word": "Zollbeamter",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Grenze",
         "Flughafen",
@@ -1469,7 +1667,7 @@
     },
     {
       "word": "Bewerbung",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Lebenslauf",
         "Stelle",
@@ -1491,7 +1689,7 @@
     },
     {
       "word": "Gerichtsvollzieher",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Schulden",
         "Pfänden",
@@ -1513,7 +1711,7 @@
     },
     {
       "word": "Pförtner",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Eingang",
         "Schranke",
@@ -1523,19 +1721,8 @@
       ]
     },
     {
-      "word": "Ruhestand",
-      "difficulty": 4,
-      "forbidden": [
-        "Rente",
-        "Alt",
-        "Arbeit",
-        "Pension",
-        "Aufhören"
-      ]
-    },
-    {
       "word": "Steuerberater",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Finanzamt",
         "Zahlen",
@@ -1557,7 +1744,7 @@
     },
     {
       "word": "Synchronsprecher",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Film",
         "Stimme",
@@ -1575,6 +1762,28 @@
         "Chef",
         "Büro",
         "Feierabend"
+      ]
+    },
+    {
+      "word": "Probezeit",
+      "difficulty": 4,
+      "forbidden": [
+        "Monate",
+        "Arbeit",
+        "neu",
+        "kündigen",
+        "Vertrag"
+      ]
+    },
+    {
+      "word": "Traumberuf",
+      "difficulty": 4,
+      "forbidden": [
+        "Wunsch",
+        "Kind",
+        "werden",
+        "Arbeit",
+        "Astronaut"
       ]
     },
     {
@@ -1600,28 +1809,6 @@
       ]
     },
     {
-      "word": "Probezeit",
-      "difficulty": 5,
-      "forbidden": [
-        "Monate",
-        "Arbeit",
-        "neu",
-        "kündigen",
-        "Vertrag"
-      ]
-    },
-    {
-      "word": "Traumberuf",
-      "difficulty": 5,
-      "forbidden": [
-        "Wunsch",
-        "Kind",
-        "werden",
-        "Arbeit",
-        "Astronaut"
-      ]
-    },
-    {
       "word": "Verantwortung",
       "difficulty": 5,
       "forbidden": [
@@ -1630,6 +1817,116 @@
         "tragen",
         "Pflicht",
         "Schuld"
+      ]
+    },
+    {
+      "word": "Arbeitsmoral",
+      "difficulty": 5,
+      "forbidden": [
+        "faul",
+        "fleißig",
+        "Einstellung",
+        "Chef",
+        "motiviert"
+      ]
+    },
+    {
+      "word": "Autorität",
+      "difficulty": 5,
+      "forbidden": [
+        "Chef",
+        "Respekt",
+        "Macht",
+        "streng",
+        "Lehrer"
+      ]
+    },
+    {
+      "word": "Berufung",
+      "difficulty": 5,
+      "forbidden": [
+        "Leidenschaft",
+        "Job",
+        "Sinn",
+        "Pfarrer",
+        "Gericht"
+      ]
+    },
+    {
+      "word": "Fachchinesisch",
+      "difficulty": 5,
+      "forbidden": [
+        "verstehen",
+        "Experte",
+        "Sprache",
+        "kompliziert",
+        "Asien"
+      ]
+    },
+    {
+      "word": "Fingerspitzengefühl",
+      "difficulty": 5,
+      "forbidden": [
+        "vorsichtig",
+        "Takt",
+        "Hände",
+        "sensibel",
+        "Geschick"
+      ]
+    },
+    {
+      "word": "Kompromiss",
+      "difficulty": 5,
+      "forbidden": [
+        "Einigung",
+        "Mitte",
+        "Streit",
+        "nachgeben",
+        "beide"
+      ]
+    },
+    {
+      "word": "Leistungsdruck",
+      "difficulty": 5,
+      "forbidden": [
+        "Stress",
+        "Schule",
+        "Erwartung",
+        "Burnout",
+        "Noten"
+      ]
+    },
+    {
+      "word": "Motivation",
+      "difficulty": 5,
+      "forbidden": [
+        "Antrieb",
+        "Lust",
+        "Ziel",
+        "anspornen",
+        "Belohnung"
+      ]
+    },
+    {
+      "word": "Routine",
+      "difficulty": 5,
+      "forbidden": [
+        "Alltag",
+        "gewohnt",
+        "immer",
+        "täglich",
+        "Übung"
+      ]
+    },
+    {
+      "word": "Vetternwirtschaft",
+      "difficulty": 5,
+      "forbidden": [
+        "Familie",
+        "Beziehungen",
+        "Posten",
+        "Korruption",
+        "Verwandte"
       ]
     }
   ],
@@ -1691,7 +1988,7 @@
     },
     {
       "word": "Leuchtturm",
-      "difficulty": 4,
+      "difficulty": 3,
       "forbidden": [
         "Küste",
         "Licht",
@@ -1756,6 +2053,72 @@
       ]
     },
     {
+      "word": "Briefmarke",
+      "difficulty": 3,
+      "forbidden": [
+        "Post",
+        "kleben",
+        "Umschlag",
+        "Porto",
+        "Sammler"
+      ]
+    },
+    {
+      "word": "Kreisverkehr",
+      "difficulty": 3,
+      "forbidden": [
+        "Auto",
+        "Abbiegen",
+        "Ausfahrt",
+        "Rund",
+        "Straße"
+      ]
+    },
+    {
+      "word": "Landkarte",
+      "difficulty": 3,
+      "forbidden": [
+        "Atlas",
+        "Orientierung",
+        "Papier",
+        "Straßen",
+        "Falten"
+      ]
+    },
+    {
+      "word": "Roller",
+      "difficulty": 3,
+      "forbidden": [
+        "Kinder",
+        "Scooter",
+        "Elektro",
+        "Stehen",
+        "Lenker"
+      ]
+    },
+    {
+      "word": "Tunnel",
+      "difficulty": 3,
+      "forbidden": [
+        "Berg",
+        "Dunkel",
+        "Röhre",
+        "Durchfahrt",
+        "Eisenbahn"
+      ]
+    },
+    {
+      "word": "U-Bahn",
+      "difficulty": 3,
+      "forbidden": [
+        "Untergrund",
+        "Tunnel",
+        "Schiene",
+        "Stadt",
+        "Station"
+      ]
+    },
+    {
       "word": "Abschleppdienst",
       "difficulty": 4,
       "forbidden": [
@@ -1789,17 +2152,6 @@
       ]
     },
     {
-      "word": "Briefmarke",
-      "difficulty": 3,
-      "forbidden": [
-        "Post",
-        "kleben",
-        "Umschlag",
-        "Porto",
-        "Sammler"
-      ]
-    },
-    {
       "word": "Fahrkartenautomat",
       "difficulty": 4,
       "forbidden": [
@@ -1822,36 +2174,14 @@
       ]
     },
     {
-      "word": "Kreisverkehr",
-      "difficulty": 3,
-      "forbidden": [
-        "Auto",
-        "Abbiegen",
-        "Ausfahrt",
-        "Rund",
-        "Straße"
-      ]
-    },
-    {
       "word": "Kreuzung",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Straße",
         "Abbiegen",
         "Ampel",
         "Vorfahrt",
         "Verkehr"
-      ]
-    },
-    {
-      "word": "Landkarte",
-      "difficulty": 3,
-      "forbidden": [
-        "Atlas",
-        "Orientierung",
-        "Papier",
-        "Straßen",
-        "Falten"
       ]
     },
     {
@@ -1932,17 +2262,6 @@
       ]
     },
     {
-      "word": "Roller",
-      "difficulty": 4,
-      "forbidden": [
-        "Kinder",
-        "Scooter",
-        "Elektro",
-        "Stehen",
-        "Lenker"
-      ]
-    },
-    {
       "word": "Schwarzfahren",
       "difficulty": 4,
       "forbidden": [
@@ -1965,30 +2284,8 @@
       ]
     },
     {
-      "word": "Tunnel",
-      "difficulty": 3,
-      "forbidden": [
-        "Berg",
-        "Dunkel",
-        "Röhre",
-        "Durchfahrt",
-        "Eisenbahn"
-      ]
-    },
-    {
-      "word": "U-Bahn",
-      "difficulty": 3,
-      "forbidden": [
-        "Untergrund",
-        "Tunnel",
-        "Schiene",
-        "Stadt",
-        "Station"
-      ]
-    },
-    {
       "word": "Umleitung",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Baustelle",
         "Gesperrt",
@@ -2032,7 +2329,7 @@
     },
     {
       "word": "Fußgängerzone",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Innenstadt",
         "Geschäfte",
@@ -2043,7 +2340,7 @@
     },
     {
       "word": "Heimweg",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Zuhause",
         "Spät",
@@ -2065,7 +2362,7 @@
     },
     {
       "word": "Mitfahrgelegenheit",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Auto",
         "Platz",
@@ -2109,7 +2406,7 @@
     },
     {
       "word": "Rushhour",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Berufsverkehr",
         "Stau",
@@ -2164,7 +2461,7 @@
     },
     {
       "word": "Vorfahrt",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Recht",
         "Links",
@@ -2174,19 +2471,8 @@
       ]
     },
     {
-      "word": "Wegbeschreibung",
-      "difficulty": 5,
-      "forbidden": [
-        "Fragen",
-        "Richtung",
-        "Abbiegen",
-        "Erklären",
-        "Straße"
-      ]
-    },
-    {
       "word": "Zeitumstellung",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Uhr",
         "Sommer",
@@ -2197,7 +2483,7 @@
     },
     {
       "word": "Zwischenstopp",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Pause",
         "Unterbrechung",
@@ -2216,6 +2502,149 @@
         "Bus",
         "Gleis"
       ]
+    },
+    {
+      "word": "Orientierungssinn",
+      "difficulty": 4,
+      "forbidden": [
+        "verlaufen",
+        "Himmelsrichtung",
+        "Karte",
+        "finden",
+        "Navi"
+      ]
+    },
+    {
+      "word": "Umweg",
+      "difficulty": 4,
+      "forbidden": [
+        "länger",
+        "Ziel",
+        "Abkürzung",
+        "Strecke",
+        "Baustelle"
+      ]
+    },
+    {
+      "word": "Wegbeschreibung",
+      "difficulty": 5,
+      "forbidden": [
+        "Fragen",
+        "Richtung",
+        "Abbiegen",
+        "Erklären",
+        "Straße"
+      ]
+    },
+    {
+      "word": "Abkürzung",
+      "difficulty": 5,
+      "forbidden": [
+        "schneller",
+        "Navi",
+        "Buchstaben",
+        "Umweg",
+        "Strecke"
+      ]
+    },
+    {
+      "word": "Anschluss",
+      "difficulty": 5,
+      "forbidden": [
+        "Zug",
+        "umsteigen",
+        "Telefon",
+        "verpassen",
+        "Strom"
+      ]
+    },
+    {
+      "word": "Durchreise",
+      "difficulty": 5,
+      "forbidden": [
+        "Halt",
+        "Zwischenstopp",
+        "bleiben",
+        "Ziel",
+        "unterwegs"
+      ]
+    },
+    {
+      "word": "Kaufrausch",
+      "difficulty": 5,
+      "forbidden": [
+        "shoppen",
+        "Geld",
+        "Tüten",
+        "Kreditkarte",
+        "Schnäppchen"
+      ]
+    },
+    {
+      "word": "Pünktlichkeit",
+      "difficulty": 5,
+      "forbidden": [
+        "Uhr",
+        "rechtzeitig",
+        "Termin",
+        "deutsch",
+        "spät"
+      ]
+    },
+    {
+      "word": "Reisefieber",
+      "difficulty": 5,
+      "forbidden": [
+        "Urlaub",
+        "Aufregung",
+        "Koffer",
+        "Vorfreude",
+        "Abend"
+      ]
+    },
+    {
+      "word": "Trittbrettfahrer",
+      "difficulty": 5,
+      "forbidden": [
+        "profitieren",
+        "mitmachen",
+        "Straßenbahn",
+        "kostenlos",
+        "nachmachen"
+      ]
+    },
+    {
+      "word": "Gegenwind",
+      "difficulty": 5,
+      "forbidden": [
+        "Fahrrad",
+        "Kritik",
+        "vorne",
+        "blasen",
+        "Sturm"
+      ]
+    },
+    {
+      "word": "Zeitdruck",
+      "difficulty": 5,
+      "forbidden": [
+        "Eile",
+        "Stress",
+        "Termin",
+        "hetzen",
+        "knapp"
+      ]
+    },
+    {
+      "word": "Zivilcourage",
+      "difficulty": 5,
+      "forbidden": [
+        "Mut",
+        "helfen",
+        "einmischen",
+        "Opfer",
+        "U-Bahn"
+      ]
     }
   ],
   "tiere": [
@@ -2231,17 +2660,6 @@
       ]
     },
     {
-      "word": "Ameisenbär",
-      "difficulty": 4,
-      "forbidden": [
-        "Rüssel",
-        "Termiten",
-        "Zunge",
-        "Südamerika",
-        "Insekten"
-      ]
-    },
-    {
       "word": "Eichhörnchen",
       "difficulty": 3,
       "forbidden": [
@@ -2250,28 +2668,6 @@
         "Schwanz",
         "Vorrat",
         "klettern"
-      ]
-    },
-    {
-      "word": "Eidechse",
-      "difficulty": 4,
-      "forbidden": [
-        "Reptil",
-        "Sonne",
-        "Schwanz",
-        "Stein",
-        "grün"
-      ]
-    },
-    {
-      "word": "Elch",
-      "difficulty": 4,
-      "forbidden": [
-        "Geweih",
-        "Schweden",
-        "Wald",
-        "Norden",
-        "Hirsch"
       ]
     },
     {
@@ -2297,17 +2693,6 @@
       ]
     },
     {
-      "word": "Geier",
-      "difficulty": 4,
-      "forbidden": [
-        "Aas",
-        "Wüste",
-        "kreisen",
-        "Vogel",
-        "Hunger"
-      ]
-    },
-    {
       "word": "Hamster",
       "difficulty": 3,
       "forbidden": [
@@ -2319,28 +2704,6 @@
       ]
     },
     {
-      "word": "Hyäne",
-      "difficulty": 4,
-      "forbidden": [
-        "lachen",
-        "Löwe",
-        "Savanne",
-        "Aas",
-        "Raubtier"
-      ]
-    },
-    {
-      "word": "Kakerlake",
-      "difficulty": 4,
-      "forbidden": [
-        "Küche",
-        "Insekt",
-        "eklig",
-        "Schädling",
-        "Nacht"
-      ]
-    },
-    {
       "word": "Katzenklo",
       "difficulty": 3,
       "forbidden": [
@@ -2349,28 +2712,6 @@
         "sauber",
         "Kiste",
         "Geruch"
-      ]
-    },
-    {
-      "word": "Krake",
-      "difficulty": 4,
-      "forbidden": [
-        "Arme",
-        "Meer",
-        "Tinte",
-        "Oktopus",
-        "acht"
-      ]
-    },
-    {
-      "word": "Krallen",
-      "difficulty": 4,
-      "forbidden": [
-        "Katze",
-        "Scharf",
-        "Pfote",
-        "Adler",
-        "Kratzen"
       ]
     },
     {
@@ -2393,17 +2734,6 @@
         "graben",
         "blind",
         "Garten"
-      ]
-    },
-    {
-      "word": "Meerschweinchen",
-      "difficulty": 4,
-      "forbidden": [
-        "Nager",
-        "Haustier",
-        "Käfig",
-        "Heu",
-        "Kinderzimmer"
       ]
     },
     {
@@ -2462,28 +2792,6 @@
       ]
     },
     {
-      "word": "Tierarztbesuch",
-      "difficulty": 4,
-      "forbidden": [
-        "Spritze",
-        "krank",
-        "Praxis",
-        "Impfung",
-        "Haustier"
-      ]
-    },
-    {
-      "word": "Waschbär",
-      "difficulty": 4,
-      "forbidden": [
-        "Maske",
-        "Hände",
-        "Nordamerika",
-        "Müll",
-        "Fell"
-      ]
-    },
-    {
       "word": "Welpe",
       "difficulty": 3,
       "forbidden": [
@@ -2518,13 +2826,134 @@
     },
     {
       "word": "Winterschlaf",
-      "difficulty": 4,
+      "difficulty": 3,
       "forbidden": [
         "Bär",
         "Murmeltier",
         "Kälte",
         "Höhle",
         "Monate"
+      ]
+    },
+    {
+      "word": "Ameisenbär",
+      "difficulty": 4,
+      "forbidden": [
+        "Rüssel",
+        "Termiten",
+        "Zunge",
+        "Südamerika",
+        "Insekten"
+      ]
+    },
+    {
+      "word": "Eidechse",
+      "difficulty": 4,
+      "forbidden": [
+        "Reptil",
+        "Sonne",
+        "Schwanz",
+        "Stein",
+        "grün"
+      ]
+    },
+    {
+      "word": "Elch",
+      "difficulty": 4,
+      "forbidden": [
+        "Geweih",
+        "Schweden",
+        "Wald",
+        "Norden",
+        "Hirsch"
+      ]
+    },
+    {
+      "word": "Geier",
+      "difficulty": 4,
+      "forbidden": [
+        "Aas",
+        "Wüste",
+        "kreisen",
+        "Vogel",
+        "Hunger"
+      ]
+    },
+    {
+      "word": "Hyäne",
+      "difficulty": 4,
+      "forbidden": [
+        "lachen",
+        "Löwe",
+        "Savanne",
+        "Aas",
+        "Raubtier"
+      ]
+    },
+    {
+      "word": "Kakerlake",
+      "difficulty": 4,
+      "forbidden": [
+        "Küche",
+        "Insekt",
+        "eklig",
+        "Schädling",
+        "Nacht"
+      ]
+    },
+    {
+      "word": "Krake",
+      "difficulty": 4,
+      "forbidden": [
+        "Arme",
+        "Meer",
+        "Tinte",
+        "Oktopus",
+        "acht"
+      ]
+    },
+    {
+      "word": "Krallen",
+      "difficulty": 4,
+      "forbidden": [
+        "Katze",
+        "Scharf",
+        "Pfote",
+        "Adler",
+        "Kratzen"
+      ]
+    },
+    {
+      "word": "Meerschweinchen",
+      "difficulty": 4,
+      "forbidden": [
+        "Nager",
+        "Haustier",
+        "Käfig",
+        "Heu",
+        "Kinderzimmer"
+      ]
+    },
+    {
+      "word": "Tierarztbesuch",
+      "difficulty": 4,
+      "forbidden": [
+        "Spritze",
+        "krank",
+        "Praxis",
+        "Impfung",
+        "Haustier"
+      ]
+    },
+    {
+      "word": "Waschbär",
+      "difficulty": 4,
+      "forbidden": [
+        "Maske",
+        "Hände",
+        "Nordamerika",
+        "Müll",
+        "Fell"
       ]
     },
     {
@@ -2562,7 +2991,7 @@
     },
     {
       "word": "Libelle",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Flügel",
         "Teich",
@@ -2595,7 +3024,7 @@
     },
     {
       "word": "Raubtier",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Löwe",
         "Jäger",
@@ -2638,17 +3067,6 @@
       ]
     },
     {
-      "word": "Aussterben",
-      "difficulty": 5,
-      "forbidden": [
-        "Dinosaurier",
-        "Verschwinden",
-        "Mammut",
-        "Letzte",
-        "Weg"
-      ]
-    },
-    {
       "word": "Herde",
       "difficulty": 4,
       "forbidden": [
@@ -2671,19 +3089,8 @@
       ]
     },
     {
-      "word": "Jaguar",
-      "difficulty": 5,
-      "forbidden": [
-        "Flecken",
-        "Raubkatze",
-        "Südamerika",
-        "Auto",
-        "Dschungel"
-      ]
-    },
-    {
       "word": "Luchs",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Pinselohren",
         "Wildkatze",
@@ -2694,7 +3101,7 @@
     },
     {
       "word": "Marder",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Auto",
         "Kabel",
@@ -2715,30 +3122,8 @@
       ]
     },
     {
-      "word": "Otter",
-      "difficulty": 5,
-      "forbidden": [
-        "Fluss",
-        "Wasser",
-        "Fisch",
-        "Pelz",
-        "Schwimmen"
-      ]
-    },
-    {
-      "word": "Puma",
-      "difficulty": 5,
-      "forbidden": [
-        "Raubkatze",
-        "Amerika",
-        "Berglöwe",
-        "Schleichen",
-        "Gebirge"
-      ]
-    },
-    {
       "word": "Rotkehlchen",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Orange",
         "Brust",
@@ -2760,24 +3145,13 @@
     },
     {
       "word": "Schwarm",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Fische",
         "Bienen",
         "Vögel",
         "Menge",
         "Insekten"
-      ]
-    },
-    {
-      "word": "Wiesel",
-      "difficulty": 5,
-      "forbidden": [
-        "Klein",
-        "Flink",
-        "Raubtier",
-        "Hermelin",
-        "Hühnerstall"
       ]
     },
     {
@@ -2789,6 +3163,171 @@
         "Storch",
         "Fliegen",
         "Schwalbe"
+      ]
+    },
+    {
+      "word": "Aussterben",
+      "difficulty": 4,
+      "forbidden": [
+        "Dinosaurier",
+        "Verschwinden",
+        "Mammut",
+        "Letzte",
+        "Weg"
+      ]
+    },
+    {
+      "word": "Eselsbrücke",
+      "difficulty": 4,
+      "forbidden": [
+        "merken",
+        "lernen",
+        "Reim",
+        "Gedächtnis",
+        "Schule"
+      ]
+    },
+    {
+      "word": "Pechvogel",
+      "difficulty": 4,
+      "forbidden": [
+        "Unglück",
+        "Tollpatsch",
+        "schwarz",
+        "Katze",
+        "immer"
+      ]
+    },
+    {
+      "word": "Versuchskaninchen",
+      "difficulty": 4,
+      "forbidden": [
+        "Labor",
+        "testen",
+        "Experiment",
+        "Hase",
+        "Medikament"
+      ]
+    },
+    {
+      "word": "Futterneid",
+      "difficulty": 5,
+      "forbidden": [
+        "Essen",
+        "gönnen",
+        "Napf",
+        "Hund",
+        "eifersüchtig"
+      ]
+    },
+    {
+      "word": "Krokodilstränen",
+      "difficulty": 5,
+      "forbidden": [
+        "weinen",
+        "heucheln",
+        "Reptil",
+        "traurig",
+        "falsch"
+      ]
+    },
+    {
+      "word": "Kuhhandel",
+      "difficulty": 5,
+      "forbidden": [
+        "Tausch",
+        "Geschäft",
+        "Kompromiss",
+        "Politik",
+        "Milch"
+      ]
+    },
+    {
+      "word": "Lockvogel",
+      "difficulty": 5,
+      "forbidden": [
+        "Falle",
+        "Köder",
+        "Polizei",
+        "anziehen",
+        "täuschen"
+      ]
+    },
+    {
+      "word": "Rabenmutter",
+      "difficulty": 5,
+      "forbidden": [
+        "Kinder",
+        "schlecht",
+        "vernachlässigen",
+        "Eltern",
+        "lieblos"
+      ]
+    },
+    {
+      "word": "Rangordnung",
+      "difficulty": 5,
+      "forbidden": [
+        "Hierarchie",
+        "Alpha",
+        "Rudel",
+        "Chef",
+        "Wolf"
+      ]
+    },
+    {
+      "word": "Sündenbock",
+      "difficulty": 5,
+      "forbidden": [
+        "Schuld",
+        "Ziege",
+        "Opfer",
+        "beschuldigen",
+        "Fehler"
+      ]
+    },
+    {
+      "word": "Vogelperspektive",
+      "difficulty": 5,
+      "forbidden": [
+        "oben",
+        "Blick",
+        "fliegen",
+        "Drohne",
+        "Luftaufnahme"
+      ]
+    },
+    {
+      "word": "Nesthocker",
+      "difficulty": 5,
+      "forbidden": [
+        "ausziehen",
+        "Eltern",
+        "Vogel",
+        "zuhause",
+        "erwachsen"
+      ]
+    },
+    {
+      "word": "Platzhirsch",
+      "difficulty": 5,
+      "forbidden": [
+        "Chef",
+        "dominant",
+        "Revier",
+        "Geweih",
+        "Angeber"
+      ]
+    },
+    {
+      "word": "Schwarmintelligenz",
+      "difficulty": 5,
+      "forbidden": [
+        "gemeinsam",
+        "Wissen",
+        "Fische",
+        "Internet",
+        "klug"
       ]
     }
   ],
@@ -2813,28 +3352,6 @@
         "Pflanze",
         "Tee",
         "Berühren"
-      ]
-    },
-    {
-      "word": "Hitzewelle",
-      "difficulty": 4,
-      "forbidden": [
-        "Sommer",
-        "Heiß",
-        "Temperatur",
-        "Schwitzen",
-        "Klimaanlage"
-      ]
-    },
-    {
-      "word": "Oase",
-      "difficulty": 4,
-      "forbidden": [
-        "Wüste",
-        "Wasser",
-        "Palmen",
-        "Kamel",
-        "Sand"
       ]
     },
     {
@@ -2904,6 +3421,61 @@
       ]
     },
     {
+      "word": "Fluss",
+      "difficulty": 3,
+      "forbidden": [
+        "Wasser",
+        "Brücke",
+        "Ufer",
+        "Rhein",
+        "Strömung"
+      ]
+    },
+    {
+      "word": "Sonnenblume",
+      "difficulty": 3,
+      "forbidden": [
+        "gelb",
+        "Kerne",
+        "Feld",
+        "hoch",
+        "Öl"
+      ]
+    },
+    {
+      "word": "Gewitter",
+      "difficulty": 3,
+      "forbidden": [
+        "Blitz",
+        "Donner",
+        "Regen",
+        "Wolken",
+        "Sturm"
+      ]
+    },
+    {
+      "word": "Hitzewelle",
+      "difficulty": 4,
+      "forbidden": [
+        "Sommer",
+        "Heiß",
+        "Temperatur",
+        "Schwitzen",
+        "Klimaanlage"
+      ]
+    },
+    {
+      "word": "Oase",
+      "difficulty": 4,
+      "forbidden": [
+        "Wüste",
+        "Wasser",
+        "Palmen",
+        "Kamel",
+        "Sand"
+      ]
+    },
+    {
       "word": "Düne",
       "difficulty": 4,
       "forbidden": [
@@ -2926,19 +3498,8 @@
       ]
     },
     {
-      "word": "Fluss",
-      "difficulty": 3,
-      "forbidden": [
-        "Wasser",
-        "Brücke",
-        "Ufer",
-        "Rhein",
-        "Strömung"
-      ]
-    },
-    {
       "word": "Geysir",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Island",
         "heiß",
@@ -2982,7 +3543,7 @@
     },
     {
       "word": "Savanne",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Afrika",
         "Gras",
@@ -3026,7 +3587,7 @@
     },
     {
       "word": "Bernstein",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Harz",
         "Ostsee",
@@ -3048,7 +3609,7 @@
     },
     {
       "word": "Efeu",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Wand",
         "ranken",
@@ -3080,19 +3641,8 @@
       ]
     },
     {
-      "word": "Klatschmohn",
-      "difficulty": 5,
-      "forbidden": [
-        "Rot",
-        "Feld",
-        "Blume",
-        "Sommer",
-        "Samen"
-      ]
-    },
-    {
       "word": "Monsun",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Regen",
         "Indien",
@@ -3103,7 +3653,7 @@
     },
     {
       "word": "Moos",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Wald",
         "Stein",
@@ -3114,7 +3664,7 @@
     },
     {
       "word": "Morgentau",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Gras",
         "Tropfen",
@@ -3125,24 +3675,13 @@
     },
     {
       "word": "Nachtfrost",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Kälte",
         "Eis",
         "Winter",
         "Gefroren",
         "Garten"
-      ]
-    },
-    {
-      "word": "Narzisse",
-      "difficulty": 5,
-      "forbidden": [
-        "Gelb",
-        "Frühling",
-        "Osterglocke",
-        "Zwiebel",
-        "Blume"
       ]
     },
     {
@@ -3158,7 +3697,7 @@
     },
     {
       "word": "Schlucht",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Felsen",
         "Tief",
@@ -3180,7 +3719,7 @@
     },
     {
       "word": "Schneeschmelze",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Frühling",
         "Hochwasser",
@@ -3191,7 +3730,7 @@
     },
     {
       "word": "Seerose",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Teich",
         "Blatt",
@@ -3213,7 +3752,7 @@
     },
     {
       "word": "Tauwetter",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Schnee",
         "Schmelzen",
@@ -3256,25 +3795,146 @@
       ]
     },
     {
-      "word": "Sonnenblume",
-      "difficulty": 3,
+      "word": "Echo",
+      "difficulty": 4,
       "forbidden": [
-        "gelb",
-        "Kerne",
-        "Feld",
-        "hoch",
-        "Öl"
+        "rufen",
+        "Berge",
+        "Schall",
+        "zurück",
+        "hallen"
       ]
     },
     {
-      "word": "Gewitter",
-      "difficulty": 3,
+      "word": "Fata Morgana",
+      "difficulty": 4,
       "forbidden": [
-        "Blitz",
-        "Donner",
-        "Regen",
-        "Wolken",
-        "Sturm"
+        "Wüste",
+        "Täuschung",
+        "Oase",
+        "Durst",
+        "Hitze"
+      ]
+    },
+    {
+      "word": "Blütezeit",
+      "difficulty": 5,
+      "forbidden": [
+        "Höhepunkt",
+        "Frühling",
+        "Erfolg",
+        "Blumen",
+        "Epoche"
+      ]
+    },
+    {
+      "word": "Frühjahrsmüdigkeit",
+      "difficulty": 5,
+      "forbidden": [
+        "schlapp",
+        "schlafen",
+        "März",
+        "gähnen",
+        "Jahreszeit"
+      ]
+    },
+    {
+      "word": "Frühlingsgefühle",
+      "difficulty": 5,
+      "forbidden": [
+        "verliebt",
+        "Schmetterlinge",
+        "Flirten",
+        "Mai",
+        "Hormone"
+      ]
+    },
+    {
+      "word": "Gratwanderung",
+      "difficulty": 5,
+      "forbidden": [
+        "Berg",
+        "schmal",
+        "Balance",
+        "Risiko",
+        "klettern"
+      ]
+    },
+    {
+      "word": "Lauffeuer",
+      "difficulty": 5,
+      "forbidden": [
+        "verbreiten",
+        "schnell",
+        "Gerücht",
+        "Brand",
+        "Flammen"
+      ]
+    },
+    {
+      "word": "Naturtalent",
+      "difficulty": 5,
+      "forbidden": [
+        "begabt",
+        "Können",
+        "angeboren",
+        "Übung",
+        "Genie"
+      ]
+    },
+    {
+      "word": "Sturm im Wasserglas",
+      "difficulty": 5,
+      "forbidden": [
+        "Aufregung",
+        "Kleinigkeit",
+        "übertreiben",
+        "Drama",
+        "grundlos"
+      ]
+    },
+    {
+      "word": "Wetterfühligkeit",
+      "difficulty": 5,
+      "forbidden": [
+        "Kopfschmerzen",
+        "Luftdruck",
+        "Föhn",
+        "empfindlich",
+        "Gelenke"
+      ]
+    },
+    {
+      "word": "Wildnis",
+      "difficulty": 5,
+      "forbidden": [
+        "Natur",
+        "überleben",
+        "Zivilisation",
+        "Tiere",
+        "unberührt"
+      ]
+    },
+    {
+      "word": "Windschatten",
+      "difficulty": 5,
+      "forbidden": [
+        "Radfahren",
+        "hinter",
+        "Luft",
+        "Widerstand",
+        "Schutz"
+      ]
+    },
+    {
+      "word": "Schattenseite",
+      "difficulty": 5,
+      "forbidden": [
+        "Nachteil",
+        "dunkel",
+        "negativ",
+        "Sonne",
+        "Medaille"
       ]
     }
   ],
@@ -3313,28 +3973,6 @@
       ]
     },
     {
-      "word": "Handstand",
-      "difficulty": 4,
-      "forbidden": [
-        "Kopf",
-        "Hände",
-        "Turnen",
-        "Beine",
-        "umgekehrt"
-      ]
-    },
-    {
-      "word": "Hula-Hoop",
-      "difficulty": 4,
-      "forbidden": [
-        "Reifen",
-        "Hüfte",
-        "kreisen",
-        "drehen",
-        "Taille"
-      ]
-    },
-    {
       "word": "Laufband",
       "difficulty": 3,
       "forbidden": [
@@ -3358,7 +3996,7 @@
     },
     {
       "word": "Medaille",
-      "difficulty": 4,
+      "difficulty": 3,
       "forbidden": [
         "Gold",
         "Silber",
@@ -3387,17 +4025,6 @@
         "zusammensetzen",
         "Karton",
         "legen"
-      ]
-    },
-    {
-      "word": "Stoppuhr",
-      "difficulty": 4,
-      "forbidden": [
-        "Zeit",
-        "Sekunden",
-        "messen",
-        "Rennen",
-        "Knopf"
       ]
     },
     {
@@ -3434,6 +4061,116 @@
       ]
     },
     {
+      "word": "Billard",
+      "difficulty": 3,
+      "forbidden": [
+        "Queue",
+        "Kugeln",
+        "Tisch",
+        "Loch",
+        "Kneipe"
+      ]
+    },
+    {
+      "word": "Memory",
+      "difficulty": 3,
+      "forbidden": [
+        "Karten",
+        "Paare",
+        "merken",
+        "umdrehen",
+        "Kinder"
+      ]
+    },
+    {
+      "word": "Schiedsrichter",
+      "difficulty": 3,
+      "forbidden": [
+        "Pfeife",
+        "Karte",
+        "Spiel",
+        "Foul",
+        "Fußball"
+      ]
+    },
+    {
+      "word": "Segeln",
+      "difficulty": 3,
+      "forbidden": [
+        "Boot",
+        "Wind",
+        "Mast",
+        "Wasser",
+        "Kapitän"
+      ]
+    },
+    {
+      "word": "Surfbrett",
+      "difficulty": 3,
+      "forbidden": [
+        "Welle",
+        "Meer",
+        "Wasser",
+        "reiten",
+        "Wind"
+      ]
+    },
+    {
+      "word": "Handstand",
+      "difficulty": 3,
+      "forbidden": [
+        "Kopf",
+        "Hände",
+        "Turnen",
+        "Beine",
+        "umgekehrt"
+      ]
+    },
+    {
+      "word": "Niederlage",
+      "difficulty": 3,
+      "forbidden": [
+        "verlieren",
+        "Sieg",
+        "Pleite",
+        "Verlierer",
+        "Spiel"
+      ]
+    },
+    {
+      "word": "Triathlon",
+      "difficulty": 3,
+      "forbidden": [
+        "Schwimmen",
+        "Radfahren",
+        "Laufen",
+        "Ausdauer",
+        "Ironman"
+      ]
+    },
+    {
+      "word": "Hula-Hoop",
+      "difficulty": 4,
+      "forbidden": [
+        "Reifen",
+        "Hüfte",
+        "kreisen",
+        "drehen",
+        "Taille"
+      ]
+    },
+    {
+      "word": "Stoppuhr",
+      "difficulty": 4,
+      "forbidden": [
+        "Zeit",
+        "Sekunden",
+        "messen",
+        "Rennen",
+        "Knopf"
+      ]
+    },
+    {
       "word": "Aufwärmen",
       "difficulty": 4,
       "forbidden": [
@@ -3453,17 +4190,6 @@
         "Gewehr",
         "Winter",
         "Ski"
-      ]
-    },
-    {
-      "word": "Billard",
-      "difficulty": 3,
-      "forbidden": [
-        "Queue",
-        "Kugeln",
-        "Tisch",
-        "Loch",
-        "Kneipe"
       ]
     },
     {
@@ -3555,17 +4281,6 @@
       ]
     },
     {
-      "word": "Memory",
-      "difficulty": 3,
-      "forbidden": [
-        "Karten",
-        "Paare",
-        "merken",
-        "umdrehen",
-        "Kinder"
-      ]
-    },
-    {
       "word": "Minigolf",
       "difficulty": 4,
       "forbidden": [
@@ -3621,17 +4336,6 @@
       ]
     },
     {
-      "word": "Schiedsrichter",
-      "difficulty": 4,
-      "forbidden": [
-        "Pfeife",
-        "Karte",
-        "Spiel",
-        "Foul",
-        "Fußball"
-      ]
-    },
-    {
       "word": "Schnorcheln",
       "difficulty": 4,
       "forbidden": [
@@ -3643,17 +4347,6 @@
       ]
     },
     {
-      "word": "Segeln",
-      "difficulty": 3,
-      "forbidden": [
-        "Boot",
-        "Wind",
-        "Mast",
-        "Wasser",
-        "Kapitän"
-      ]
-    },
-    {
       "word": "Sessellift",
       "difficulty": 4,
       "forbidden": [
@@ -3662,17 +4355,6 @@
         "Hochfahren",
         "Winter",
         "Gondel"
-      ]
-    },
-    {
-      "word": "Surfbrett",
-      "difficulty": 3,
-      "forbidden": [
-        "Welle",
-        "Meer",
-        "Wasser",
-        "reiten",
-        "Wind"
       ]
     },
     {
@@ -3688,7 +4370,7 @@
     },
     {
       "word": "Abstieg",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Liga",
         "Tabelle",
@@ -3698,19 +4380,8 @@
       ]
     },
     {
-      "word": "Außenseiter",
-      "difficulty": 5,
-      "forbidden": [
-        "Favorit",
-        "Underdog",
-        "Chance",
-        "unterschätzt",
-        "Überraschung"
-      ]
-    },
-    {
       "word": "Bouldern",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Klettern",
         "Wand",
@@ -3742,17 +4413,6 @@
       ]
     },
     {
-      "word": "Fairplay",
-      "difficulty": 5,
-      "forbidden": [
-        "Regeln",
-        "sportlich",
-        "Schiedsrichter",
-        "ehrlich",
-        "Foul"
-      ]
-    },
-    {
       "word": "Gegentor",
       "difficulty": 4,
       "forbidden": [
@@ -3776,7 +4436,7 @@
     },
     {
       "word": "Heimvorteil",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Stadion",
         "Fans",
@@ -3794,6 +4454,94 @@
         "Mischen",
         "Blatt",
         "Ass"
+      ]
+    },
+    {
+      "word": "Spielfeldrand",
+      "difficulty": 4,
+      "forbidden": [
+        "Seitenlinie",
+        "Rasen",
+        "Trainer",
+        "Zuschauer",
+        "Fußball"
+      ]
+    },
+    {
+      "word": "Spielstand",
+      "difficulty": 4,
+      "forbidden": [
+        "Ergebnis",
+        "Punkte",
+        "Anzeigetafel",
+        "Tore",
+        "aktuell"
+      ]
+    },
+    {
+      "word": "Squash",
+      "difficulty": 4,
+      "forbidden": [
+        "Schläger",
+        "Wand",
+        "Ball",
+        "Halle",
+        "Gummi"
+      ]
+    },
+    {
+      "word": "Unentschieden",
+      "difficulty": 4,
+      "forbidden": [
+        "Gleichstand",
+        "Ergebnis",
+        "Sieg",
+        "Niederlage",
+        "Punkt"
+      ]
+    },
+    {
+      "word": "Verlängerung",
+      "difficulty": 4,
+      "forbidden": [
+        "Spielzeit",
+        "Minuten",
+        "Unentschieden",
+        "Fußball",
+        "Elfmeter"
+      ]
+    },
+    {
+      "word": "Weltrekord",
+      "difficulty": 4,
+      "forbidden": [
+        "Bestleistung",
+        "schneller",
+        "Olympia",
+        "Zeit",
+        "gebrochen"
+      ]
+    },
+    {
+      "word": "Außenseiter",
+      "difficulty": 5,
+      "forbidden": [
+        "Favorit",
+        "Underdog",
+        "Chance",
+        "unterschätzt",
+        "Überraschung"
+      ]
+    },
+    {
+      "word": "Fairplay",
+      "difficulty": 5,
+      "forbidden": [
+        "Regeln",
+        "sportlich",
+        "Schiedsrichter",
+        "ehrlich",
+        "Foul"
       ]
     },
     {
@@ -3819,91 +4567,91 @@
       ]
     },
     {
-      "word": "Niederlage",
-      "difficulty": 4,
+      "word": "Anfängerglück",
+      "difficulty": 5,
       "forbidden": [
+        "erstes",
+        "Zufall",
+        "neu",
+        "gewinnen",
+        "Casino"
+      ]
+    },
+    {
+      "word": "Ehrenrunde",
+      "difficulty": 5,
+      "forbidden": [
+        "Stadion",
+        "sitzenbleiben",
+        "Sieger",
+        "Schule",
+        "winken"
+      ]
+    },
+    {
+      "word": "Favorit",
+      "difficulty": 5,
+      "forbidden": [
+        "gewinnen",
+        "Liebling",
+        "wahrscheinlich",
+        "Wette",
+        "Außenseiter"
+      ]
+    },
+    {
+      "word": "Glückssträhne",
+      "difficulty": 5,
+      "forbidden": [
+        "Casino",
+        "gewinnen",
+        "Serie",
+        "Haare",
+        "Zufall"
+      ]
+    },
+    {
+      "word": "Revanche",
+      "difficulty": 5,
+      "forbidden": [
+        "Rückspiel",
+        "Rache",
+        "nochmal",
         "verlieren",
-        "Sieg",
-        "Pleite",
-        "Verlierer",
-        "Spiel"
+        "Gegner"
       ]
     },
     {
-      "word": "Spielfeldrand",
+      "word": "Siegeswille",
       "difficulty": 5,
       "forbidden": [
-        "Seitenlinie",
-        "Rasen",
+        "gewinnen",
+        "kämpfen",
+        "Ehrgeiz",
+        "aufgeben",
+        "Motivation"
+      ]
+    },
+    {
+      "word": "Taktik",
+      "difficulty": 5,
+      "forbidden": [
         "Trainer",
-        "Zuschauer",
-        "Fußball"
+        "Plan",
+        "Strategie",
+        "Aufstellung",
+        "Schach"
       ]
     },
     {
-      "word": "Spielstand",
+      "word": "Zwickmühle",
       "difficulty": 5,
       "forbidden": [
-        "Ergebnis",
-        "Punkte",
-        "Anzeigetafel",
-        "Tore",
-        "aktuell"
-      ]
-    },
-    {
-      "word": "Squash",
-      "difficulty": 4,
-      "forbidden": [
-        "Schläger",
-        "Wand",
-        "Ball",
-        "Halle",
-        "Gummi"
-      ]
-    },
-    {
-      "word": "Triathlon",
-      "difficulty": 4,
-      "forbidden": [
-        "Schwimmen",
-        "Radfahren",
-        "Laufen",
-        "Ausdauer",
-        "Ironman"
-      ]
-    },
-    {
-      "word": "Unentschieden",
-      "difficulty": 4,
-      "forbidden": [
-        "Gleichstand",
-        "Ergebnis",
-        "Sieg",
-        "Niederlage",
-        "Punkt"
-      ]
-    },
-    {
-      "word": "Verlängerung",
-      "difficulty": 5,
-      "forbidden": [
-        "Spielzeit",
-        "Minuten",
-        "Unentschieden",
-        "Fußball",
-        "Elfmeter"
-      ]
-    },
-    {
-      "word": "Weltrekord",
-      "difficulty": 4,
-      "forbidden": [
-        "Bestleistung",
-        "schneller",
-        "Olympia",
-        "Zeit",
-        "gebrochen"
+        "Dilemma",
+        "Brettspiel",
+        "Entscheidung",
+        "ausweglos",
+        "Falle"
       ]
     }
   ],
@@ -3939,28 +4687,6 @@
         "Geschenke",
         "feiern",
         "Jahr"
-      ]
-    },
-    {
-      "word": "Grillparty",
-      "difficulty": 4,
-      "forbidden": [
-        "Würstchen",
-        "Kohle",
-        "Garten",
-        "Fleisch",
-        "Rost"
-      ]
-    },
-    {
-      "word": "Kinofilm",
-      "difficulty": 4,
-      "forbidden": [
-        "Leinwand",
-        "Popcorn",
-        "Sessel",
-        "Vorstellung",
-        "Ticket"
       ]
     },
     {
@@ -4041,39 +4767,6 @@
       ]
     },
     {
-      "word": "Tamburin",
-      "difficulty": 4,
-      "forbidden": [
-        "Rasseln",
-        "Schlagen",
-        "Percussion",
-        "Schellen",
-        "Rhythmus"
-      ]
-    },
-    {
-      "word": "Theater",
-      "difficulty": 4,
-      "forbidden": [
-        "Bühne",
-        "Schauspieler",
-        "Vorhang",
-        "Publikum",
-        "Stück"
-      ]
-    },
-    {
-      "word": "Tretboot",
-      "difficulty": 4,
-      "forbidden": [
-        "See",
-        "Pedale",
-        "Schwan",
-        "Wasser",
-        "Paddeln"
-      ]
-    },
-    {
       "word": "Videospiel",
       "difficulty": 3,
       "forbidden": [
@@ -4107,17 +4800,6 @@
       ]
     },
     {
-      "word": "Disco",
-      "difficulty": 4,
-      "forbidden": [
-        "Tanzen",
-        "Musik",
-        "Club",
-        "Nacht",
-        "Lichter"
-      ]
-    },
-    {
       "word": "Freibad",
       "difficulty": 3,
       "forbidden": [
@@ -4126,6 +4808,171 @@
         "Rutsche",
         "Pommes",
         "Becken"
+      ]
+    },
+    {
+      "word": "Karneval",
+      "difficulty": 3,
+      "forbidden": [
+        "Kostüm",
+        "Köln",
+        "Umzug",
+        "Narren",
+        "Fasching"
+      ]
+    },
+    {
+      "word": "Picknick",
+      "difficulty": 3,
+      "forbidden": [
+        "Decke",
+        "Wiese",
+        "Korb",
+        "Essen",
+        "Sonne"
+      ]
+    },
+    {
+      "word": "Schlagzeug",
+      "difficulty": 3,
+      "forbidden": [
+        "Trommel",
+        "Sticks",
+        "Band",
+        "Becken",
+        "Rhythmus"
+      ]
+    },
+    {
+      "word": "Tagebuch",
+      "difficulty": 3,
+      "forbidden": [
+        "Schreiben",
+        "geheim",
+        "Seiten",
+        "Erlebnisse",
+        "Schloss"
+      ]
+    },
+    {
+      "word": "Zirkus",
+      "difficulty": 3,
+      "forbidden": [
+        "Clown",
+        "Manege",
+        "Zelt",
+        "Artisten",
+        "Löwen"
+      ]
+    },
+    {
+      "word": "Hochzeit",
+      "difficulty": 3,
+      "forbidden": [
+        "Braut",
+        "Bräutigam",
+        "Ringe",
+        "Heiraten",
+        "Kleid"
+      ]
+    },
+    {
+      "word": "Oktoberfest",
+      "difficulty": 3,
+      "forbidden": [
+        "München",
+        "Bier",
+        "Wiesn",
+        "Maß",
+        "Dirndl"
+      ]
+    },
+    {
+      "word": "Wochenende",
+      "difficulty": 3,
+      "forbidden": [
+        "Samstag",
+        "Sonntag",
+        "Freizeit",
+        "Arbeit",
+        "ausschlafen"
+      ]
+    },
+    {
+      "word": "Wandertag",
+      "difficulty": 3,
+      "forbidden": [
+        "Schule",
+        "Ausflug",
+        "Klasse",
+        "Lehrer",
+        "laufen"
+      ]
+    },
+    {
+      "word": "Grillparty",
+      "difficulty": 4,
+      "forbidden": [
+        "Würstchen",
+        "Kohle",
+        "Garten",
+        "Fleisch",
+        "Rost"
+      ]
+    },
+    {
+      "word": "Kinofilm",
+      "difficulty": 4,
+      "forbidden": [
+        "Leinwand",
+        "Popcorn",
+        "Sessel",
+        "Vorstellung",
+        "Ticket"
+      ]
+    },
+    {
+      "word": "Tamburin",
+      "difficulty": 4,
+      "forbidden": [
+        "Rasseln",
+        "Schlagen",
+        "Percussion",
+        "Schellen",
+        "Rhythmus"
+      ]
+    },
+    {
+      "word": "Theater",
+      "difficulty": 4,
+      "forbidden": [
+        "Bühne",
+        "Schauspieler",
+        "Vorhang",
+        "Publikum",
+        "Stück"
+      ]
+    },
+    {
+      "word": "Tretboot",
+      "difficulty": 4,
+      "forbidden": [
+        "See",
+        "Pedale",
+        "Schwan",
+        "Wasser",
+        "Paddeln"
+      ]
+    },
+    {
+      "word": "Disco",
+      "difficulty": 4,
+      "forbidden": [
+        "Tanzen",
+        "Musik",
+        "Club",
+        "Nacht",
+        "Lichter"
       ]
     },
     {
@@ -4148,17 +4995,6 @@
         "Karussell",
         "Zuckerwatte",
         "Losbude"
-      ]
-    },
-    {
-      "word": "Karneval",
-      "difficulty": 4,
-      "forbidden": [
-        "Kostüm",
-        "Köln",
-        "Umzug",
-        "Narren",
-        "Fasching"
       ]
     },
     {
@@ -4228,17 +5064,6 @@
       ]
     },
     {
-      "word": "Picknick",
-      "difficulty": 3,
-      "forbidden": [
-        "Decke",
-        "Wiese",
-        "Korb",
-        "Essen",
-        "Sonne"
-      ]
-    },
-    {
       "word": "Saxofon",
       "difficulty": 4,
       "forbidden": [
@@ -4247,28 +5072,6 @@
         "Klappen",
         "Instrument",
         "Mundstück"
-      ]
-    },
-    {
-      "word": "Schlagzeug",
-      "difficulty": 3,
-      "forbidden": [
-        "Trommel",
-        "Sticks",
-        "Band",
-        "Becken",
-        "Rhythmus"
-      ]
-    },
-    {
-      "word": "Tagebuch",
-      "difficulty": 4,
-      "forbidden": [
-        "Schreiben",
-        "geheim",
-        "Seiten",
-        "Erlebnisse",
-        "Schloss"
       ]
     },
     {
@@ -4305,19 +5108,8 @@
       ]
     },
     {
-      "word": "Zirkus",
-      "difficulty": 3,
-      "forbidden": [
-        "Clown",
-        "Manege",
-        "Zelt",
-        "Artisten",
-        "Löwen"
-      ]
-    },
-    {
       "word": "Abspann",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Film",
         "Namen",
@@ -4335,17 +5127,6 @@
         "Volksmusik",
         "Quetschkommode",
         "Instrument"
-      ]
-    },
-    {
-      "word": "Ausgelassenheit",
-      "difficulty": 5,
-      "forbidden": [
-        "Spaß",
-        "Laune",
-        "Feiern",
-        "fröhlich",
-        "Übermut"
       ]
     },
     {
@@ -4371,28 +5152,6 @@
       ]
     },
     {
-      "word": "Entspannung",
-      "difficulty": 5,
-      "forbidden": [
-        "Ruhe",
-        "Erholung",
-        "Stress",
-        "Wellness",
-        "Couch"
-      ]
-    },
-    {
-      "word": "Festtagsstimmung",
-      "difficulty": 5,
-      "forbidden": [
-        "Weihnachten",
-        "Gemütlichkeit",
-        "Kerzen",
-        "Familie",
-        "Feiertag"
-      ]
-    },
-    {
       "word": "Fotoautomat",
       "difficulty": 4,
       "forbidden": [
@@ -4401,17 +5160,6 @@
         "Streifen",
         "Kabine",
         "Münzen"
-      ]
-    },
-    {
-      "word": "Hochzeit",
-      "difficulty": 3,
-      "forbidden": [
-        "Braut",
-        "Bräutigam",
-        "Ringe",
-        "Heiraten",
-        "Kleid"
       ]
     },
     {
@@ -4449,7 +5197,7 @@
     },
     {
       "word": "Katerstimmung",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Alkohol",
         "Morgen",
@@ -4471,7 +5219,7 @@
     },
     {
       "word": "Lagerfeuerlied",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Gitarre",
         "Singen",
@@ -4482,7 +5230,7 @@
     },
     {
       "word": "Lampenfieber",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Bühne",
         "Aufregung",
@@ -4537,7 +5285,7 @@
     },
     {
       "word": "Maskenball",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Verkleidet",
         "Venedig",
@@ -4558,17 +5306,6 @@
       ]
     },
     {
-      "word": "Nervenkitzel",
-      "difficulty": 5,
-      "forbidden": [
-        "Spannung",
-        "Aufregung",
-        "Gefahr",
-        "Achterbahn",
-        "Adrenalin"
-      ]
-    },
-    {
       "word": "Ohrwurm",
       "difficulty": 4,
       "forbidden": [
@@ -4577,17 +5314,6 @@
         "Melodie",
         "Musik",
         "nerven"
-      ]
-    },
-    {
-      "word": "Oktoberfest",
-      "difficulty": 4,
-      "forbidden": [
-        "München",
-        "Bier",
-        "Wiesn",
-        "Maß",
-        "Dirndl"
       ]
     },
     {
@@ -4603,7 +5329,7 @@
     },
     {
       "word": "Partystimmung",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Laune",
         "Feiern",
@@ -4625,7 +5351,7 @@
     },
     {
       "word": "Sonntagsausflug",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Familie",
         "Spaziergang",
@@ -4636,7 +5362,7 @@
     },
     {
       "word": "Spielverderber",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Laune",
         "Spaß",
@@ -4712,28 +5438,6 @@
       ]
     },
     {
-      "word": "Wandertag",
-      "difficulty": 4,
-      "forbidden": [
-        "Schule",
-        "Ausflug",
-        "Klasse",
-        "Lehrer",
-        "laufen"
-      ]
-    },
-    {
-      "word": "Wochenende",
-      "difficulty": 4,
-      "forbidden": [
-        "Samstag",
-        "Sonntag",
-        "Freizeit",
-        "Arbeit",
-        "ausschlafen"
-      ]
-    },
-    {
       "word": "Zeitreise",
       "difficulty": 4,
       "forbidden": [
@@ -4746,13 +5450,68 @@
     },
     {
       "word": "Ausrede",
-      "difficulty": 5,
+      "difficulty": 4,
       "forbidden": [
         "Lüge",
         "Grund",
         "Hausaufgaben",
         "erfinden",
         "Schule"
+      ]
+    },
+    {
+      "word": "Fremdschämen",
+      "difficulty": 4,
+      "forbidden": [
+        "peinlich",
+        "Fernsehen",
+        "rot",
+        "unangenehm",
+        "andere"
+      ]
+    },
+    {
+      "word": "Ausgelassenheit",
+      "difficulty": 5,
+      "forbidden": [
+        "Spaß",
+        "Laune",
+        "Feiern",
+        "fröhlich",
+        "Übermut"
+      ]
+    },
+    {
+      "word": "Entspannung",
+      "difficulty": 5,
+      "forbidden": [
+        "Ruhe",
+        "Erholung",
+        "Stress",
+        "Wellness",
+        "Couch"
+      ]
+    },
+    {
+      "word": "Festtagsstimmung",
+      "difficulty": 5,
+      "forbidden": [
+        "Weihnachten",
+        "Gemütlichkeit",
+        "Kerzen",
+        "Familie",
+        "Feiertag"
+      ]
+    },
+    {
+      "word": "Nervenkitzel",
+      "difficulty": 5,
+      "forbidden": [
+        "Spannung",
+        "Aufregung",
+        "Gefahr",
+        "Achterbahn",
+        "Adrenalin"
       ]
     },
     {
@@ -4764,6 +5523,105 @@
         "wahr",
         "heimlich",
         "verbreiten"
+      ]
+    },
+    {
+      "word": "Eigenlob",
+      "difficulty": 5,
+      "forbidden": [
+        "stinken",
+        "Angeber",
+        "stolz",
+        "selbst",
+        "Kompliment"
+      ]
+    },
+    {
+      "word": "Geduld",
+      "difficulty": 5,
+      "forbidden": [
+        "warten",
+        "Angeln",
+        "ruhig",
+        "lange",
+        "Eltern"
+      ]
+    },
+    {
+      "word": "Gewohnheit",
+      "difficulty": 5,
+      "forbidden": [
+        "immer",
+        "täglich",
+        "Rauchen",
+        "automatisch",
+        "ablegen"
+      ]
+    },
+    {
+      "word": "Gruppenzwang",
+      "difficulty": 5,
+      "forbidden": [
+        "mitmachen",
+        "Druck",
+        "Rauchen",
+        "Freunde",
+        "alle"
+      ]
+    },
+    {
+      "word": "Höflichkeit",
+      "difficulty": 5,
+      "forbidden": [
+        "Bitte",
+        "Danke",
+        "nett",
+        "Benehmen",
+        "Knigge"
+      ]
+    },
+    {
+      "word": "Insiderwitz",
+      "difficulty": 5,
+      "forbidden": [
+        "Freunde",
+        "lachen",
+        "verstehen",
+        "lustig",
+        "Clique"
+      ]
+    },
+    {
+      "word": "Notlüge",
+      "difficulty": 5,
+      "forbidden": [
+        "Wahrheit",
+        "Ausrede",
+        "schonen",
+        "erfinden",
+        "höflich"
+      ]
+    },
+    {
+      "word": "Vorurteil",
+      "difficulty": 5,
+      "forbidden": [
+        "Klischee",
+        "Meinung",
+        "Schublade",
+        "Menschen",
+        "voreilig"
+      ]
+    },
+    {
+      "word": "Zufall",
+      "difficulty": 5,
+      "forbidden": [
+        "Glück",
+        "Schicksal",
+        "geplant",
+        "Würfel",
+        "Treffen"
       ]
     }
   ]
