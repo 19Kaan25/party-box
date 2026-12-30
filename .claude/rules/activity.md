@@ -69,6 +69,12 @@ die reine Logik prüft [activityLogic.test.js](../../src/games/activityLogic.tes
 - **Durchgang wiederholen** (`repeatTurn`, Knopf oben im Schiedsrichter-Menü, in jedem Schiedsrichter-Modus): gleiche
   Person und Art, neuer Begriff, Figuren auf den Stand davor. Der gewertete Eintrag verschwindet aus `history`, sonst
   ließe er sich danach noch ändern. Ein schon ausgeloster Zug kommt danach dran. Verbrauchte Tausche bleiben weg.
+- **Meldung klären** (`settleReport`): Nur das darstellende und das meldende Team antworten (`turn.report.votes`), nie
+  ein unbeteiligtes, das hätte einen Vorteil davon. Gleiche Antwort gilt, verschiedene heißt wiederholen. Der Host-Client
+  wertet aus. Nur bei `referee: 'OFF'` entscheidet der Darsteller allein. Die Abstimmung (`proposal`) gibt es nur noch
+  für Korrekturen des Hosts.
+- **Zeit um:** Nach `endsAt` gibt es `GRACE_MS` (5 s) für „Ja, erraten“ oder „Nein“, nur für Darsteller und Aufpasser, die
+  erste Antwort zählt. Rein aus der Uhr abgeleitet, kein eigenes Feld im `gameState`.
 - **Kurzanleitung** öffnet sich nur im Setup von selbst, nie während der Partie.
 - **`TeamSection`** ([ActivitySetup.jsx](../../src/games/ActivitySetup.jsx)) teilen sich Activity, Tabu, Jeopardy und
   Stadt Land Fluss: Team wählen, dann Namen antippen (`assignTo`).

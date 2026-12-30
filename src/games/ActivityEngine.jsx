@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { doc, updateDoc } from '../lib/firestoreBridge';
 import { serverNowMs, supabase } from '../lib/supabase';
 import {
-    Eye, Check, X, Flag, SkipForward, Play, Gavel, Trophy, Crown, ArrowRight, AlertTriangle, ShieldAlert, CornerDownRight, RotateCcw, Map as MapIcon, ChevronDown,
+    Eye, Check, X, Flag, SkipForward, Play, Gavel, Trophy, Crown, ArrowRight, AlertTriangle, CornerDownRight, RotateCcw, Map as MapIcon, ChevronDown,
 } from 'lucide-react';
 
 import TABU from '../constants/activityTabu.json';
@@ -10,14 +10,14 @@ import MALEN from '../constants/activityMalen.json';
 import PANTOMIME from '../constants/activityPantomime.json';
 import {
     TEAM_KEYS, MIN_PLAYERS, FIELDS_PER_AREA, MAX_FALSE_REPORTS, HISTORY_LIMIT,
-    TYPES, typeFor, nextTeam, freshTurn, repeatTurn, shuffled, drawFromDeck, pickWatchers, movesFor, applyMoves, rankOf, globalPointsFor, OPEN_CHANCE, OPEN_OWN, OPEN_OTHER, OPEN_ACTOR,
+    TYPES, typeFor, nextTeam, freshTurn, repeatTurn, settleReport, shuffled, drawFromDeck, pickWatchers, movesFor, applyMoves, rankOf, globalPointsFor, OPEN_CHANCE, OPEN_OWN, OPEN_OTHER, OPEN_ACTOR,
 } from './activityLogic';
 import { TYPE_INFO, TEAM_INFO, seenWords, rememberWord, introSeen, markIntroSeen } from './activityUi';
 import { guideFor, levelsFor, moveNotes, roleOf } from './activityGuide';
 import ActivityBoard, { TeamToken } from './ActivityBoard';
 import ActivityCanvas from './ActivityCanvas';
 import ActivitySetup from './ActivitySetup';
-import { IntroDialog, RuleCard, RulesDialog, RefereePanel, ProposalBanner } from './ActivityPanels';
+import { IntroDialog, RuleCard, RulesDialog, RefereePanel, ProposalBanner, ReportPanel } from './ActivityPanels';
 import { StatusBand, TeamsDialog, TeamStrip, TimerBar } from './ActivityStatus';
 
 /**
@@ -46,6 +46,8 @@ import { StatusBand, TeamsDialog, TeamStrip, TimerBar } from './ActivityStatus';
 
 const DATA = { DRAW: MALEN, MIME: PANTOMIME, EXPLAIN: TABU };
 const COUNTDOWN_MS = 3000;
+/** So lange darf nach Ablauf noch jemand, der prüft, „war rechtzeitig“ sagen. */
+const GRACE_MS = 5000;
 /** So lange darf ein Darsteller/Aufpasser offline sein, bevor der Host ihn überspringt. */
 const MISSING_GRACE_MS = 8000;
 
@@ -96,6 +98,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     const expiredRef = useRef(-1);
     const proposalRef = useRef(null);
     const holdRef = useRef(-1);
+    const settledRef = useRef(null);
     const stateRef = useRef(gameState);
     useEffect(() => { stateRef.current = gameState; });
 
@@ -125,6 +128,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     const card = turn?.card != null ? poolFor(turn.type, turn.difficulty, cfg.categories || [])[turn.card] : null;
     const running = turn?.stage === 'RUNNING';
     const countdown = running && now < turn.startAt ? Math.ceil((turn.startAt - now) / 1000) : 0;
+    const grace = running && !turn.result && now >= turn.endsAt;
     const remainingMs = turn
         ? (turn.stage === 'PAUSED' ? turn.remainingMs : Math.max(0, Math.min(turn.endsAt - Math.max(now, turn.startAt), (cfg.seconds || 60) * 1000)))
         : 0;
@@ -177,7 +181,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
 
     // ---- Zeitablauf: Host UND Darsteller dürfen auslösen (idempotent) ----
     useEffect(() => {
-        if (!playing || !running || turn.result || now < turn.endsAt) return;
+        if (!playing || !running || turn.result || now < turn.endsAt + GRACE_MS) return;
         if (!(isHost || turn.actor === me) || expiredRef.current === turn.n) return;
         expiredRef.current = turn.n;
         write({ 'gameState.turn.result': { n: turn.n, kind: 'zeit', by: me } });
@@ -227,11 +231,23 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
             runTool(proposal.kind, proposal.payload, 'Gruppe').finally(() => write({ 'gameState.proposal': null }));
         } else if (no * 2 >= voters.length) {
             proposalRef.current = proposal.id;
-            const reject = proposal.kind === 'report' ? decideReport(false, 'Gruppe') : Promise.resolve();
-            reject.finally(() => write({ 'gameState.proposal': null }));
+            write({ 'gameState.proposal': null });
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isHost, proposal, players]);
+
+    // ---- Host: Meldung auswerten, sobald beide betroffenen Teams geantwortet haben ----
+    const rep = turn?.report?.status === 'OPEN' ? turn.report : null;
+    const repAlone = cfg.referee === 'OFF';   // ohne Schiedsrichter entscheidet der Darsteller allein
+    const verdict = rep && !repAlone ? settleReport(rep.votes, turn.team, teamOf(rep.by)) : null;
+    useEffect(() => {
+        const key = `${turn?.n}-${rep?.by}`;
+        if (!isHost || !verdict || turn.stage !== 'PAUSED' || settledRef.current === key) return;
+        settledRef.current = key;
+        if (verdict === 'REPEAT') repeatNow(`Meldung „${rep.reason}“ von ${nameOf(rep.by)}: Durchgang von ${nameOf(turn.actor)} wird wiederholt`);
+        else decideReport(verdict === 'VIOLATION', 'beide Teams');
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isHost, verdict, turn?.n, turn?.stage, rep?.by]);
 
     // ---- Aktionen ----
 
@@ -366,7 +382,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
             : gameState.skipsLeft?.[turn.team] ?? 0;
     const skipCard = () => {
         // Erst nach dem Countdown: vorher ist der Begriff noch verdeckt.
-        if (turn?.actor !== me || skipsLeft === 0 || turn.result || turn.stage !== 'RUNNING' || serverNowMs() < turn.startAt) return;
+        if (turn?.actor !== me || skipsLeft === 0 || turn.result || turn.stage !== 'RUNNING' || serverNowMs() < turn.startAt || serverNowMs() >= turn.endsAt) return;
         const pool = poolFor(turn.type, turn.difficulty, cfg.categories || []);
         const key = `${turn.type}${turn.difficulty}`;
         const seen = seenWords();
@@ -406,7 +422,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         return { 'gameState.turn.stage': 'RUNNING', 'gameState.turn.startAt': n, 'gameState.turn.endsAt': n + remaining, 'gameState.turn.hold': false };
     };
 
-    // Regelverstoß-Verfahren (Meldung -> Darsteller entscheidet -> ggf. Einspruch)
+    // Regelverstoß-Verfahren (Meldung -> beide betroffenen Teams antworten, s. settleReport)
     const falseReports = gameState.falseReports || {};
     const myTeam = teamOf(me);
     const isActor = turn?.actor === me;
@@ -421,51 +437,30 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         write({
             'gameState.turn.stage': 'PAUSED',
             'gameState.turn.remainingMs': currentRemaining(),
-            'gameState.turn.report': { by: me, reason, status: 'OPEN' },
+            'gameState.turn.report': { by: me, reason, status: 'OPEN', votes: {} },
             [`gameState.turn.reporters.${me}`]: true,
         });
     };
 
-    /** valid = Regelverstoß bestätigt. decider: 'Darsteller' | 'Host' | 'Gruppe'. */
+    /** valid = Regelverstoß bestätigt. decider: 'Darsteller' | 'beide Teams'. */
     const decideReport = async (valid, decider) => {
         const t = stateRef.current.turn;
-        const rep = t?.report;
-        if (!rep || !['OPEN', 'APPEALED'].includes(rep.status) || t.result) return;
-        const log = [...(t.reportLog || []), { by: rep.by, reason: rep.reason, decision: valid ? 'stimmt' : 'stimmt nicht', decider }];
-        const fr = stateRef.current.falseReports?.[rep.by] || 0;
+        const r = t?.report;
+        if (r?.status !== 'OPEN' || t.result) return;
+        const log = [...(t.reportLog || []), { by: r.by, reason: r.reason, decision: valid ? 'stimmt' : 'stimmt nicht', decider }];
         if (valid) {
             await write({
                 'gameState.turn.report.status': 'CONFIRMED',
                 'gameState.turn.reportLog': log,
                 'gameState.turn.result': { n: t.n, kind: 'regelverstoss', by: me },
-                // Ein erfolgreicher Einspruch nimmt die vorher gezählte Fehlmeldung zurück.
-                ...(rep.status === 'APPEALED' && { [`gameState.falseReports.${rep.by}`]: Math.max(0, fr - 1) }),
             });
             return;
         }
-        const appealable = rep.status === 'OPEN' && decider === 'Darsteller' && cfg.referee !== 'OFF';
         await write({
-            'gameState.turn.report.status': appealable ? 'DENIED' : 'REJECTED',
+            'gameState.turn.report.status': 'REJECTED',
             'gameState.turn.reportLog': log,
-            ...(rep.status === 'OPEN' && { [`gameState.falseReports.${rep.by}`]: fr + 1 }),
+            [`gameState.falseReports.${r.by}`]: (stateRef.current.falseReports?.[r.by] || 0) + 1,
             ...resumePatch(t.remainingMs ?? currentRemaining()),
-        });
-    };
-
-    const appeal = () => {
-        const rep = turn?.report;
-        if (!rep || rep.by !== me || rep.status !== 'DENIED' || !running || turn.result) return;
-        if (cfg.referee === 'VOTE' && proposal) return;
-        write({
-            'gameState.turn.stage': 'PAUSED',
-            'gameState.turn.remainingMs': currentRemaining(),
-            'gameState.turn.report.status': 'APPEALED',
-            ...(cfg.referee === 'VOTE' && {
-                'gameState.proposal': {
-                    id: `${turn.n}-${Date.now()}`, kind: 'report', payload: { n: turn.n },
-                    label: `Einspruch von ${nameOf(me)}: „${rep.reason}" — war das ein Regelverstoß?`, by: me, votes: { [me]: true },
-                },
-            }),
         });
     };
 
@@ -485,13 +480,13 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     const hostAbort = () => { if (isHost) finish('abgebrochen'); };
     /** Durchgang wiederholen: geht in jedem Schiedsrichter-Modus, weil sich die Runde vorher am Tisch einigt. */
     const repeat = isHost ? repeatTurn(gameState) : null;
-    const hostRepeat = () => {
+    const repeatNow = (text) => {
         const again = isHost && repeatTurn(stateRef.current);
         if (!again) return;
         writeSynced({
             'gameState.turn': again.turn,
             'gameState.positions': again.positions,
-            'gameState.history': [...again.history, { host: true, n: again.turn.n, text: `Host lässt den Durchgang von ${nameOf(again.turn.actor)} (${teamName(again.turn.team)}) wiederholen` }].slice(-HISTORY_LIMIT),
+            'gameState.history': [...again.history, { host: true, n: again.turn.n, text }].slice(-HISTORY_LIMIT),
             'gameState.actorCount': again.actorCount,
             'gameState.proposal': null,
         });
@@ -506,10 +501,6 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     const runTool = async (kind, payload, by = 'Host') => {
         if (!isHost) return;
         const gs = stateRef.current;
-        if (kind === 'report') {
-            await decideReport(true, by);
-            return;
-        }
         if (kind === 'result') {
             const hist = gs.history || [];
             const idx = hist.map((e) => !e.host && e.n === gs.appliedN).lastIndexOf(true);
@@ -537,7 +528,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
             const cur = gs.skipsLeft?.[payload.team] ?? 0;
             if (cur < 0) return;
             const value = Math.max(0, cur + payload.delta);
-            await write({ [`gameState.skipsLeft.${payload.team}`]: value, 'gameState.history': hostLog(`${by}: Tausche von ${teamName(payload.team)} auf ${value}`) });
+            await write({ [`gameState.skipsLeft.${payload.team}`]: value, 'gameState.history': hostLog(`${by}: ${teamName(payload.team)} darf noch ${value}× überspringen`) });
             return;
         }
         if (kind === 'ban') {
@@ -656,8 +647,8 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     // Begriff erst nach "Los" + Countdown — sonst ließe er sich vorab aussuchen und durchdenken.
     const seesCard = (isActor || isWatcher) && ((running && !countdown) || turn.stage === 'PAUSED') && card;
     const actorName = nameOf(turn.actor);
-    const rep = turn.report;
-    const repOpen = rep && ['OPEN', 'APPEALED'].includes(rep.status);
+    const repTeams = rep ? [turn.team, teamOf(rep.by)] : [];
+    const repDecides = !!rep && (repAlone ? isActor : repTeams.includes(myTeam));
     const canConfirmGuess = (isActor || isWatcher) && running && !countdown && !turn.result;
     const bannedMe = (falseReports[me] || 0) >= MAX_FALSE_REPORTS;
     const hostInvolved = isHost && (isActor || rep?.by === me);
@@ -673,7 +664,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     const draw = turn.type === 'DRAW';
     const guessedButton = (size) => (
         <button onClick={() => finish('erraten', three ? teamOf(turn.guesser) : null)} className={`${size} ${PRIMARY}`}>
-            <Check size={24} /> Erraten
+            <Check size={24} /> {grace ? 'Ja, erraten' : 'Erraten'}
         </button>
     );
 
@@ -681,8 +672,8 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     const finished = order.some((k) => (positions[k] || 0) >= goal);
     const guide = guideFor({
         stage: turn.stage, role, type: turn.type, open: !!turn.open, three, actor: actorName, team: teamName(turn.team),
-        countdown: countdown > 0, isHost, askWinner: !!winnerChoices, finished,
-        report: repOpen ? { by: nameOf(rep.by), status: rep.status } : null,
+        countdown: countdown > 0, grace, isHost, askWinner: !!winnerChoices, finished,
+        report: rep ? { by: nameOf(rep.by), teams: repTeams.map(teamName).join(' und '), decides: repDecides, alone: repAlone } : null,
         resultKind: turn.stage === 'REVEAL' ? lastEntry?.kind || null : null,
     });
     // Während der Runde zählt nur die Aufgabe; das Brett ist dann eingeklappt.
@@ -703,7 +694,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                     </p>
                 )}
                 {['RUNNING', 'PAUSED'].includes(turn.stage) && (
-                    <TimerBar remainingMs={remainingMs} totalMs={(cfg.seconds || 60) * 1000} countdown={countdown} paused={turn.stage === 'PAUSED'} bar={typeInfo.bar} big={turn.type !== 'DRAW' && !isActor && !isWatcher} />
+                    <TimerBar remainingMs={remainingMs} totalMs={(cfg.seconds || 60) * 1000} countdown={countdown} paused={turn.stage === 'PAUSED'} bar={typeInfo.bar} big={running && turn.type !== 'DRAW' && !isActor && !isWatcher} />
                 )}
                 {turn.watchers?.length > 0 && turn.stage !== 'REVEAL' && cfg.watcher !== 'OPPONENTS' && (
                     <p className="text-sm text-slate-300">
@@ -720,23 +711,16 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                     </div>
                 )}
 
-                {/* Meldung offen: alle sehen sie, Darsteller (bzw. Host/Gruppe) entscheidet */}
-                {turn.stage === 'PAUSED' && repOpen && (
-                    <div className="rounded-2xl bg-red-500/15 border border-red-500/50 p-4">
-                        <p className="font-bold text-red-200 flex items-center gap-2"><ShieldAlert size={18} aria-hidden /> Grund: {rep.reason}</p>
-                        {rep.status === 'APPEALED' && <p className="text-sm text-red-200/80 mt-1">{cfg.referee === 'VOTE' ? 'Die Gruppe stimmt ab.' : 'Der Host entscheidet.'}</p>}
-                        {((isActor && rep.status === 'OPEN') || (isHost && cfg.referee === 'HOST')) && (
-                            <div className="grid grid-cols-2 gap-2 mt-3">
-                                <button onClick={() => decideReport(true, isActor && rep.status === 'OPEN' ? 'Darsteller' : 'Host')} className="py-3 rounded-xl bg-red-600 font-bold">Stimmt</button>
-                                <button onClick={() => decideReport(false, isActor && rep.status === 'OPEN' ? 'Darsteller' : 'Host')} className="py-3 rounded-xl bg-slate-700 font-bold">Stimmt nicht</button>
-                            </div>
-                        )}
-                    </div>
-                )}
-                {running && rep?.status === 'DENIED' && rep.by === me && cfg.referee !== 'OFF' && (
-                    <button onClick={appeal} disabled={cfg.referee === 'VOTE' && !!proposal} className="w-full py-2 rounded-xl border border-red-500/50 text-red-200 text-sm disabled:opacity-50">
-                        Einspruch gegen „Stimmt nicht" einlegen
-                    </button>
+                {turn.stage === 'PAUSED' && rep && (
+                    <ReportPanel
+                        reason={rep.reason}
+                        teams={repTeams.map((k) => ({ key: k, name: teamName(k), vote: rep.votes?.[k] }))}
+                        myTeam={myTeam}
+                        alone={repAlone}
+                        decides={repDecides}
+                        onVote={(v) => write({ [`gameState.turn.report.votes.${myTeam}`]: v })}
+                        onDecide={(valid) => decideReport(valid, 'Darsteller')}
+                    />
                 )}
 
                 {/* ---- Darsteller / Aufpasser: Karte ---- */}
@@ -844,19 +828,24 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                 {canConfirmGuess && (
                     winnerChoices ? (
                         <div className={draw ? '' : 'bg-slate-800 rounded-2xl p-3 border border-slate-700'}>
-                            <p className={draw ? 'sr-only' : 'font-bold mb-2 text-center'}>Wer hat zuerst richtig geraten?</p>
+                            <p className={draw ? 'sr-only' : 'font-bold mb-2 text-center'}>{grace ? 'Wer hat es noch rechtzeitig erraten?' : 'Wer hat zuerst richtig geraten?'}</p>
                             <div className="grid grid-cols-3 gap-2">
                                 {winnerChoices.map((k) => (
                                     <button key={k} onClick={() => finish('erraten', k)} className={`min-h-12 px-1 rounded-xl border-2 ${TEAM_INFO[k].ring} bg-slate-900 font-bold truncate ${TEAM_INFO[k].text}`}>
                                         {three ? nameOf(teams[k]?.[0]) : teamName(k)}
                                     </button>
                                 ))}
-                                <button onClick={() => finish('aufgegeben')} className="min-h-12 rounded-xl bg-slate-700 font-bold">Niemand</button>
+                                <button onClick={() => finish(grace ? 'zeit' : 'aufgegeben')} className="min-h-12 rounded-xl bg-slate-700 font-bold">Niemand</button>
                             </div>
                         </div>
                     ) : (
                         !draw && guessedButton('w-full py-5 text-2xl')
                     )
+                )}
+
+                {/* Unter „Ja“, damit ein später Tipp auf „Erraten“ nicht auf „Nein“ landet. */}
+                {grace && canConfirmGuess && !winnerChoices && (
+                    <button onClick={() => finish('zeit')} className={`w-full ${SECONDARY}`}><X size={18} aria-hidden /> Nein</button>
                 )}
 
                 {/* Zeichenfläche: Darsteller malt, alle anderen sehen live zu.
@@ -867,14 +856,14 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                         lobbyCode={lobbyCode}
                         drawKey={`${turn.n}-${turn.card}`}
                         isActor={isActor}
-                        canDraw={isActor && running && !countdown && !turn.result}
+                        canDraw={isActor && running && !countdown && !grace && !turn.result}
                     />
                 )}
 
-                {isActor && running && !countdown && !turn.result && (
-                    <div className="grid grid-cols-2 gap-2">
+                {isActor && running && !countdown && !grace && !turn.result && (
+                    <div className="grid grid-cols-[1.7fr_1fr] gap-2">
                         <button onClick={skipCard} disabled={skipsLeft === 0} className={SECONDARY}>
-                            <SkipForward size={16} /> {skipsLeft === 0 ? 'Kein Tausch übrig' : `Tauschen (${skipsLeft < 0 ? '∞' : skipsLeft})`}
+                            <SkipForward size={16} /> Wort überspringen ({skipsLeft < 0 ? '∞' : skipsLeft})
                         </button>
                         <button onClick={() => window.confirm('Versuch aufgeben? Ihr rückt nicht vor.') && finish('aufgegeben')} className={SECONDARY}>
                             <Flag size={16} /> Aufgeben
@@ -947,7 +936,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                     onResume={hostResume}
                     onAbort={hostAbort}
                     repeat={repeat && { live: ['RUNNING', 'PAUSED'].includes(turn.stage), text: `${nameOf(repeat.turn.actor)}${three ? '' : ` (${teamName(repeat.turn.team)})`}, ${TYPE_INFO[repeat.turn.type].label}` }}
-                    onRepeat={() => { setRefereeOpen(false); hostRepeat(); }}
+                    onRepeat={() => { setRefereeOpen(false); repeatNow(`Host lässt den Durchgang von ${nameOf(repeat.turn.actor)} (${teamName(repeat.turn.team)}) wiederholen`); }}
                     onEnd={hostEnd}
                     onAssign={assignSpectator}
                 />

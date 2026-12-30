@@ -22,7 +22,7 @@ describe('roleOf', () => {
 
 const base: GuideInput = {
     stage: 'RUNNING', role: 'guesser', type: 'DRAW', open: false, three: false, actor: 'Anna', team: 'Team Rot',
-    countdown: false, isHost: false, report: null, resultKind: null, finished: false, askWinner: false,
+    countdown: false, grace: false, isHost: false, report: null, resultKind: null, finished: false, askWinner: false,
 };
 const guide = (over: Partial<GuideInput>) => guideFor({ ...base, ...over });
 
@@ -49,11 +49,21 @@ describe('guideFor', () => {
         expect(guide({ countdown: true }).title).toBe('Gleich geht es los');
         expect(guide({ countdown: true, role: 'actor' }).title).toBe('Gleich siehst du deinen Begriff');
     });
-    test('eine Meldung fragt den Darsteller, die anderen warten', () => {
-        const report = { by: 'Cem', status: 'OPEN' };
-        expect(guide({ stage: 'PAUSED', role: 'actor', report }).title).toBe('Cem meldet einen Regelverstoß. Stimmt das?');
-        expect(guide({ stage: 'PAUSED', report }).title).toBe('Kurze Pause: Anna klärt eine Meldung');
+    test('eine Meldung fragt die zwei betroffenen Teams, alle anderen warten', () => {
+        const report = { by: 'Cem', teams: 'Team Rot und Team Blau', decides: true, alone: false };
+        expect(guide({ stage: 'PAUSED', report })).toEqual({ title: 'Cem meldet einen Regelverstoß', hint: 'Redet kurz darüber. Dann tippt jedes Team einmal.' });
+        expect(guide({ stage: 'PAUSED', report: { ...report, decides: false } }))
+            .toEqual({ title: 'Kurze Pause: Team Rot und Team Blau klären eine Meldung', hint: 'Die Zeit steht. Nur diese beiden entscheiden, damit es fair bleibt.' });
         expect(guide({ stage: 'PAUSED' }).title).toBe('Der Host hat pausiert');
+    });
+    test('ohne Schiedsrichter entscheidet der Darsteller allein', () => {
+        const report = { by: 'Cem', teams: '', decides: true, alone: true };
+        expect(guide({ stage: 'PAUSED', role: 'actor', report }).hint).toBe('Stimmt das? Die Zeit steht, bis du entschieden hast.');
+        expect(guide({ stage: 'PAUSED', report: { ...report, decides: false } }).title).toBe('Kurze Pause: Anna klärt eine Meldung');
+    });
+    test('Zeit um: Wer prüft, wird gefragt, alle anderen hören auf zu raten', () => {
+        for (const role of ['actor', 'watcher'] as const) expect(guide({ grace: true, role }).title).toBe('Zeit um! War es noch rechtzeitig?');
+        for (const role of ['guesser', 'racer', 'idle', 'spectator'] as const) expect(guide({ grace: true, role }).title).toBe('Die Zeit ist um');
     });
     test('die Auflösung nennt das Ergebnis und wer weiterklickt', () => {
         expect(guide({ stage: 'REVEAL', resultKind: 'erraten' })).toEqual({ title: 'Erraten!', hint: 'Gleich startet der Host den nächsten Zug.' });

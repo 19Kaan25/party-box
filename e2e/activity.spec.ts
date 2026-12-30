@@ -64,4 +64,21 @@ test('Activity zu viert: Jeder weiß, was er tun soll, und nach dem Zug steht da
     }
     await host.getByRole('button', { name: 'Nächster Zug' }).click();
     await expect(host.getByRole('listitem').filter({ hasText: 'Wählen' })).toHaveAttribute('aria-current', 'step');
+
+    // Regelverstoß: Beide Teams antworten verschieden, also wird der Durchgang wiederholt.
+    const turnOf = async () => (await Promise.all(all.map((page) => page.getByText('Du bist dran', { exact: true }).count()))).indexOf(1);
+    await expect.poll(turnOf).toBeGreaterThanOrEqual(0);
+    const second = all[await turnOf()];
+    await second.getByRole('button', { name: /Leicht/ }).click();
+    await second.getByRole('button', { name: 'Los' }).click();
+    const reportButtons = all.map((page) => page.getByRole('button', { name: 'Regelverstoß melden' }));
+    await expect.poll(async () => (await Promise.all(reportButtons.map((b) => b.count()))).filter(Boolean).length).toBe(2);
+    const reporter = all[(await Promise.all(reportButtons.map((b) => b.count()))).indexOf(1)];
+    await reporter.getByRole('button', { name: 'Regelverstoß melden' }).click();
+    await reporter.getByRole('button', { name: 'Sonstiges' }).click();
+    await reporter.getByRole('button', { name: /^Verstoß/ }).click();
+    await expect(second.getByText('hat geantwortet')).toBeVisible();
+    await second.getByRole('button', { name: /^Kein Verstoß/ }).click();
+    for (const page of all) await expect(page.getByText('Dieser Durchgang wird wiederholt, mit neuem Begriff.')).toBeVisible();
+    await expect(second.getByText('Du bist dran', { exact: true })).toBeVisible();
 });

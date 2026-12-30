@@ -1,7 +1,7 @@
 // Die Bildschirme mit festem Spielzustand: was zu sehen ist und was ein Tipp schreibt.
 // Kein Netzwerk: updateDoc ist ein Fake.
-import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { updateDoc } from '../lib/firestoreBridge';
 import ActivityEngine from './ActivityEngine';
@@ -74,6 +74,74 @@ describe('Während der Partie', () => {
         renderAs('a', { ...playing, turn: { ...playing.turn, n: 4, stage: 'CHOOSE', card: null, result: null } });
         expect(['Leicht', 'Mittel', 'Schwer'].map((name) => screen.getByRole('button', { name: new RegExp(name) }).textContent))
             .toEqual(['3Leicht3 Felder', '4Mittel4 Felder', '5Schwer5 Felder']);
+    });
+});
+
+describe('Zeit um', () => {
+    const live = (over = {}) => {
+        const now = Date.now();
+        return { ...playing, history: [], turn: { ...playing.turn, n: 4, stage: 'RUNNING', result: null, watchers: ['c', 'd'], startAt: now - 60_000, endsAt: now - 1000, ...over } };
+    };
+    const results = () => vi.mocked(updateDoc).mock.calls.map(([, p]) => (p as Record<string, { kind: string } | undefined>)['gameState.turn.result']?.kind).filter(Boolean);
+    afterEach(() => { vi.useRealTimers(); });
+
+    test('Darsteller und Aufpasser können noch „Ja“ oder „Nein“ tippen, Rater sehen weder Knöpfe noch Begriff', async () => {
+        renderAs('c', live());
+        await userEvent.click(screen.getByRole('button', { name: 'Ja, erraten' }));
+        cleanup();
+        renderAs('d', live());
+        await userEvent.click(screen.getByRole('button', { name: 'Nein' }));
+        expect(results()).toEqual(['erraten', 'zeit']);
+        cleanup();
+        renderAs('b', live());
+        expect(screen.getByRole('heading', { name: 'Die Zeit ist um' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /erraten|Nein/ })).not.toBeInTheDocument();
+    });
+    test('ohne Antwort zählt es nach fünf Sekunden als Zeitablauf, vorher nicht', () => {
+        vi.useFakeTimers();
+        renderAs('a', live());
+        act(() => { vi.advanceTimersByTime(3000); });
+        expect(results()).toEqual([]);
+        act(() => { vi.advanceTimersByTime(1500); });
+        expect(results()).toEqual(['zeit']);
+    });
+});
+
+describe('Regelverstoß', () => {
+    const paused = (votes = {}, referee = 'HOST') => ({
+        ...playing, history: [], cfg: { ...playing.cfg, referee },
+        turn: { ...playing.turn, n: 4, stage: 'PAUSED', result: null, remainingMs: 20_000, watchers: ['c', 'd'], report: { by: 'c', reason: 'Ton/Sprechen', status: 'OPEN', votes } },
+    });
+    const patches = () => vi.mocked(updateDoc).mock.calls.map(([, p]) => p as Record<string, unknown>);
+
+    test('das Team vom Darsteller und das meldende Team dürfen antworten, das dritte nicht', async () => {
+        renderAs('d', paused());
+        await userEvent.click(screen.getByRole('button', { name: /^Kein Verstoß/ }));
+        expect(patches()).toEqual([{ 'gameState.turn.report.votes.blue': 'OK' }]);
+        cleanup();
+        renderAs('e', paused());
+        expect(screen.queryByRole('button', { name: /Verstoß|Wiederholen/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Kurze Pause: Team Rot und Team Blau klären eine Meldung' })).toBeInTheDocument();
+    });
+    test('beide sagen Verstoß: kein Punkt', () => {
+        renderAs('a', paused({ red: 'VIOLATION', blue: 'VIOLATION' }));
+        expect(patches()).toContainEqual(expect.objectContaining({ 'gameState.turn.result': { n: 4, kind: 'regelverstoss', by: 'a' } }));
+    });
+    test('beide sagen kein Verstoß: weiter mit der Restzeit', () => {
+        renderAs('a', paused({ red: 'OK', blue: 'OK' }));
+        expect(patches()).toContainEqual(expect.objectContaining({ 'gameState.turn.stage': 'RUNNING', 'gameState.falseReports.c': 1 }));
+    });
+    test('nicht einig: der Durchgang wird wiederholt, auch bei Abstimmung für Korrekturen', () => {
+        renderAs('a', paused({ red: 'OK', blue: 'VIOLATION' }, 'VOTE'));
+        expect(patches()).toContainEqual(expect.objectContaining({ 'gameState.turn': expect.objectContaining({ n: 5, actor: 'a', repeat: true, stage: 'CHOOSE' }) }));
+    });
+    test('ohne Schiedsrichter entscheidet nur der Darsteller', async () => {
+        renderAs('b', paused({}, 'OFF'));
+        expect(screen.queryByRole('button', { name: /Stimmt/ })).not.toBeInTheDocument();
+        cleanup();
+        renderAs('a', paused({}, 'OFF'));
+        await userEvent.click(screen.getByRole('button', { name: 'Stimmt' }));
+        expect(patches()).toContainEqual(expect.objectContaining({ 'gameState.turn.result': { n: 4, kind: 'regelverstoss', by: 'a' } }));
     });
 });
 

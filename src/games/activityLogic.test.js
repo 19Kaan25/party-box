@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-    movesFor, applyMoves, drawFromDeck, pickWatchers, dealTeams, rankOf, typeAt, typeFor, nextTeam, traceMoves, assignTo, repeatTurn,
+    movesFor, applyMoves, drawFromDeck, pickWatchers, dealTeams, rankOf, typeAt, typeFor, nextTeam, traceMoves, assignTo, repeatTurn, settleReport,
     OPEN_OWN, OPEN_OTHER, OPEN_ACTOR, WATCHER_BONUS,
 } from './activityLogic.js';
 
@@ -156,5 +156,22 @@ describe('repeatTurn: Durchgang wiederholen', () => {
         expect(repeatTurn({ ...gs, history: [], appliedN: 0, turn: { ...turn, n: 1, stage: 'CHOOSE', result: null } })).toBeNull();
         expect(repeatTurn({ ...gs, history: [{ ...entry, n: 4 }], turn: { ...turn, n: 6, stage: 'CHOOSE', result: null } })).toBeNull();
         expect(repeatTurn({ ...gs, turn: { ...turn, stage: 'RUNNING' } })).toBeNull();
+    });
+});
+
+describe('settleReport: die zwei betroffenen Teams klären eine Meldung', () => {
+    const settle = (votes) => settleReport(votes, 'red', 'blue');
+    test('erst wenn beide geantwortet haben, steht etwas fest', () => {
+        expect(settle(undefined)).toBeNull();
+        expect(settle({ red: 'OK' })).toBeNull();
+        expect(settle({ blue: 'REPEAT' })).toBeNull();
+    });
+    test('gleiche Antwort gilt, verschiedene heißt wiederholen', () => {
+        for (const v of ['VIOLATION', 'OK', 'REPEAT']) expect(settle({ red: v, blue: v })).toBe(v);
+        expect(settle({ red: 'OK', blue: 'VIOLATION' })).toBe('REPEAT');
+    });
+    test('ein drittes Team zählt nicht mit', () => {
+        expect(settle({ red: 'OK', green: 'VIOLATION' })).toBeNull();
+        expect(settle({ red: 'OK', blue: 'OK', green: 'VIOLATION' })).toBe('OK');
     });
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Pause, Play, Ban, Flag, Minus, Plus, Vote, Check, RotateCcw, ChevronDown } from 'lucide-react';
+import { X, Pause, Play, Ban, Flag, Minus, Plus, Vote, Check, RotateCcw, ChevronDown, ShieldAlert } from 'lucide-react';
 import { TYPE_INFO, TEAM_INFO } from './activityUi';
 import { MAX_FALSE_REPORTS } from './activityLogic';
 
@@ -97,12 +97,67 @@ export function RulesDialog({ now, type, onClose }) {
                     dürfen „Erraten" bestätigen, falls der Darsteller nicht ans Handy kommt.
                 </p>
                 <p className="text-slate-300">
-                    <b>Regelverstoß</b> kann jeder Gegner melden, mit Grund. Der Timer hält an, der Darsteller sagt
-                    „Stimmt" (Versuch vorbei) oder „Stimmt nicht" (weiter mit der Restzeit). Je nach Einstellung
-                    gibt es danach einen Einspruch. Wer {MAX_FALSE_REPORTS}× zu Unrecht meldet, verliert das Melderecht.
+                    <b>Regelverstoß</b> kann jeder Gegner melden, mit Grund. Die Zeit hält an, und nur die zwei
+                    betroffenen Teams entscheiden: Verstoß, kein Verstoß oder wiederholen. Sind sie sich nicht einig,
+                    wird wiederholt. Ohne Schiedsrichter entscheidet der Darsteller allein.
+                    Wer {MAX_FALSE_REPORTS}× zu Unrecht meldet, verliert das Melderecht.
+                </p>
+                <p className="text-slate-300">
+                    <b>Zeit um:</b> Wer die Karte sieht, hat noch 5 Sekunden für „Ja, erraten“, falls das Wort
+                    rechtzeitig fiel. Eine Antwort genügt.
                 </p>
             </div>
         </Modal>
+    );
+}
+
+const VERDICTS = [
+    ['VIOLATION', 'Verstoß', 'Kein Punkt, das nächste Team ist dran'],
+    ['OK', 'Kein Verstoß', 'Weiter mit der Restzeit'],
+    ['REPEAT', 'Wiederholen', 'Neuer Begriff, volle Zeit'],
+];
+
+/** Offene Meldung. Die zwei betroffenen Teams antworten je einmal, ohne Schiedsrichter nur der Darsteller. */
+export function ReportPanel({ reason, teams, myTeam, alone, decides, onVote, onDecide }) {
+    const mine = teams.find((t) => t.key === myTeam)?.vote;
+    return (
+        <div className="rounded-2xl bg-red-500/15 border border-red-500/50 p-4">
+            <p className="font-bold text-red-200 flex items-center gap-2"><ShieldAlert size={18} className="shrink-0" aria-hidden /> Grund: {reason}</p>
+            {alone && decides && (
+                <div className="grid grid-cols-2 gap-2 mt-3">
+                    <button onClick={() => onDecide(true)} className="py-3 rounded-xl bg-red-600 font-bold">Stimmt</button>
+                    <button onClick={() => onDecide(false)} className="py-3 rounded-xl bg-slate-700 font-bold">Stimmt nicht</button>
+                </div>
+            )}
+            {!alone && decides && (
+                <>
+                    <div className="mt-3 space-y-2">
+                        {VERDICTS.map(([key, label, effect]) => (
+                            <button
+                                key={key}
+                                onClick={() => onVote(key)}
+                                aria-pressed={mine === key}
+                                className={`block w-full rounded-xl border-2 px-4 py-2 text-left ${mine === key ? 'border-white bg-white text-slate-900' : 'border-slate-600 bg-slate-800'}`}
+                            >
+                                <span className="block font-bold">{label}</span>
+                                <span className="block text-sm opacity-80">{effect}</span>
+                            </button>
+                        ))}
+                    </div>
+                    <p className="mt-3 text-sm text-slate-300">Antworten beide Teams gleich, gilt das. Sonst wird wiederholt.</p>
+                </>
+            )}
+            {!alone && (
+                <ul className="mt-3 space-y-1 text-sm">
+                    {teams.map(({ key, name, vote }) => (
+                        <li key={key} className="flex items-center gap-2">
+                            {vote ? <Check size={16} className="shrink-0 text-green-400" aria-hidden /> : <span className="size-4 shrink-0 rounded-full border-2 border-slate-500" aria-hidden />}
+                            <span className="min-w-0 break-words"><b className={TEAM_INFO[key].text}>{name}</b> {vote ? 'hat geantwortet' : 'überlegt noch'}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
     );
 }
 
@@ -171,7 +226,7 @@ export function RefereePanel({
         <Modal title="Schiedsrichter" onClose={onClose}>
             {involved && <p className="text-xs text-amber-300 mb-3">Du bist an diesem Versuch beteiligt.</p>}
             <p className="text-xs text-slate-400 mb-3">
-                Modus: {mode === 'HOST' ? 'Host entscheidet' : voteMode ? 'Gruppe stimmt ab — Korrekturen werden zur Abstimmung gestellt' : 'Kein Schiedsrichter — nur Notfall-Werkzeuge'}
+                Modus: {mode === 'HOST' ? 'Host korrigiert' : voteMode ? 'Gruppe stimmt ab — Korrekturen werden zur Abstimmung gestellt' : 'Kein Schiedsrichter — nur Notfall-Werkzeuge'}
                 {busy && ' · Eine Abstimmung läuft, neue Vorschläge müssen warten.'}
             </p>
 
@@ -215,7 +270,7 @@ export function RefereePanel({
             )}
 
             {corrections && (
-                <Block title="Felder und Tausche anpassen">
+                <Block title="Felder und Überspringen anpassen">
                     <div className="space-y-2">
                         {order.map((k) => (
                             <div key={k} className="flex items-center gap-2 flex-wrap">
@@ -223,11 +278,11 @@ export function RefereePanel({
                                 <button disabled={busy} onClick={() => onCorrection('pos', { team: k, value: (positions[k] || 0) - 1 }, `${teamName(k)} ein Feld zurück`)} className={btn}><Minus size={14} /></button>
                                 <span className="font-mono w-14 text-center text-sm">{positions[k] || 0}/{goal}</span>
                                 <button disabled={busy} onClick={() => onCorrection('pos', { team: k, value: (positions[k] || 0) + 1 }, `${teamName(k)} ein Feld vor`)} className={btn}><Plus size={14} /></button>
-                                {skipsLeft && <span className="text-xs text-slate-400 ml-2">Tausche {skipsLeft[k] < 0 ? '∞' : skipsLeft[k]}</span>}
+                                {skipsLeft && <span className="text-xs text-slate-400 ml-2">Überspringen {skipsLeft[k] < 0 ? '∞' : skipsLeft[k]}</span>}
                                 {skipsLeft?.[k] >= 0 && (
                                     <>
-                                        <button disabled={busy} onClick={() => onCorrection('skips', { team: k, delta: -1 }, `${teamName(k)}: ein Tausch weniger`)} className={btn}><Minus size={12} /></button>
-                                        <button disabled={busy} onClick={() => onCorrection('skips', { team: k, delta: 1 }, `${teamName(k)}: ein Tausch mehr`)} className={btn}><Plus size={12} /></button>
+                                        <button disabled={busy} onClick={() => onCorrection('skips', { team: k, delta: -1 }, `${teamName(k)}: einmal weniger überspringen`)} className={btn}><Minus size={12} /></button>
+                                        <button disabled={busy} onClick={() => onCorrection('skips', { team: k, delta: 1 }, `${teamName(k)}: einmal mehr überspringen`)} className={btn}><Plus size={12} /></button>
                                     </>
                                 )}
                             </div>

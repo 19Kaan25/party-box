@@ -210,6 +210,18 @@ export function repeatTurn({ turn, positions, history = [], appliedN, actorCount
     };
 }
 
+/**
+ * Meldung klären: Nur das darstellende und das meldende Team antworten, je einmal
+ * ('VIOLATION' | 'OK' | 'REPEAT'). Gleiche Antwort gilt, verschiedene heißt wiederholen.
+ * Unbeteiligte Teams zählen nicht mit, sie hätten einen Vorteil davon. null = noch offen.
+ */
+export function settleReport(votes, actorTeam, reporterTeam) {
+    const a = votes?.[actorTeam];
+    const b = votes?.[reporterTeam];
+    if (!a || !b) return null;
+    return a === b ? a : 'REPEAT';
+}
+
 /** Platz bei Gleichstand teilen (wie in allen Engines mit Rangliste). */
 export function rankOf(value, values) {
     return values.filter((v) => v > value).length + 1;

@@ -26,7 +26,10 @@ export const stepIndex = (stage: Stage): number => ({ CHOOSE: 0, READY: 1, RUNNI
 export interface GuideInput {
     stage: Stage; role: Role; type: DrawType; open: boolean; three: boolean;
     actor: string; team: string; countdown: boolean; isHost: boolean;
-    report: { by: string; status: string } | null;
+    /** Zeit abgelaufen, wer prüft, darf noch kurz „war rechtzeitig“ sagen. */
+    grace: boolean;
+    /** decides: darf ich mit entscheiden? alone: ohne Schiedsrichter entscheidet der Darsteller allein. */
+    report: { by: string; teams: string; decides: boolean; alone: boolean } | null;
     resultKind: ResultKind | null; finished: boolean;
     /** true: beim Erraten wird gefragt, wer es war (offene Runde, Wettlauf zu dritt). */
     askWinner: boolean;
@@ -57,9 +60,15 @@ export function guideFor(g: GuideInput): { title: string; hint: string } {
     }
     if (stage === 'PAUSED') {
         if (!g.report) return { title: 'Der Host hat pausiert', hint: 'Die Zeit steht. Gleich geht es weiter.' };
-        if (g.report.status === 'APPEALED') return { title: `${g.report.by} hat Einspruch eingelegt`, hint: 'Die Zeit steht, bis entschieden ist.' };
-        if (role === 'actor') return { title: `${g.report.by} meldet einen Regelverstoß. Stimmt das?`, hint: 'Die Zeit steht, bis du entschieden hast.' };
-        return { title: `Kurze Pause: ${actor} klärt eine Meldung`, hint: 'Die Zeit steht solange.' };
+        const { by, teams, decides, alone } = g.report;
+        if (decides) return { title: `${by} meldet einen Regelverstoß`, hint: alone ? 'Stimmt das? Die Zeit steht, bis du entschieden hast.' : 'Redet kurz darüber. Dann tippt jedes Team einmal.' };
+        if (alone) return { title: `Kurze Pause: ${actor} klärt eine Meldung`, hint: 'Die Zeit steht solange.' };
+        return { title: `Kurze Pause: ${teams} klären eine Meldung`, hint: 'Die Zeit steht. Nur diese beiden entscheiden, damit es fair bleibt.' };
+    }
+    if (g.grace) {
+        return role === 'actor' || role === 'watcher'
+            ? { title: 'Zeit um! War es noch rechtzeitig?', hint: 'Einer von euch tippt. Ohne Antwort zählt es gleich nicht.' }
+            : { title: 'Die Zeit ist um', hint: 'Nicht mehr raten. Gleich steht fest, ob es noch gezählt hat.' };
     }
 
     if (role === 'actor') {

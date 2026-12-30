@@ -15,13 +15,13 @@ const THREE_WATCHER_OPTIONS = [
     ['ONE_PLAYER', 'An', 'Bei Erklären ist einer Rater, der andere Aufpasser — reihum.'],
 ];
 const REFEREE_OPTIONS = [
-    ['HOST', 'Host entscheidet', 'Der Host korrigiert Fehler und entscheidet Einsprüche direkt.'],
-    ['VOTE', 'Gruppe stimmt ab', 'Korrekturen und Einsprüche gelten erst mit Mehrheit.'],
-    ['OFF', 'Kein Schiedsrichter', 'Der Darsteller entscheidet Meldungen endgültig.'],
+    ['HOST', 'Host korrigiert', 'Regelverstöße klären die zwei betroffenen Teams. Ergebnis und Felder korrigiert der Host direkt.'],
+    ['VOTE', 'Gruppe stimmt ab', 'Regelverstöße klären die zwei betroffenen Teams. Korrekturen an Ergebnis und Feldern gelten erst mit Mehrheit.'],
+    ['OFF', 'Kein Schiedsrichter', 'Der Darsteller entscheidet Meldungen allein, Korrekturen gibt es nicht.'],
 ];
 const SKIP_SCOPE_OPTIONS = [
     ['GAME', 'Ganze Partie', 'Jedes Team hat dieses Budget für die ganze Partie.'],
-    ['TURN', 'Pro Zug', 'Wer dran ist, darf in jedem Zug so oft tauschen.'],
+    ['TURN', 'Pro Zug', 'Wer dran ist, darf in jedem Zug so oft überspringen.'],
 ];
 const MAX_SKIPS = 99;
 const LENGTH_OPTIONS = [[3, 'Kurz'], [4, 'Mittel'], [6, 'Lang']];
@@ -220,7 +220,7 @@ export default function ActivitySetup({ players, setup: rawSetup, isHost, update
                             <span className="min-w-0 flex-1">
                                 <span className="block font-bold">Mehr Einstellungen</span>
                                 <span className="block text-sm text-slate-400">
-                                    {setup.categories.length === Object.keys(CATEGORY_NAMES).length ? 'Alle Kategorien' : `${setup.categories.length} Kategorien`}, {setup.skips < 0 ? 'beliebig oft' : `${setup.skips}×`} tauschen
+                                    {setup.categories.length === Object.keys(CATEGORY_NAMES).length ? 'Alle Kategorien' : `${setup.categories.length} Kategorien`}, {setup.skips < 0 ? 'beliebig oft' : `${setup.skips}×`} überspringen
                                 </span>
                             </span>
                             <ChevronDown size={20} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden />
@@ -248,12 +248,12 @@ export default function ActivitySetup({ players, setup: rawSetup, isHost, update
                                 <Chips options={watcherOptions} value={watcherValue} onChange={(v) => updateSetup('watcher', v)} />
                             </Section>
 
-                            <Section title="Begriff tauschen" hint={`${SKIP_SCOPE_OPTIONS.find(([k]) => k === setup.skipScope)?.[2]} Getauscht wird erst nach „Los", die Zeit läuft dabei weiter.`}>
+                            <Section title="Wort überspringen" hint={`${SKIP_SCOPE_OPTIONS.find(([k]) => k === setup.skipScope)?.[2]} Das geht erst nach „Los“, die Zeit läuft dabei weiter.`}>
                                 <div className="flex flex-wrap items-center gap-2 mb-3">
                                     <button
                                         onClick={() => updateSetup('skips', Math.max(0, setup.skips - 1))}
                                         disabled={setup.skips <= 0}
-                                        aria-label="Ein Tausch weniger"
+                                        aria-label="Einmal weniger überspringen"
                                         className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center disabled:opacity-40"
                                     >
                                         <Minus size={16} />
@@ -262,7 +262,7 @@ export default function ActivitySetup({ players, setup: rawSetup, isHost, update
                                     <button
                                         onClick={() => updateSetup('skips', Math.min(MAX_SKIPS, setup.skips + 1))}
                                         disabled={setup.skips < 0 || setup.skips >= MAX_SKIPS}
-                                        aria-label="Ein Tausch mehr"
+                                        aria-label="Einmal mehr überspringen"
                                         className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center disabled:opacity-40"
                                     >
                                         <Plus size={16} />
