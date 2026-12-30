@@ -3,11 +3,14 @@
 import { Pencil, PersonStanding, MessageCircle } from 'lucide-react';
 import { TEAM_KEYS } from './activityLogic';
 
-/** Darstellungsarten: Farbe + Symbol + Text (nicht nur Farbe, Farbfehlsichtigkeit). */
+/**
+ * Darstellungsarten: Farbe + Symbol + Text (nicht nur Farbe, Farbfehlsichtigkeit). Bewusst keine
+ * Teamfarbe und kein Orange: Orange heißt überall „hier tippen“.
+ */
 export const TYPE_INFO = {
-    DRAW: { label: 'Zeichnen', Icon: Pencil, cell: 'bg-sky-500/25 border-sky-400/60 text-sky-200', text: 'text-sky-300' },
-    MIME: { label: 'Pantomime', Icon: PersonStanding, cell: 'bg-amber-500/25 border-amber-400/60 text-amber-200', text: 'text-amber-300' },
-    EXPLAIN: { label: 'Erklären', Icon: MessageCircle, cell: 'bg-emerald-500/25 border-emerald-400/60 text-emerald-200', text: 'text-emerald-300' },
+    DRAW: { label: 'Zeichnen', Icon: Pencil, cell: 'bg-teal-500/25 border-teal-400/60 text-teal-200', text: 'text-teal-300', band: 'bg-teal-700', bar: 'bg-teal-400', page: 'from-teal-900/70' },
+    MIME: { label: 'Pantomime', Icon: PersonStanding, cell: 'bg-pink-500/25 border-pink-400/60 text-pink-200', text: 'text-pink-300', band: 'bg-pink-700', bar: 'bg-pink-400', page: 'from-pink-900/60' },
+    EXPLAIN: { label: 'Erklären', Icon: MessageCircle, cell: 'bg-violet-500/25 border-violet-400/60 text-violet-200', text: 'text-violet-300', band: 'bg-violet-700', bar: 'bg-violet-400', page: 'from-violet-900/70' },
 };
 
 /** Teams: Farbe + eigene Form, damit sie auch ohne Farbsehen unterscheidbar sind. */
@@ -89,4 +92,13 @@ export function rememberWord(word, key = SEEN_KEY, limit = SEEN_LIMIT) {
         list.push(word);
         localStorage.setItem(key, JSON.stringify(list.slice(-limit)));
     } catch { /* privater Modus: dann eben ohne Gedächtnis */ }
+}
+
+/** Kurzanleitung einmal pro Gerät zeigen. */
+const INTRO_KEY = 'activity-intro-v1';
+export function introSeen() {
+    try { return localStorage.getItem(INTRO_KEY) === '1'; } catch { return false; }
+}
+export function markIntroSeen() {
+    try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* privater Modus: dann beim nächsten Mal wieder */ }
 }

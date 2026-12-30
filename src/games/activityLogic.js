@@ -76,6 +76,16 @@ export function typeFor(position, random = Math.random) {
     return position === 0 ? TYPES[Math.floor(random() * TYPES.length)] : typeAt(position);
 }
 
+/** Nächstes Team in der Reihenfolge, das gerade spielen kann, oder null. */
+export function nextTeam(order, current, canPlay) {
+    const start = order.indexOf(current);
+    for (let s = 1; s <= order.length; s++) {
+        const k = order[(start + s) % order.length];
+        if (canPlay(k)) return k;
+    }
+    return null;
+}
+
 /** Wer am seltensten dran war, bei Gleichstand der Zufall. */
 export function leastUsed(ids, counts, random = Math.random) {
     if (ids.length === 0) return null;

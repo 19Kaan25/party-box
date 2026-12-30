@@ -54,5 +54,12 @@ die reine Logik prüft [activityLogic.test.js](../../src/games/activityLogic.tes
   damit nicht dieselben Begriffe wiederkommen, merkt sich jedes Gerät gesehene Begriffe
   (localStorage `activity-seen-v1`, letzte 600), und der ziehende Darsteller überspringt sie,
   solange Ungesehene übrig sind (`drawFromDeck(…, avoid)`).
+- **Was passiert gerade?** Jeder Satz im Kopfband kommt aus `guideFor()` in
+  [activityGuide.ts](../../src/games/activityGuide.ts), getestet für jede Rolle in jedem Schritt. Neue Rolle,
+  Stufe oder Pause: erst dort Text und Test ergänzen. Die Hilfe zeigt denselben Satz.
+- **Farben:** Zeichnen türkis, Pantomime pink, Erklären violett färben den ganzen Bildschirm (`TYPE_INFO`). Orange
+  heißt „hier tippen“, Teamfarben bleiben den Teams. Während der Runde ist das Brett eingeklappt.
+- **Platz beim Zeichnen:** Hauptknopf über der Leinwand und nichts Schwebendes darunter, sonst verdeckt es die
+  Werkzeuge. Änderungen am Kopfbereich auf 375 × 667 ansehen.
 - **Startfeld:** Typ des Versuchs auf Position 0 zufällig (`typeFor`), sonst begann jede
   Partie mit Zeichnen.

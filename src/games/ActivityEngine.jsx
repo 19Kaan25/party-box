@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { doc, updateDoc } from '../lib/firestoreBridge';
 import { serverNowMs, supabase } from '../lib/supabase';
 import {
-    Eye, Check, X, Flag, SkipForward, Play, HelpCircle, Gavel, Trophy, Crown, ArrowRight, Hourglass, AlertTriangle, ShieldAlert,
+    Eye, Check, X, Flag, SkipForward, Play, Gavel, Trophy, Crown, ArrowRight, AlertTriangle, ShieldAlert, Map as MapIcon, ChevronDown,
 } from 'lucide-react';
 
 import TABU from '../constants/activityTabu.json';
@@ -10,13 +10,15 @@ import MALEN from '../constants/activityMalen.json';
 import PANTOMIME from '../constants/activityPantomime.json';
 import {
     TEAM_KEYS, MIN_PLAYERS, FIELDS_PER_AREA, MAX_FALSE_REPORTS, HISTORY_LIMIT,
-    typeFor, shuffled, drawFromDeck, pickWatchers, movesFor, applyMoves, rankOf, globalPointsFor, OPEN_CHANCE,
+    typeFor, typeAt, nextTeam, shuffled, drawFromDeck, pickWatchers, movesFor, applyMoves, rankOf, globalPointsFor, OPEN_CHANCE, OPEN_OWN, OPEN_OTHER, OPEN_ACTOR,
 } from './activityLogic';
-import { TYPE_INFO, TEAM_INFO, seenWords, rememberWord } from './activityUi';
-import ActivityBoard from './ActivityBoard';
+import { TYPE_INFO, TEAM_INFO, seenWords, rememberWord, introSeen, markIntroSeen } from './activityUi';
+import { guideFor, levelsFor, moveNotes, roleOf } from './activityGuide';
+import ActivityBoard, { TeamToken } from './ActivityBoard';
 import ActivityCanvas from './ActivityCanvas';
 import ActivitySetup from './ActivitySetup';
-import { RulesDialog, RefereePanel, ProposalBanner } from './ActivityPanels';
+import { IntroDialog, RuleCard, RulesDialog, RefereePanel, ProposalBanner } from './ActivityPanels';
+import { StatusBand, TeamStrip, TimerBar } from './ActivityStatus';
 
 /**
  * Activity — Begriffe zeichnen, pantomimisch darstellen oder erklären;
@@ -47,11 +49,6 @@ const COUNTDOWN_MS = 3000;
 /** So lange darf ein Darsteller/Aufpasser offline sein, bevor der Host ihn überspringt. */
 const MISSING_GRACE_MS = 8000;
 
-const TYPE_RULES = {
-    DRAW: 'Zeichnen: nicht sprechen, keine Gesten, keine Buchstaben oder Zahlen. Nicken bei richtigen Wortteilen ist erlaubt.',
-    MIME: 'Pantomime: nur der eigene Körper — kein Ton, keine Gegenstände, nicht auf Dinge zeigen.',
-    EXPLAIN: 'Erklären: Begriff, Wortteile, abgeleitete Formen und die 5 Tabu-Wörter sind verboten.',
-};
 const REPORT_REASONS = {
     DRAW: ['Buchstabe/Zahl', 'Sprechen/Gesten', 'Sonstiges'],
     MIME: ['Ton/Sprechen', 'Gegenstand', 'Sonstiges'],
@@ -77,6 +74,10 @@ function logWord(lobbyCode, t, word, outcome, ms, limitMs) {
     }).then(() => {}, () => {});
 }
 
+/** Orange heißt: hier tippen. */
+const PRIMARY = 'rounded-2xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-black flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] transition-transform';
+const SECONDARY = 'min-h-11 rounded-xl bg-slate-800 border border-slate-600 font-bold flex items-center justify-center gap-2 disabled:opacity-40';
+
 const poolFor = (type, d, cats) => cats.flatMap((c) => (DATA[type]?.[c] || []).filter((x) => x.difficulty === d));
 
 export default function ActivityEngine({ lobby, user, isHost, db, updateLobbyStatus, onlineIds }) {
@@ -88,6 +89,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     const [rulesOpen, setRulesOpen] = useState(false);
     const [refereeOpen, setRefereeOpen] = useState(false);
     const [reportOpen, setReportOpen] = useState(false);
+    const [introOpen, setIntroOpen] = useState(() => !introSeen());
     const [shieldHintSeen, setShieldHintSeen] = useState(false);
     const appliedRef = useRef(-1);
     const expiredRef = useRef(-1);
@@ -152,6 +154,10 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     // Aufgelöste Begriffe merken, damit sie in der nächsten Partie nicht wieder gezogen werden.
     const revealedWord = turn?.stage === 'REVEAL' ? card?.word : null;
     useEffect(() => { rememberWord(revealedWord); }, [revealedWord]);
+
+    // Neuer Schritt, neuer Bildschirm: der Satz „Was passiert gerade?“ soll immer zu sehen sein.
+    const screenKey = `${gameState?.phase}-${turn?.n}-${turn?.stage}`;
+    useEffect(() => { window.scrollTo(0, 0); }, [screenKey]);
 
     // ---- Host: Ergebnis genau einmal verrechnen ----
     useEffect(() => {
@@ -230,13 +236,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
 
     /** Nächsten Versuch zusammenstellen (nur Host). Liefert gameState-Teilwerte. */
     const buildTurn = (gs) => {
-        const ord = gs.order;
-        const start = gs.turn ? ord.indexOf(gs.turn.team) : -1;
-        let team = null;
-        for (let s = 1; s <= ord.length; s++) {
-            const k = ord[(start + s) % ord.length];
-            if (gs.teams[k].some(isPresent)) { team = k; break; }
-        }
+        const team = nextTeam(gs.order, gs.turn?.team, (k) => gs.teams[k].some(isPresent));
         if (!team) return null;
         const members = gs.teams[team].filter(isPresent);
         const count = gs.actorCount?.[team] || 0;
@@ -565,52 +565,70 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         }
     };
 
+    const closeIntro = () => { markIntroSeen(); setIntroOpen(false); };
+
     // ---- Phasen ----
 
     if (gameState.phase === 'SETUP') {
         return (
-            <ActivitySetup
-                players={players}
-                setup={gameState.setup}
-                isHost={isHost}
-                updateSetup={(key, value) => isHost && write({ [`gameState.setup.${key}`]: value })}
-                onStart={startGame}
-            />
+            <>
+                <ActivitySetup
+                    players={players}
+                    setup={gameState.setup}
+                    isHost={isHost}
+                    updateSetup={(key, value) => isHost && write({ [`gameState.setup.${key}`]: value })}
+                    onStart={startGame}
+                    onHelp={() => setIntroOpen(true)}
+                />
+                {introOpen && <IntroDialog three={players.length === MIN_PLAYERS} onClose={closeIntro} />}
+            </>
         );
     }
 
     if (gameState.phase === 'RESULTS') {
+        const winners = ranking.filter((k) => rankOf(positions[k] || 0, posValues) === 1);
+        const reached = winners.some((k) => (positions[k] || 0) >= goal);
         return (
-            <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8">
-                <div className="max-w-2xl mx-auto flex flex-col items-center">
-                    <h2 className="text-4xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-300 mb-2 tracking-wider uppercase mt-10">
-                        Endergebnis
+            <div className="relative min-h-screen overflow-hidden bg-gradient-to-b from-orange-900/60 to-slate-900 to-60% text-white p-4 sm:p-8">
+                {/* Konfetti aus den Figuren der Sieger */}
+                <div className="pointer-events-none absolute inset-0 hidden motion-safe:block" aria-hidden>
+                    {Array.from({ length: 18 }, (_, i) => (
+                        <span key={i} className="absolute -top-8 animate-[activity-fall_3.2s_ease-in_both]" style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 170) % 1500}ms` }}>
+                            <TeamToken team={winners[i % winners.length]} size={14 + (i % 3) * 6} />
+                        </span>
+                    ))}
+                </div>
+                <div className="relative max-w-lg mx-auto flex flex-col items-center pt-14">
+                    <div className="flex gap-3 motion-safe:animate-[activity-pop_600ms_ease-out_both]">
+                        {winners.map((k) => <TeamToken key={k} team={k} size={96} letter={three ? nameOf(teams[k]?.[0]).charAt(0).toUpperCase() : undefined} />)}
+                    </div>
+                    <h2 className="mt-5 text-4xl font-black text-center text-balance break-words">
+                        {winners.length > 1 ? 'Gleichstand!' : `${three ? nameOf(teams[winners[0]]?.[0]) : teamName(winners[0])} gewinnt!`}
                     </h2>
-                    <p className="text-slate-400 mb-8">Wer ist zuerst im Ziel?</p>
-                    <div className="w-full bg-slate-800 rounded-3xl p-5 sm:p-8 border border-slate-700 shadow-2xl mb-8 space-y-3">
+                    <p className="mt-2 mb-8 text-slate-300 text-center">{reached ? 'Zuerst im Ziel.' : 'Vorzeitig beendet, es zählt der Zwischenstand.'}</p>
+                    <ol className="w-full space-y-2 mb-8">
                         {ranking.map((k) => {
                             const rank = rankOf(positions[k] || 0, posValues);
                             return (
-                                <div key={k} className={`flex items-center gap-3 rounded-2xl p-4 border ${rank === 1 ? 'bg-yellow-500/10 border-yellow-500/40' : 'bg-slate-900/50 border-slate-700'}`}>
-                                    <span className={`text-2xl font-black w-7 shrink-0 ${rank === 1 ? 'text-yellow-400' : 'text-slate-500'}`}>{rank}</span>
-                                    {rank === 1 && <Crown size={20} className="text-yellow-400 shrink-0" />}
-                                    <div className="min-w-0 flex-1">
-                                        <p className={`font-bold truncate ${TEAM_INFO[k].text}`}>{teamName(k)}</p>
-                                        {!three && <p className="text-xs text-slate-500 truncate">{(teams[k] || []).map(nameOf).join(', ')}</p>}
-                                    </div>
-                                    <span className="font-mono text-lg text-orange-300 shrink-0">
-                                        {(positions[k] || 0) >= goal ? 'Ziel' : `Feld ${positions[k] || 0}`}
+                                <li key={k} className={`flex items-center gap-3 rounded-2xl p-4 ${rank === 1 ? 'bg-orange-500 text-slate-950' : 'bg-slate-800'}`}>
+                                    <span className="text-2xl font-black w-7 shrink-0 tabular-nums">{rank}</span>
+                                    <TeamToken team={k} size={24} />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block font-bold truncate">{teamName(k)}</span>
+                                        {!three && <span className="block text-sm truncate opacity-80">{(teams[k] || []).map(nameOf).join(', ')}</span>}
                                     </span>
-                                </div>
+                                    {rank === 1 && <Crown size={22} className="shrink-0" aria-hidden />}
+                                    <span className="font-bold tabular-nums shrink-0">{(positions[k] || 0) >= goal ? 'Ziel' : `Feld ${positions[k] || 0}`}</span>
+                                </li>
                             );
                         })}
-                    </div>
+                    </ol>
                     {isHost ? (
-                        <button onClick={finishGame} className="w-full max-w-sm bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2">
-                            <Trophy size={18} /> Zurück zur Lobby
+                        <button onClick={finishGame} className={`w-full py-4 text-lg ${PRIMARY}`}>
+                            <Trophy size={20} /> Zurück zur Lobby
                         </button>
                     ) : (
-                        <p className="text-slate-500 text-sm animate-pulse">Warten auf den Partyleiter…</p>
+                        <p className="text-slate-400 text-sm">Der Host bringt euch gleich zurück zur Lobby.</p>
                     )}
                 </div>
             </div>
@@ -621,28 +639,15 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
 
     // ---- PLAYING ----
     const typeInfo = TYPE_INFO[turn.type];
-    const isSpectator = !myTeam;
+    const role = roleOf({ me, turn, teams, three });
     // Begriff erst nach "Los" + Countdown — sonst ließe er sich vorab aussuchen und durchdenken.
     const seesCard = (isActor || isWatcher) && ((running && !countdown) || turn.stage === 'PAUSED') && card;
     const actorName = nameOf(turn.actor);
-    const seconds = Math.ceil(remainingMs / 1000);
-    const lastTen = running && !countdown && seconds <= 10;
     const rep = turn.report;
     const repOpen = rep && ['OPEN', 'APPEALED'].includes(rep.status);
     const canConfirmGuess = (isActor || isWatcher) && running && !countdown && !turn.result;
     const bannedMe = (falseReports[me] || 0) >= MAX_FALSE_REPORTS;
     const hostInvolved = isHost && (isActor || rep?.by === me);
-
-    let role;
-    if (isSpectator) role = { text: 'Du schaust zu', cls: 'bg-slate-700 text-slate-200' };
-    else if (isActor) role = { text: 'Du bist dran', cls: 'bg-orange-500 text-white' };
-    else if (isWatcher) role = { text: turn.open ? 'Du rätst nicht mit (Aufpasser)' : 'Du passt auf — nicht mitraten', cls: 'bg-purple-600 text-white' };
-    else if (three) role = turn.guesser === me
-        ? { text: 'Du rätst', cls: 'bg-green-600 text-white' }
-        : { text: 'Du rätst mit — wer zuerst!', cls: 'bg-green-600 text-white' };
-    else if (myTeam === turn.team) role = { text: 'Du rätst mit', cls: 'bg-green-600 text-white' };
-    else if (turn.open) role = { text: 'Offene Runde — alle raten mit!', cls: 'bg-red-600 text-white' };
-    else role = { text: `Warte, ${teamName(turn.team)} ist dran`, cls: 'bg-slate-700 text-slate-200' };
 
     // Wer im offenen/Drei-Spieler-Wettlauf zuerst geraten hat.
     const winnerChoices = three
@@ -651,29 +656,39 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
 
     const letterOf = three ? (k) => nameOf(teams[k]?.[0]).charAt(0).toUpperCase() : undefined;
 
+    // Beim Zeichnen ist der Platz knapp: Begriff und Hauptknopf teilen sich dort eine Zeile.
+    const draw = turn.type === 'DRAW';
+    const guessedButton = (size) => (
+        <button onClick={() => finish('erraten', three ? teamOf(turn.guesser) : null)} className={`${size} ${PRIMARY}`}>
+            <Check size={24} /> Erraten
+        </button>
+    );
+
+    const lastEntry = [...(gameState.history || [])].reverse().find((e) => !e.host && e.n === turn.n);
+    const finished = order.some((k) => (positions[k] || 0) >= goal);
+    const guide = guideFor({
+        stage: turn.stage, role, type: turn.type, open: !!turn.open, three, actor: actorName, team: teamName(turn.team),
+        countdown: countdown > 0, isHost, askWinner: !!winnerChoices, finished,
+        report: repOpen ? { by: nameOf(rep.by), status: rep.status } : null,
+        resultKind: turn.stage === 'REVEAL' ? lastEntry?.kind || null : null,
+    });
+    // Während der Runde zählt nur die Aufgabe; das Brett ist dann eingeklappt.
+    const boardOpen = turn.stage === 'CHOOSE' || turn.stage === 'REVEAL';
+    // Beim Wählen zeigt das Brett, wo die Figur mit 3, 4 oder 5 landen würde.
+    const targets = turn.stage === 'CHOOSE' && !turn.open && !three
+        ? Object.fromEntries([3, 4, 5].map((d) => [Math.min(goal, (positions[turn.team] || 0) + d), d])) : {};
+
     return (
-        <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center p-3 sm:p-6 pb-28">
-            <div className="w-full max-w-2xl mt-14 space-y-3">
-                {/* Rollen-Banner + immer sichtbare Eckdaten */}
-                <div className={`rounded-2xl px-4 py-2 text-center font-black ${role.cls}`}>{role.text}</div>
-                <div className="flex items-center gap-2 text-sm bg-slate-800 rounded-2xl px-3 py-2 border border-slate-700">
-                    <span className={`font-bold ${TEAM_INFO[turn.team].text}`}>{teamName(turn.team)}</span>
-                    <span className="text-slate-500">·</span>
-                    <span className="truncate">{actorName}</span>
-                    <span className={`ml-auto flex items-center gap-1 font-bold ${typeInfo.text}`}><typeInfo.Icon size={15} /> {typeInfo.label}</span>
-                    {turn.open && <span className="px-2 py-0.5 rounded-lg bg-red-600 text-xs font-bold">offen</span>}
-                    {turn.difficulty && <span className="px-2 py-0.5 rounded-lg bg-slate-700 text-xs font-bold">{turn.difficulty}</span>}
-                </div>
+        <div className={`min-h-screen bg-slate-900 bg-gradient-to-b ${typeInfo.page} to-slate-900 to-60% text-white flex flex-col items-center px-3 pt-3 sm:p-6 pb-10`}>
+            <div className="w-full max-w-xl space-y-3">
+                <StatusBand guide={guide} role={role} stage={turn.stage} type={typeInfo} open={!!turn.open} onHelp={() => setRulesOpen(true)} />
+                <TeamStrip order={order} positions={positions} goal={goal} activeTeam={turn.team} letterOf={letterOf} nameOf={(k) => (three ? nameOf(teams[k]?.[0]) : TEAM_INFO[k].label)} />
                 {['RUNNING', 'PAUSED'].includes(turn.stage) && (
-                    <div className={`rounded-2xl py-1 text-center font-black text-3xl font-mono tabular-nums border ${lastTen ? 'bg-red-600/30 border-red-500 text-red-200 animate-pulse' : 'bg-slate-800 border-slate-700'}`}>
-                        {countdown ? `${countdown}…` : `${seconds}s`}
-                        {turn.stage === 'PAUSED' && <span className="block text-xs font-sans font-bold text-amber-300">pausiert</span>}
-                    </div>
+                    <TimerBar remainingMs={remainingMs} totalMs={(cfg.seconds || 60) * 1000} countdown={countdown} paused={turn.stage === 'PAUSED'} bar={typeInfo.bar} big={turn.type !== 'DRAW' && !isActor && !isWatcher} />
                 )}
                 {turn.watchers?.length > 0 && turn.stage !== 'REVEAL' && cfg.watcher !== 'OPPONENTS' && (
-                    <p className="text-xs text-center text-slate-400">
-                        <Eye size={12} className="inline mr-1" />Aufpasser: {turn.watchers.map(nameOf).join(', ')}
-                        {turn.guesser && <> · Rater: {nameOf(turn.guesser)}</>}
+                    <p className="text-sm text-slate-300">
+                        <Eye size={14} className="inline mr-1" aria-hidden />{turn.watchers.map(nameOf).join(', ')} {turn.watchers.length > 1 ? 'passen' : 'passt'} auf{turn.guesser && `, ${nameOf(turn.guesser)} rät`}
                     </p>
                 )}
 
@@ -689,8 +704,8 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                 {/* Meldung offen: alle sehen sie, Darsteller (bzw. Host/Gruppe) entscheidet */}
                 {turn.stage === 'PAUSED' && repOpen && (
                     <div className="rounded-2xl bg-red-500/15 border border-red-500/50 p-4">
-                        <p className="font-bold text-red-200 flex items-center gap-2"><ShieldAlert size={18} /> {nameOf(rep.by)} meldet: <em>{rep.reason}</em></p>
-                        {rep.status === 'APPEALED' && <p className="text-sm text-red-200/80 mt-1">Einspruch — {cfg.referee === 'VOTE' ? 'die Gruppe stimmt ab.' : 'der Host entscheidet.'}</p>}
+                        <p className="font-bold text-red-200 flex items-center gap-2"><ShieldAlert size={18} aria-hidden /> Grund: {rep.reason}</p>
+                        {rep.status === 'APPEALED' && <p className="text-sm text-red-200/80 mt-1">{cfg.referee === 'VOTE' ? 'Die Gruppe stimmt ab.' : 'Der Host entscheidet.'}</p>}
                         {((isActor && rep.status === 'OPEN') || (isHost && cfg.referee === 'HOST')) && (
                             <div className="grid grid-cols-2 gap-2 mt-3">
                                 <button onClick={() => decideReport(true, isActor && rep.status === 'OPEN' ? 'Darsteller' : 'Host')} className="py-3 rounded-xl bg-red-600 font-bold">Stimmt</button>
@@ -698,9 +713,6 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                             </div>
                         )}
                     </div>
-                )}
-                {turn.stage === 'PAUSED' && turn.hold && !repOpen && (
-                    <div className="rounded-2xl bg-amber-500/15 border border-amber-500/40 p-3 text-center text-amber-200 font-bold">Vom Host pausiert</div>
                 )}
                 {running && rep?.status === 'DENIED' && rep.by === me && cfg.referee !== 'OFF' && (
                     <button onClick={appeal} disabled={cfg.referee === 'VOTE' && !!proposal} className="w-full py-2 rounded-xl border border-red-500/50 text-red-200 text-sm disabled:opacity-50">
@@ -710,39 +722,45 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
 
                 {/* ---- Darsteller / Aufpasser: Karte ---- */}
                 {isActor && turn.stage === 'CHOOSE' && (
-                    <div className="bg-slate-800 rounded-3xl p-5 border border-slate-700 text-center">
-                        <p className="text-slate-300 mb-1">Wähle die Schwierigkeit — so viele Felder ist der Begriff wert.</p>
-                        <p className="text-xs text-slate-500 mb-4">{TYPE_RULES[turn.type]}</p>
-                        <div className="grid grid-cols-3 gap-3">
-                            {[3, 4, 5].map((d) => (
-                                <button key={d} onClick={() => chooseDifficulty(d)} className="py-6 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-3xl font-black shadow-lg">{d}</button>
-                            ))}
-                        </div>
+                    <div className="space-y-2">
+                        {turn.open && <p className="text-sm text-slate-300">Hier zählt die Stufe nicht: {OPEN_OWN} Felder, wenn dein Team es zuerst errät. Sonst {OPEN_OTHER} für das schnellere Team und {OPEN_ACTOR} für euch.</p>}
+                        {levelsFor(turn.type, !!turn.open).map(({ level, name, text, fields }) => (
+                            <button key={level} onClick={() => chooseDifficulty(level)} className={`w-full p-3 text-left ${PRIMARY} !justify-start gap-4`}>
+                                <span className="w-9 shrink-0 text-center text-4xl tabular-nums">{level}</span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-lg leading-tight">{name}</span>
+                                    <span className="block text-sm font-medium">{text}</span>
+                                </span>
+                                {fields && (
+                                    <span className="shrink-0 text-right text-sm">
+                                        <span className="mb-1 flex justify-end gap-0.5" aria-hidden>{Array.from({ length: level }, (_, i) => <span key={i} className="size-2.5 rounded-sm bg-slate-950" />)}</span>
+                                        {fields}
+                                    </span>
+                                )}
+                            </button>
+                        ))}
                     </div>
-                )}
-                {!isActor && turn.stage === 'CHOOSE' && (
-                    <p className="text-center text-slate-400 py-6 flex items-center justify-center gap-2"><Hourglass size={16} /> {actorName} wählt die Schwierigkeit…</p>
                 )}
 
                 {seesCard && (
-                    <div className={`bg-slate-800 rounded-3xl border-2 border-orange-500/50 text-center ${turn.type === 'DRAW' ? 'p-3' : 'p-5'}`}>
+                    <div className={`bg-slate-800 rounded-3xl text-center ${draw ? 'p-2 flex items-center gap-2' : 'p-6'}`}>
                         {isWatcher && three && !shieldHintSeen && (
                             <button onClick={() => setShieldHintSeen(true)} className="w-full mb-3 rounded-xl bg-purple-600/30 border border-purple-500/50 px-3 py-2 text-sm text-purple-100">
                                 Handy abschirmen — der Rater darf nicht mitlesen. <span className="underline">Verstanden</span>
                             </button>
                         )}
-                        <p className="text-xs uppercase tracking-wide text-slate-400 mb-1">Begriff</p>
-                        <p className={`font-black break-words ${turn.type === 'DRAW' ? 'text-2xl' : 'text-3xl sm:text-4xl'}`}>{card.word}</p>
+                        <p className={`font-black break-words text-balance ${draw ? 'min-w-0 flex-1 text-xl' : 'text-4xl'}`}>{card.word}</p>
+                        {draw && canConfirmGuess && !winnerChoices && guessedButton('shrink-0 min-h-12 px-4 text-lg')}
                         {turn.type === 'EXPLAIN' && card.forbidden && (
                             <div className="mt-4">
-                                <p className="text-xs uppercase tracking-wide text-red-300 mb-2">Tabu{isWatcher && canReport ? ' — antippen zum Melden' : ''}</p>
+                                <p className="text-sm font-bold text-red-300 mb-2">{isActor ? 'Diese Wörter darfst du nicht sagen' : canReport ? 'Gesagt? Tippe das Wort an' : 'Tabu-Wörter'}</p>
                                 <div className="flex flex-wrap justify-center gap-2">
                                     {card.forbidden.map((w) => (
                                         <button
                                             key={w}
                                             disabled={!(isWatcher && canReport)}
                                             onClick={() => report(`Tabu-Wort „${w}"`)}
-                                            className="px-3 py-1.5 rounded-xl bg-red-500/20 border border-red-500/50 text-red-100 font-bold disabled:cursor-default"
+                                            className="min-h-11 px-3 rounded-xl bg-red-500/20 border border-red-500/50 text-red-100 font-bold disabled:cursor-default"
                                         >
                                             {w}
                                         </button>
@@ -755,29 +773,52 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
 
                 {isActor && turn.stage === 'READY' && (
                     <div className="space-y-3">
-                        <p className="text-center text-slate-300">Bereit? Der Begriff erscheint erst nach „Los" — und dann läuft auch schon die Zeit.</p>
-                        <p className="text-xs text-center text-slate-400">{TYPE_RULES[turn.type]}{turn.type === 'DRAW' && ' Neu laden löscht die Zeichnung.'}</p>
-                        <button onClick={go} className="w-full py-5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 disabled:from-slate-700 disabled:to-slate-700 disabled:text-slate-500 text-2xl font-black flex items-center justify-center gap-2 shadow-lg">
+                        <RuleCard type={turn.type} />
+                        <button onClick={go} className={`w-full py-5 text-2xl ${PRIMARY}`}>
                             <Play size={24} /> Los
                         </button>
                     </div>
                 )}
-                {!isActor && turn.stage === 'READY' && (
-                    <p className="text-center text-slate-400 py-4 flex items-center justify-center gap-2"><Hourglass size={16} /> {actorName} macht sich bereit…</p>
-                )}
+                {/* Wer nichts tun kann, sieht in der Wartezeit, was gleich erlaubt ist. */}
+                {!isActor && ['CHOOSE', 'READY'].includes(turn.stage) && <RuleCard type={turn.type} />}
 
-                {/* Zeichenfläche: Darsteller malt, alle anderen sehen live zu */}
-                {turn.type === 'DRAW' && ['RUNNING', 'PAUSED', 'REVEAL'].includes(turn.stage) && (
-                    <>
-                        <ActivityCanvas
-                            key={turn.n}
-                            lobbyCode={lobbyCode}
-                            drawKey={`${turn.n}-${turn.card}`}
-                            isActor={isActor}
-                            canDraw={isActor && running && !countdown && !turn.result}
-                        />
-                    </>
-                )}
+                {turn.stage === 'REVEAL' && (() => {
+                    const e = lastEntry;
+                    const notes = e ? moveNotes({
+                        three, open: !!e.open, team: e.team, difficulty: e.difficulty || 0, watcherTeams: (e.watchers || []).map(teamOf).filter(Boolean),
+                    }, e, e.before || {}, positions, goal) : [];
+                    const next = nextTeam(order, turn.team, (k) => (teams[k] || []).some(isPresent));
+                    const nextPos = positions[next] || 0;
+                    return (
+                        <div className="rounded-3xl bg-slate-800 p-5">
+                            <p className="text-center text-sm text-slate-300">Der Begriff war</p>
+                            <p className="mb-4 text-center text-4xl font-black text-balance break-words motion-safe:animate-[activity-pop_450ms_ease-out_both]">{e?.word || card?.word || 'noch nicht gezogen'}</p>
+                            <ul className="space-y-2">
+                                {notes.map(({ team, delta, reason }) => (
+                                    <li key={team} className="flex items-center gap-3 rounded-xl bg-slate-900/60 px-3 py-2">
+                                        <TeamToken team={team} size={22} letter={letterOf?.(team)} />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block font-bold truncate">{teamName(team)}</span>
+                                            <span className="block text-sm text-slate-300">{reason}</span>
+                                        </span>
+                                        <span className={`text-2xl font-black tabular-nums ${delta > 0 ? 'text-green-400' : 'text-red-400'}`}>{delta > 0 ? `+${delta}` : `−${-delta}`}</span>
+                                    </li>
+                                ))}
+                                {notes.length === 0 && <li className="text-center text-slate-300">Niemand rückt vor.</li>}
+                            </ul>
+                            {!finished && next && (
+                                <p className="mt-4 text-center text-sm text-slate-300">
+                                    Als Nächstes: <b className={TEAM_INFO[next].text}>{teamName(next)}</b>{nextPos > 0 && ` mit ${TYPE_INFO[typeAt(nextPos)].label}`}
+                                </p>
+                            )}
+                            {isHost && (
+                                <button onClick={nextTurn} className={`mt-4 w-full py-4 text-lg ${PRIMARY}`}>
+                                    {finished ? 'Zum Endergebnis' : 'Nächster Zug'} <ArrowRight size={20} />
+                                </button>
+                            )}
+                        </div>
+                    );
+                })()}
 
                 {/* Ergebnis melden */}
                 {turn.result && turn.stage !== 'REVEAL' && (
@@ -785,44 +826,44 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                 )}
                 {canConfirmGuess && (
                     winnerChoices ? (
-                        <div className="bg-slate-800 rounded-2xl p-3 border border-slate-700">
-                            <p className="text-sm text-slate-300 mb-2 text-center">Wer hat zuerst richtig geraten?</p>
-                            <div className="grid grid-cols-2 gap-2">
+                        <div className={draw ? '' : 'bg-slate-800 rounded-2xl p-3 border border-slate-700'}>
+                            <p className={draw ? 'sr-only' : 'font-bold mb-2 text-center'}>Wer hat zuerst richtig geraten?</p>
+                            <div className="grid grid-cols-3 gap-2">
                                 {winnerChoices.map((k) => (
-                                    <button key={k} onClick={() => finish('erraten', k)} className={`py-4 rounded-xl border-2 ${TEAM_INFO[k].ring} bg-slate-900 font-bold ${TEAM_INFO[k].text}`}>
-                                        {teamName(k)}
+                                    <button key={k} onClick={() => finish('erraten', k)} className={`min-h-12 px-1 rounded-xl border-2 ${TEAM_INFO[k].ring} bg-slate-900 font-bold truncate ${TEAM_INFO[k].text}`}>
+                                        {three ? nameOf(teams[k]?.[0]) : teamName(k)}
                                     </button>
                                 ))}
-                                <button onClick={() => finish('aufgegeben')} className="py-4 rounded-xl bg-slate-700 font-bold col-span-2">Niemand</button>
+                                <button onClick={() => finish('aufgegeben')} className="min-h-12 rounded-xl bg-slate-700 font-bold">Niemand</button>
                             </div>
                         </div>
                     ) : (
-                        <button
-                            onClick={() => finish('erraten', three ? teamOf(turn.guesser) : null)}
-                            className="w-full py-6 rounded-2xl bg-gradient-to-r from-green-500 to-emerald-500 text-2xl font-black flex items-center justify-center gap-2 shadow-lg"
-                        >
-                            <Check size={28} /> Erraten
-                        </button>
+                        !draw && guessedButton('w-full py-5 text-2xl')
                     )
+                )}
+
+                {/* Zeichenfläche: Darsteller malt, alle anderen sehen live zu.
+                    Der Hauptknopf steht darüber, sonst rutscht er auf kleinen Handys aus dem Bild. */}
+                {turn.type === 'DRAW' && ['RUNNING', 'PAUSED', 'REVEAL'].includes(turn.stage) && (
+                    <ActivityCanvas
+                        key={turn.n}
+                        lobbyCode={lobbyCode}
+                        drawKey={`${turn.n}-${turn.card}`}
+                        isActor={isActor}
+                        canDraw={isActor && running && !countdown && !turn.result}
+                    />
                 )}
 
                 {isActor && running && !countdown && !turn.result && (
                     <div className="grid grid-cols-2 gap-2">
-                        <button onClick={skipCard} disabled={skipsLeft === 0} className="py-3 rounded-xl bg-slate-800 border border-slate-600 font-bold flex items-center justify-center gap-2 disabled:opacity-40">
-                            <SkipForward size={16} /> Tauschen ({skipsLeft < 0 ? '∞' : skipsLeft})
+                        <button onClick={skipCard} disabled={skipsLeft === 0} className={SECONDARY}>
+                            <SkipForward size={16} /> {skipsLeft === 0 ? 'Kein Tausch übrig' : `Tauschen (${skipsLeft < 0 ? '∞' : skipsLeft})`}
                         </button>
-                        <button onClick={() => window.confirm('Versuch aufgeben? Ihr rückt nicht vor.') && finish('aufgegeben')} className="py-3 rounded-xl bg-slate-800 border border-slate-600 font-bold flex items-center justify-center gap-2">
+                        <button onClick={() => window.confirm('Versuch aufgeben? Ihr rückt nicht vor.') && finish('aufgegeben')} className={SECONDARY}>
                             <Flag size={16} /> Aufgeben
                         </button>
                     </div>
                 )}
-                {isActor && skipsLeft === 0 && running && !countdown && (
-                    <p className="text-[11px] text-center text-slate-500">Tauschen nicht mehr möglich — {perTurn ? 'dein Budget für diesen Zug' : 'euer Budget für diese Partie'} ist aufgebraucht.</p>
-                )}
-                {!isActor && turn.stage !== 'REVEAL' && (
-                    <p className="text-xs text-center text-slate-500">Tausche übrig {perTurn ? 'in diesem Zug' : `für ${teamName(turn.team)}`}: {skipsLeft < 0 ? '∞' : skipsLeft}</p>
-                )}
-
                 {/* Regelverstoß melden (alle Gegner) */}
                 {isOpponent && running && !countdown && !turn.result && (
                     bannedMe ? (
@@ -833,64 +874,37 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                                 <p className="text-sm text-slate-300 mb-2">Was ist passiert?</p>
                                 <div className="flex flex-wrap gap-2">
                                     {REPORT_REASONS[turn.type].map((r) => (
-                                        <button key={r} onClick={() => report(r)} className="px-3 py-2 rounded-xl bg-red-500/20 border border-red-500/50 text-sm font-bold">{r}</button>
+                                        <button key={r} onClick={() => report(r)} className="min-h-11 px-3 rounded-xl bg-red-500/20 border border-red-500/50 text-sm font-bold">{r}</button>
                                     ))}
-                                    <button onClick={() => setReportOpen(false)} className="px-3 py-2 rounded-xl bg-slate-700 text-sm"><X size={14} /></button>
+                                    <button onClick={() => setReportOpen(false)} aria-label="Doch nicht melden" className="min-h-11 px-3 rounded-xl bg-slate-700"><X size={16} /></button>
                                 </div>
                             </div>
                         ) : (
-                            <button onClick={() => setReportOpen(true)} className="w-full py-3 rounded-xl border border-red-500/50 text-red-300 font-bold flex items-center justify-center gap-2">
+                            <button onClick={() => setReportOpen(true)} className="mx-auto min-h-11 px-4 text-sm text-red-300 underline underline-offset-4 flex items-center justify-center gap-2">
                                 <AlertTriangle size={16} /> Regelverstoß melden
                             </button>
                         )
                     )
                 )}
 
-                {/* ---- Auflösung ---- */}
-                {turn.stage === 'REVEAL' && (() => {
-                    const last = [...(gameState.history || [])].reverse().find((e) => !e.host && e.n === turn.n);
-                    const moved = last ? order.filter((k) => (positions[k] || 0) !== (last.before?.[k] || 0)) : [];
-                    return (
-                        <div className="bg-slate-800 rounded-3xl p-5 border border-slate-700 text-center">
-                            <p className="text-xs uppercase tracking-wide text-slate-400">Der Begriff war</p>
-                            <p className="text-3xl font-black mb-2 break-words">{last?.word || card?.word || '—'}</p>
-                            <p className={`font-bold ${last?.kind === 'erraten' ? 'text-green-400' : 'text-slate-300'}`}>
-                                {RESULT_LABEL[last?.kind] || ''}{last?.winner ? ` — ${teamName(last.winner)}` : ''}
-                            </p>
-                            {moved.length > 0 && (
-                                <p className="text-sm text-slate-400 mt-1">
-                                    {moved.map((k) => `${teamName(k)} ${(positions[k] || 0) - (last.before?.[k] || 0) > 0 ? '+' : ''}${(positions[k] || 0) - (last.before?.[k] || 0)}`).join(' · ')}
-                                </p>
-                            )}
-                            {isHost ? (
-                                <button onClick={nextTurn} className="mt-4 w-full py-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 font-bold flex items-center justify-center gap-2">
-                                    {order.some((k) => (positions[k] || 0) >= goal) ? 'Zum Endergebnis' : 'Nächster Zug'} <ArrowRight size={18} />
-                                </button>
-                            ) : (
-                                <p className="mt-3 text-sm text-slate-500 animate-pulse">Warten auf den Partyleiter…</p>
-                            )}
-                        </div>
-                    );
-                })()}
-
-                <ActivityBoard positions={positions} goal={goal} teamOrder={order} letterOf={letterOf} activeTeam={turn.team} />
-
-                {isSpectator && <p className="text-xs text-center text-slate-500">Du bist erst später dazugekommen{!three && ' — der Host kann dich einem Team zuweisen'}.</p>}
-            </div>
-
-            {/* Schwebende Knöpfe: Regeln (alle) und Schiedsrichter (Host) */}
-            <div className="fixed bottom-4 right-4 flex flex-col gap-2 z-40">
+                <details open={boardOpen} className="group rounded-3xl bg-slate-800/70 p-3">
+                    <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 px-1 font-bold [&::-webkit-details-marker]:hidden">
+                        <MapIcon size={18} aria-hidden /> Spielbrett
+                        <ChevronDown size={18} className="ml-auto transition-transform group-open:rotate-180" aria-hidden />
+                    </summary>
+                    <div className="pt-3">
+                        <ActivityBoard positions={positions} goal={goal} teamOrder={order} letterOf={letterOf} activeTeam={turn.team} targets={targets} />
+                    </div>
+                </details>
                 {isHost && (
-                    <button onClick={() => setRefereeOpen(true)} aria-label="Schiedsrichter" className="w-12 h-12 rounded-full bg-slate-700 border border-slate-500 shadow-xl flex items-center justify-center">
-                        <Gavel size={20} />
+                    <button onClick={() => setRefereeOpen(true)} className={`w-full ${SECONDARY}`}>
+                        <Gavel size={18} aria-hidden /> Schiedsrichter
                     </button>
                 )}
-                <button onClick={() => setRulesOpen(true)} aria-label="Regeln" className="w-12 h-12 rounded-full bg-orange-600 shadow-xl flex items-center justify-center">
-                    <HelpCircle size={22} />
-                </button>
             </div>
 
-            {rulesOpen && <RulesDialog onClose={() => setRulesOpen(false)} />}
+            {rulesOpen && <RulesDialog now={guide} type={turn.type} onClose={() => setRulesOpen(false)} />}
+            {introOpen && !['RUNNING', 'PAUSED'].includes(turn.stage) && <IntroDialog three={three} onClose={closeIntro} />}
             {refereeOpen && isHost && (
                 <RefereePanel
                     onClose={() => setRefereeOpen(false)}

@@ -7,7 +7,10 @@ export function Modal({ title, onClose, children }) {
     return (
         <div className="fixed inset-0 z-[90] bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
             <div
-                className="w-full sm:max-w-lg max-h-[88vh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl"
+                role="dialog"
+                aria-modal="true"
+                aria-label={title}
+                className="w-full sm:max-w-lg max-h-[88vh] overflow-y-auto bg-slate-900 text-white border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex items-center justify-between mb-4">
@@ -26,20 +29,59 @@ const RULE_ROWS = [
     ['EXPLAIN', 'Umschreiben mit Worten', 'Begriff, Wortteile, abgeleitete Formen und die 5 Tabu-Wörter'],
 ];
 
-export function RulesDialog({ onClose }) {
+/** Was ist bei dieser Darstellungsart erlaubt, was verboten? */
+export function RuleCard({ type }) {
+    const [, ok, no] = RULE_ROWS.find(([t]) => t === type);
+    const info = TYPE_INFO[type];
     return (
-        <Modal title="Regeln" onClose={onClose}>
+        <div className="rounded-2xl bg-slate-800 p-3 text-sm">
+            <p className={`font-bold flex items-center gap-2 mb-1 ${info.text}`}><info.Icon size={16} aria-hidden /> {info.label}</p>
+            <p><span className="text-green-400 font-bold">Erlaubt:</span> {ok}</p>
+            <p><span className="text-red-400 font-bold">Verboten:</span> {no}</p>
+        </div>
+    );
+}
+
+/** Kurzanleitung für Neulinge, einmal pro Gerät. */
+export function IntroDialog({ three, onClose }) {
+    const steps = [
+        three
+            ? ['Einer stellt dar, die anderen raten', 'Zu dritt spielt jeder für sich. Gezeichnet, vorgespielt oder erklärt wird je nachdem, auf welchem Feld die Figur steht.']
+            : ['Einer stellt dar, sein Team rät', 'Gezeichnet, vorgespielt oder erklärt wird je nachdem, auf welchem Feld eure Figur steht.'],
+        ['Schwerer bringt mehr', 'Wer dran ist, wählt Stufe 3, 4 oder 5. So viele Felder geht es vor, wenn der Begriff erraten wird.'],
+        ['Wer zuerst im Ziel ist, gewinnt', 'Oben auf dem Handy steht immer, was gerade passiert und was du tun sollst.'],
+    ];
+    return (
+        <Modal title="So geht Activity" onClose={onClose}>
+            <ol className="space-y-4">
+                {steps.map(([title, text], i) => (
+                    <li key={title} className="flex gap-3">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white font-black text-slate-900">{i + 1}</span>
+                        <span><b className="block text-lg leading-tight">{title}</b><span className="text-slate-300">{text}</span></span>
+                    </li>
+                ))}
+            </ol>
+            <div className="mt-5 flex justify-around">
+                {Object.entries(TYPE_INFO).map(([key, info]) => (
+                    <span key={key} className={`flex flex-col items-center gap-1 text-sm font-bold ${info.text}`}><info.Icon size={28} aria-hidden /> {info.label}</span>
+                ))}
+            </div>
+            <button onClick={onClose} className="mt-6 w-full rounded-2xl bg-orange-500 py-4 text-lg font-black text-slate-950">Verstanden</button>
+        </Modal>
+    );
+}
+
+export function RulesDialog({ now, type, onClose }) {
+    return (
+        <Modal title="Hilfe" onClose={onClose}>
             <div className="space-y-3 text-sm">
-                {RULE_ROWS.map(([type, ok, no]) => {
-                    const info = TYPE_INFO[type];
-                    return (
-                        <div key={type} className="rounded-2xl bg-slate-800 p-3 border border-slate-700">
-                            <p className={`font-bold flex items-center gap-2 mb-1 ${info.text}`}><info.Icon size={16} /> {info.label}</p>
-                            <p><span className="text-green-400 font-bold">Erlaubt:</span> {ok}</p>
-                            <p><span className="text-red-400 font-bold">Verboten:</span> {no}</p>
-                        </div>
-                    );
-                })}
+                <div className={`rounded-2xl p-3 text-white ${TYPE_INFO[type].band}`}>
+                    <p className="font-bold">Was passiert gerade?</p>
+                    <p className="mt-1 text-lg font-black leading-tight">{now.title}</p>
+                    <p className="mt-1">{now.hint}</p>
+                </div>
+                <h4 className="pt-2 text-base font-bold">Regeln</h4>
+                {RULE_ROWS.map(([t]) => <RuleCard key={t} type={t} />)}
                 <p className="text-slate-300">
                     Die Feldart, auf der eure Figur steht, bestimmt die Darstellung. Vor dem Ziehen wählt der
                     Darsteller die Schwierigkeit 3, 4 oder 5 — so viele Felder geht es bei Erfolg vor. Landet ihr

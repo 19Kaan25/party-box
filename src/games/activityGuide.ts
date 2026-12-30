@@ -1,0 +1,126 @@
+// Sagt jedem Spieler in einem Satz, was gerade passiert und was er tun soll. Reine Texte und
+// Rollen-Logik ohne React, damit jede Rolle in jedem Schritt getestet ist.
+import { movesFor } from './activityLogic';
+
+export type DrawType = 'DRAW' | 'MIME' | 'EXPLAIN';
+export type Stage = 'CHOOSE' | 'READY' | 'RUNNING' | 'PAUSED' | 'REVEAL';
+/** guesser = rät für sein Team (oder allein), racer = alle raten um die Wette, idle = Gegner ohne Aufgabe. */
+export type Role = 'actor' | 'guesser' | 'racer' | 'watcher' | 'idle' | 'spectator';
+type ResultKind = 'erraten' | 'zeit' | 'regelverstoss' | 'aufgegeben' | 'abgebrochen';
+
+interface TurnRoles { actor: string; team: string; open: boolean; watchers?: string[]; guesser?: string | null }
+
+export function roleOf({ me, turn, teams, three }: { me: string; turn: TurnRoles; teams: Record<string, string[]>; three: boolean }): Role {
+    const myTeam = Object.keys(teams).find((k) => teams[k].includes(me));
+    if (!myTeam) return 'spectator';
+    if (turn.actor === me) return 'actor';
+    if (turn.watchers?.includes(me)) return 'watcher';
+    if (three) return turn.guesser === me ? 'guesser' : 'racer';
+    if (turn.open) return 'racer';
+    return myTeam === turn.team ? 'guesser' : 'idle';
+}
+
+export const STEPS = ['Wählen', 'Bereit', 'Los', 'Auflösung'];
+export const stepIndex = (stage: Stage): number => ({ CHOOSE: 0, READY: 1, RUNNING: 2, PAUSED: 2, REVEAL: 3 })[stage];
+
+export interface GuideInput {
+    stage: Stage; role: Role; type: DrawType; open: boolean; three: boolean;
+    actor: string; team: string; countdown: boolean; isHost: boolean;
+    report: { by: string; status: string } | null;
+    resultKind: ResultKind | null; finished: boolean;
+    /** true: beim Erraten wird gefragt, wer es war (offene Runde, Wettlauf zu dritt). */
+    askWinner: boolean;
+}
+
+const DOES: Record<DrawType, string> = { DRAW: 'zeichnet', MIME: 'vorspielt', EXPLAIN: 'erklärt' };
+const ACT: Record<DrawType, string> = {
+    DRAW: 'Zeichne den Begriff', MIME: 'Spiel den Begriff ohne Worte vor', EXPLAIN: 'Erkläre den Begriff',
+};
+const WATCH: Record<DrawType, string> = {
+    DRAW: 'Verboten sind Sprechen, Gesten, Buchstaben und Zahlen.',
+    MIME: 'Verboten sind Sprechen, Geräusche und Gegenstände.',
+    EXPLAIN: 'Verboten sind Wortteile und die Tabu-Wörter.',
+};
+const RESULT_TITLE: Record<ResultKind, string> = {
+    erraten: 'Erraten!', zeit: 'Die Zeit ist um', regelverstoss: 'Regelverstoß, kein Punkt', aufgegeben: 'Nicht erraten', abgebrochen: 'Versuch abgebrochen',
+};
+
+export function guideFor(g: GuideInput): { title: string; hint: string } {
+    const { stage, role, type, actor, team } = g;
+
+    if (stage === 'REVEAL') {
+        const button = g.finished ? 'Zum Endergebnis' : 'Nächster Zug';
+        return {
+            title: g.resultKind ? RESULT_TITLE[g.resultKind] : 'Auflösung',
+            hint: g.isHost ? `Tippe auf „${button}“, wenn alle so weit sind.` : g.finished ? 'Gleich zeigt der Host das Endergebnis.' : 'Gleich startet der Host den nächsten Zug.',
+        };
+    }
+    if (stage === 'PAUSED') {
+        if (!g.report) return { title: 'Der Host hat pausiert', hint: 'Die Zeit steht. Gleich geht es weiter.' };
+        if (g.report.status === 'APPEALED') return { title: `${g.report.by} hat Einspruch eingelegt`, hint: 'Die Zeit steht, bis entschieden ist.' };
+        if (role === 'actor') return { title: `${g.report.by} meldet einen Regelverstoß. Stimmt das?`, hint: 'Die Zeit steht, bis du entschieden hast.' };
+        return { title: `Kurze Pause: ${actor} klärt eine Meldung`, hint: 'Die Zeit steht solange.' };
+    }
+
+    if (role === 'actor') {
+        const guessers = g.three ? 'Die anderen raten' : g.open ? 'Alle Teams raten' : 'Dein Team rät';
+        if (stage === 'CHOOSE') return { title: 'Du bist dran. Wie schwer soll es sein?', hint: `${guessers}, was du ${type === 'MIME' ? 'vorspielst' : type === 'DRAW' ? 'zeichnest' : 'erklärst'}.` };
+        if (stage === 'READY') return { title: 'Bereit? Dann tippe auf „Los“', hint: 'Danach siehst du den Begriff, und die Zeit läuft.' };
+        if (g.countdown) return { title: 'Gleich siehst du deinen Begriff', hint: 'Halte das Handy so, dass niemand mitliest.' };
+        return {
+            title: ACT[type],
+            hint: g.askWinner ? 'Ruft jemand das richtige Wort, tippe unten an, wer es war.' : `Ruft ${g.three ? 'der Rater' : 'dein Team'} das richtige Wort, tippe auf „Erraten“.`,
+        };
+    }
+
+    const watching = g.three ? 'Du bist später dazugekommen und schaust diesmal zu.' : 'Du schaust zu, bis dich der Host einem Team zuteilt.';
+    const later: Record<Exclude<Role, 'actor'>, string> = {
+        guesser: `Gleich rätst du, was ${actor} ${DOES[type]}.`,
+        racer: `Gleich raten alle um die Wette, was ${actor} ${DOES[type]}. Du auch.`,
+        watcher: 'Gleich siehst du den Begriff und achtest auf die Regeln. Rate nicht mit.',
+        idle: `${team} ist dran. Du kannst dich zurücklehnen und zuschauen.`,
+        spectator: watching,
+    };
+    if (stage === 'CHOOSE') return { title: `${actor} wählt, wie schwer es wird`, hint: later[role] };
+    if (stage === 'READY') return { title: `${actor} macht sich bereit`, hint: later[role] };
+    if (g.countdown) return { title: 'Gleich geht es los', hint: later[role] };
+
+    if (role === 'guesser') return { title: `Ruf laut, was ${actor} ${DOES[type]}`, hint: 'Rate drauflos, falsche Tipps kosten nichts.' };
+    if (role === 'racer') return { title: `Ruf laut, was ${actor} ${DOES[type]}`, hint: 'Alle raten mit. Wer es zuerst ruft, rückt vor.' };
+    if (role === 'watcher') return { title: `Achte darauf, dass ${actor} fair spielt`, hint: `Rate nicht mit. ${WATCH[type]}` };
+    return { title: `Schau zu: ${team} rät`, hint: role === 'idle' ? `Diesmal rätst du nicht mit. ${WATCH[type]}` : watching };
+}
+
+const LEVEL_TEXT: Record<DrawType, [string, string, string]> = {
+    DRAW: ['Ein Bild genügt', 'Braucht ein zweites Detail', 'Kein fertiges Bild, sei kreativ'],
+    MIME: ['Eine Geste genügt', 'Braucht einen zweiten Hinweis', 'Keine fertige Geste, sei kreativ'],
+    EXPLAIN: ['Ein Satz genügt', 'Braucht einen Umweg', 'Schwer zu umschreiben'],
+};
+/** Die drei Stufen zur Auswahl. In offenen Runden zählt die Stufe nicht (feste Felder), dann ist `fields` null. */
+export const levelsFor = (type: DrawType, open: boolean) => [3, 4, 5].map((level, i) => ({
+    level, name: ['Leicht', 'Mittel', 'Schwer'][i], text: LEVEL_TEXT[type][i], fields: open ? null : `${level} Felder`,
+}));
+
+interface MoveInfo { three: boolean; open: boolean; team: string; difficulty: number; watcherTeams: string[] }
+export interface MoveNote { team: string; delta: number; reason: string }
+
+/** Wer hat sich bewegt und warum. before/after sind die Positionen vor und nach dem Versuch. */
+export function moveNotes(
+    info: MoveInfo, result: { kind: string; winner?: string | null },
+    before: Record<string, number>, after: Record<string, number>, goal: number,
+): MoveNote[] {
+    const own = Object.fromEntries(movesFor(info, result) as [string, number][]);
+    return Object.keys(after).flatMap((team) => {
+        const delta = (after[team] || 0) - (before[team] || 0);
+        if (!delta) return [];
+        const planned = Math.min(goal, (before[team] || 0) + (own[team] || 0));
+        let reason: string;
+        if (!own[team]) reason = delta === -1 ? 'Feld besetzt, eins zurück' : 'vom Schiedsrichter geändert';
+        else if (after[team] === planned - 1) reason = 'vorgerückt, dann eins zurück (Feld besetzt)';
+        else if (after[team] !== planned) reason = 'vom Schiedsrichter geändert';
+        else if (result.kind !== 'erraten') reason = 'aufgepasst';
+        else if (info.three || info.open) reason = result.winner === team ? 'zuerst erraten' : 'gut dargestellt';
+        else reason = `Begriff erraten, Stufe ${info.difficulty}`;
+        return [{ team, delta, reason }];
+    });
+}

@@ -49,18 +49,18 @@ function useSteppedPositions(positions) {
 
 /**
  * Schlangenpfad: eine Zeile pro Bereich (8 Felder), jede zweite Zeile
- * läuft zurück. Start oben, Ziel unten.
+ * läuft zurück. Start oben, Ziel unten. `targets` markiert Zielfelder: { Feld: Stufe }.
  */
-export default function ActivityBoard({ positions, goal, teamOrder, letterOf, activeTeam }) {
+export default function ActivityBoard({ positions, goal, teamOrder, letterOf, activeTeam, targets = {} }) {
     const shown = useSteppedPositions(positions);
     const fields = goal - 1;
     const rows = Math.ceil(fields / FIELDS_PER_AREA);
 
     const tokensAt = (pos) => teamOrder.filter((t) => shown[t] === pos);
-    const tokens = (pos, size = 14) => (
+    const tokens = (pos, size = 18) => (
         <div className="flex flex-wrap gap-0.5 justify-center">
             {tokensAt(pos).map((t) => (
-                <span key={t} className={t === activeTeam ? 'animate-pulse' : ''}>
+                <span key={t} className={t === activeTeam ? 'motion-safe:animate-pulse' : ''}>
                     <TeamToken team={t} size={size} letter={letterOf?.(t)} />
                 </span>
             ))}
@@ -74,22 +74,27 @@ export default function ActivityBoard({ positions, goal, teamOrder, letterOf, ac
                 <span className="text-xs font-bold text-slate-300 uppercase">Start</span>
                 <div className="ml-auto">{tokens(0, 16)}</div>
             </div>
-            <div className="space-y-1.5">
+            <div>
                 {Array.from({ length: rows }, (_, r) => {
                     const cells = Array.from({ length: FIELDS_PER_AREA }, (_, i) => r * FIELDS_PER_AREA + i + 1).filter((n) => n <= fields);
                     return (
-                        <div key={r} className={`grid grid-cols-8 gap-1 ${r % 2 ? '[direction:rtl]' : ''}`}>
+                        <React.Fragment key={r}>
+                        {/* Verbindung zur nächsten Zeile, damit der Weg als Schlange lesbar ist */}
+                        {r > 0 && <div className={`h-2 w-[12.5%] ${r % 2 ? 'ml-auto' : ''}`}><div className="mx-auto h-full w-2 bg-slate-400" /></div>}
+                        <div className={`grid grid-cols-8 gap-1 ${r % 2 ? '[direction:rtl]' : ''}`}>
                             {cells.map((n) => {
                                 const info = TYPE_INFO[typeAt(n)];
                                 return (
-                                    <div key={n} className={`[direction:ltr] relative aspect-square rounded-lg border ${info.cell} flex flex-col items-center justify-center overflow-hidden`}>
+                                    <div key={n} className={`[direction:ltr] relative aspect-square rounded-lg border ${info.cell} flex flex-col items-center justify-center overflow-hidden ${targets[n] ? 'ring-2 ring-orange-400' : ''}`}>
                                         <info.Icon size={11} className="absolute top-0.5 left-0.5 opacity-60" />
                                         <span className="absolute bottom-0 right-1 text-[9px] font-mono opacity-50">{n}</span>
+                                        {targets[n] && tokensAt(n).length === 0 && <span className="text-lg font-black text-orange-300" title={`Hier landet ihr mit Stufe ${targets[n]}`}>{targets[n]}</span>}
                                         {tokens(n)}
                                     </div>
                                 );
                             })}
                         </div>
+                        </React.Fragment>
                     );
                 })}
             </div>

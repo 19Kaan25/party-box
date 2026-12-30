@@ -1,5 +1,5 @@
 import React from 'react';
-import { Settings, Shuffle, ArrowRight, Users, Minus, Plus } from 'lucide-react';
+import { Shuffle, ArrowRight, Users, Minus, Plus, ChevronDown, HelpCircle } from 'lucide-react';
 import { MIN_PLAYERS, FIELDS_PER_AREA, dealTeams } from './activityLogic';
 import { TEAM_INFO, CATEGORY_NAMES, effectiveSetup, teamLayout } from './activityUi';
 import { TeamToken } from './ActivityBoard';
@@ -115,7 +115,7 @@ export function TeamSection({ players, layout, isHost, updateSetup, accent = 'bg
     );
 }
 
-export default function ActivitySetup({ players, setup: rawSetup, isHost, updateSetup, onStart }) {
+export default function ActivitySetup({ players, setup: rawSetup, isHost, updateSetup, onStart, onHelp }) {
     const three = players.length === MIN_PLAYERS;
     const setup = effectiveSetup(rawSetup, three);
     const layout = teamLayout(players, setup);
@@ -124,7 +124,7 @@ export default function ActivitySetup({ players, setup: rawSetup, isHost, update
 
     let blockReason = null;
     if (players.length < MIN_PLAYERS) blockReason = `Ihr braucht mindestens ${MIN_PLAYERS} Spieler.`;
-    else if (setup.categories.length === 0) blockReason = 'Wähle mindestens eine Kategorie.';
+    else if (setup.categories.length === 0) blockReason = 'Wähle unter „Mehr Einstellungen“ mindestens eine Kategorie.';
     else if (!three && unassigned.length > 0) blockReason = `Noch nicht in einem Team: ${unassigned.map(nameOf).join(', ')} — „Neu mischen" oder antippen.`;
     else if (!three && teamKeys.some((k) => teams[k].length < 2)) blockReason = 'Jedes Team braucht mindestens 2 Personen.';
 
@@ -133,18 +133,18 @@ export default function ActivitySetup({ players, setup: rawSetup, isHost, update
 
     return (
         <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center p-4 sm:p-6 relative">
-            <h2 className="text-4xl font-bold mb-2 text-orange-400 mt-12 text-center">Activity</h2>
-            <p className="text-slate-400 mb-6 text-center max-w-md">
+            <h2 className="text-5xl font-black mb-2 text-white mt-12 text-center">Activity</h2>
+            <p className="text-slate-400 mb-4 text-center max-w-md">
                 Zeichnen, Pantomime, Erklären — wer bringt seinem Team die meisten Begriffe bei?
             </p>
 
-            {!isHost && <p className="text-slate-500 text-sm mb-4">Live-Ansicht – der Host nimmt die Einstellungen vor.</p>}
+            <button onClick={onHelp} className="mb-5 flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-bold text-slate-900">
+                <HelpCircle size={18} aria-hidden /> So geht Activity
+            </button>
+
+            {!isHost && <p className="text-slate-500 text-sm mb-4">Der Host stellt das Spiel ein. Du siehst hier live mit.</p>}
             <fieldset disabled={!isHost} className={`w-full max-w-2xl ${!isHost ? 'opacity-60' : ''}`}>
                 <div className="w-full bg-slate-800 rounded-3xl p-5 sm:p-6 border border-slate-700 shadow-xl">
-                    <h3 className="text-xl font-bold mb-5 flex items-center gap-2">
-                        <Settings size={20} className="text-orange-400" /> Spieleinstellungen
-                    </h3>
-
                     {three ? (
                         <Section title="Drei-Spieler-Modus" hint="Jeder spielt für sich. Wer zuerst richtig rät, bekommt die Stufe, der Darsteller eins weniger.">
                             <div className="flex flex-wrap gap-2">
@@ -155,77 +155,90 @@ export default function ActivitySetup({ players, setup: rawSetup, isHost, update
                         <TeamSection players={players} layout={layout} isHost={isHost} updateSetup={updateSetup} />
                     )}
 
-                    <Section title={`Kategorien (${setup.categories.length} gewählt)`}>
-                        <div className="flex flex-wrap gap-2">
-                            {Object.entries(CATEGORY_NAMES).map(([key, label]) => (
-                                <button
-                                    key={key}
-                                    onClick={() => updateSetup('categories', setup.categories.includes(key)
-                                        ? setup.categories.filter((c) => c !== key)
-                                        : [...setup.categories, key])}
-                                    className={`px-4 py-2 rounded-xl border text-sm ${setup.categories.includes(key)
-                                        ? 'bg-orange-600 border-orange-500 text-white'
-                                        : 'bg-slate-900 border-slate-700 text-slate-300'}`}
-                                >
-                                    {label}
-                                </button>
-                            ))}
-                        </div>
-                    </Section>
-
                     <Section title="Spiellänge" hint={`${setup.length} Bereiche à ${FIELDS_PER_AREA} Felder = ${setup.length * FIELDS_PER_AREA} Felder. Lang dauert grob 45–60 Minuten.`}>
                         <Chips options={LENGTH_OPTIONS} value={setup.length} onChange={(v) => updateSetup('length', v)} />
                     </Section>
 
-                    <Section title="Zeit pro Versuch">
-                        <Chips options={SECOND_OPTIONS.map((s) => [s, `${s} s`])} value={setup.seconds} onChange={(v) => updateSetup('seconds', v)} />
-                    </Section>
+                    <details className="group mb-4 rounded-xl border border-slate-700">
+                        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
+                            <span className="min-w-0 flex-1">
+                                <span className="block font-bold">Mehr Einstellungen</span>
+                                <span className="block text-sm text-slate-400">
+                                    {setup.categories.length === Object.keys(CATEGORY_NAMES).length ? 'Alle Kategorien' : `${setup.categories.length} Kategorien`}, {setup.seconds} s pro Versuch, {setup.skips < 0 ? 'beliebig oft' : `${setup.skips}×`} tauschen
+                                </span>
+                            </span>
+                            <ChevronDown size={20} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+                        </summary>
+                        <div className="px-3 pt-2">
+                            <Section title={`Kategorien (${setup.categories.length} gewählt)`}>
+                                <div className="flex flex-wrap gap-2">
+                                    {Object.entries(CATEGORY_NAMES).map(([key, label]) => (
+                                        <button
+                                            key={key}
+                                            onClick={() => updateSetup('categories', setup.categories.includes(key)
+                                                ? setup.categories.filter((c) => c !== key)
+                                                : [...setup.categories, key])}
+                                            className={`px-4 py-2 rounded-xl border text-sm ${setup.categories.includes(key)
+                                                ? 'bg-orange-600 border-orange-500 text-white'
+                                                : 'bg-slate-900 border-slate-700 text-slate-300'}`}
+                                        >
+                                            {label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </Section>
 
-                    <Section title="Aufpasser — wer sieht die Karte mit?" hint={watcherOptions.find(([k]) => k === watcherValue)?.[2]}>
-                        <Chips options={watcherOptions} value={watcherValue} onChange={(v) => updateSetup('watcher', v)} />
-                    </Section>
+                            <Section title="Zeit pro Versuch">
+                                <Chips options={SECOND_OPTIONS.map((s) => [s, `${s} s`])} value={setup.seconds} onChange={(v) => updateSetup('seconds', v)} />
+                            </Section>
 
-                    <Section title="Begriff tauschen" hint={`${SKIP_SCOPE_OPTIONS.find(([k]) => k === setup.skipScope)?.[2]} Getauscht wird erst nach „Los", die Zeit läuft dabei weiter.`}>
-                        <div className="flex flex-wrap items-center gap-2 mb-3">
-                            <button
-                                onClick={() => updateSetup('skips', Math.max(0, setup.skips - 1))}
-                                disabled={setup.skips <= 0}
-                                aria-label="Ein Tausch weniger"
-                                className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center disabled:opacity-40"
-                            >
-                                <Minus size={16} />
-                            </button>
-                            <span className="w-12 text-center text-xl font-bold tabular-nums">{setup.skips < 0 ? '∞' : setup.skips}</span>
-                            <button
-                                onClick={() => updateSetup('skips', Math.min(MAX_SKIPS, setup.skips + 1))}
-                                disabled={setup.skips < 0 || setup.skips >= MAX_SKIPS}
-                                aria-label="Ein Tausch mehr"
-                                className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center disabled:opacity-40"
-                            >
-                                <Plus size={16} />
-                            </button>
-                            <button
-                                onClick={() => updateSetup('skips', setup.skips < 0 ? 2 : -1)}
-                                className={`px-4 py-2 rounded-xl border text-sm ${setup.skips < 0
-                                    ? 'bg-orange-600 border-orange-500 text-white'
-                                    : 'bg-slate-900 border-slate-700 text-slate-300'}`}
-                            >
-                                ∞ Unbegrenzt
-                            </button>
+                            <Section title="Aufpasser — wer sieht die Karte mit?" hint={watcherOptions.find(([k]) => k === watcherValue)?.[2]}>
+                                <Chips options={watcherOptions} value={watcherValue} onChange={(v) => updateSetup('watcher', v)} />
+                            </Section>
+
+                            <Section title="Begriff tauschen" hint={`${SKIP_SCOPE_OPTIONS.find(([k]) => k === setup.skipScope)?.[2]} Getauscht wird erst nach „Los", die Zeit läuft dabei weiter.`}>
+                                <div className="flex flex-wrap items-center gap-2 mb-3">
+                                    <button
+                                        onClick={() => updateSetup('skips', Math.max(0, setup.skips - 1))}
+                                        disabled={setup.skips <= 0}
+                                        aria-label="Ein Tausch weniger"
+                                        className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center disabled:opacity-40"
+                                    >
+                                        <Minus size={16} />
+                                    </button>
+                                    <span className="w-12 text-center text-xl font-bold tabular-nums">{setup.skips < 0 ? '∞' : setup.skips}</span>
+                                    <button
+                                        onClick={() => updateSetup('skips', Math.min(MAX_SKIPS, setup.skips + 1))}
+                                        disabled={setup.skips < 0 || setup.skips >= MAX_SKIPS}
+                                        aria-label="Ein Tausch mehr"
+                                        className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center disabled:opacity-40"
+                                    >
+                                        <Plus size={16} />
+                                    </button>
+                                    <button
+                                        onClick={() => updateSetup('skips', setup.skips < 0 ? 2 : -1)}
+                                        className={`px-4 py-2 rounded-xl border text-sm ${setup.skips < 0
+                                            ? 'bg-orange-600 border-orange-500 text-white'
+                                            : 'bg-slate-900 border-slate-700 text-slate-300'}`}
+                                    >
+                                        ∞ Unbegrenzt
+                                    </button>
+                                </div>
+                                <Chips options={SKIP_SCOPE_OPTIONS} value={setup.skipScope} onChange={(v) => updateSetup('skipScope', v)} />
+                            </Section>
+
+                            <Section title="Schiedsrichter" hint={REFEREE_OPTIONS.find(([k]) => k === setup.referee)?.[2]}>
+                                <Chips options={REFEREE_OPTIONS} value={setup.referee} onChange={(v) => updateSetup('referee', v)} />
+                            </Section>
                         </div>
-                        <Chips options={SKIP_SCOPE_OPTIONS} value={setup.skipScope} onChange={(v) => updateSetup('skipScope', v)} />
-                    </Section>
-
-                    <Section title="Schiedsrichter" hint={REFEREE_OPTIONS.find(([k]) => k === setup.referee)?.[2]}>
-                        <Chips options={REFEREE_OPTIONS} value={setup.referee} onChange={(v) => updateSetup('referee', v)} />
-                    </Section>
+                    </details>
 
                     {blockReason && <p className="text-sm text-amber-400 mb-4">{blockReason}</p>}
 
                     <button
                         onClick={() => onStart({ ...setup, teamCount, teams })}
                         disabled={!!blockReason}
-                        className="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 disabled:from-slate-700 disabled:to-slate-700 disabled:text-slate-500 text-white font-bold py-3 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2"
+                        className="w-full bg-orange-500 hover:bg-orange-400 disabled:bg-slate-700 disabled:text-slate-400 text-slate-950 text-lg font-black py-4 rounded-2xl shadow-lg flex items-center justify-center gap-2"
                     >
                         <ArrowRight size={18} /> Spiel starten
                     </button>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-    movesFor, applyMoves, drawFromDeck, pickWatchers, dealTeams, rankOf, typeAt, typeFor,
+    movesFor, applyMoves, drawFromDeck, pickWatchers, dealTeams, rankOf, typeAt, typeFor, nextTeam,
     OPEN_OWN, OPEN_OTHER, OPEN_ACTOR, WATCHER_BONUS,
 } from './activityLogic.js';
 
@@ -99,4 +99,14 @@ describe('Aufgabentyp je Feld', () => {
         expect(new Set(Array.from({ length: 60 }, () => typeFor(0))).size).toBe(3);
         expect(typeFor(4)).toBe(typeAt(4));
     });
+});
+
+test('nextTeam: reihum, überspringt Teams ohne Anwesende, allein bleibt dasselbe Team dran', () => {
+    const order = ['red', 'blue', 'green'];
+    expect(nextTeam(order, 'red', () => true)).toBe('blue');
+    expect(nextTeam(order, 'green', () => true)).toBe('red');
+    expect(nextTeam(order, 'red', (k) => k !== 'blue')).toBe('green');
+    expect(nextTeam(order, undefined, () => true)).toBe('red');
+    expect(nextTeam(order, 'red', (k) => k === 'red')).toBe('red');
+    expect(nextTeam(order, 'red', () => false)).toBeNull();
 });
