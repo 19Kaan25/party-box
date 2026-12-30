@@ -1,11 +1,10 @@
-# Prüft jeden Pull Request und jeden Push auf main. Das Repo ist öffentlich,
+# Prüft jeden Push auf jeden Branch, damit eine Änderung schon vor dem Merge auf
+# main getestet ist (gearbeitet wird ohne PRs). Das Repo ist öffentlich,
 # GitHub Actions kostet dafür nichts.
 name: CI
 
 on:
-  pull_request:
   push:
-    branches: [main]
 
 concurrency:
   group: ci-${{ github.ref }}

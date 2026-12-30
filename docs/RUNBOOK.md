@@ -44,7 +44,7 @@ Produktion nur lesend abfragen: `pnpm exec supabase db query --remote=wlgvwpkqti
 
 ## Ausrollen
 
-- **Vercel:** automatisch bei Push auf `main`. Previews für jeden PR.
+- **Vercel:** automatisch bei Push auf `main`. Previews für jeden gepushten Branch.
 - **Firebase Hosting:** nach jedem Merge mit Code-Änderung, manuell:
   `pnpm build && firebase deploy --only hosting --project party-box-45d2b`
   oder automatisch per Workflow, sobald er eingerichtet ist (unten).

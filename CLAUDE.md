@@ -25,7 +25,6 @@ Aktuell: #11 Tabu/Activity Mehrfach-Meldung, #13 Pantomime, #14 Jeopardy/Quizdue
 
 ### Infrastruktur (Stand 11.12.2026, nach dem Umbau PR #2–#9)
 
-- **Branch-Schutz für `main`** fehlt noch; Pflicht-Checks: `pnpm verify` und „Migrationen, DB-Prüfungen, E2E“.
 - **Firebase-Deploy-Workflow** ist vorbereitet, aber inaktiv, bis Secret und Variablen gesetzt sind
   ([RUNBOOK](docs/RUNBOOK.md) „Firebase-Deploy per GitHub Actions einrichten“). Danach den Abschnitt „Hosting“ unten anpassen.
 - **E2E deckt nur Imposter, Stadt Land Fluss, Finto, Werwolf und Jeopardy am Fernseher ab** (`e2e/*.spec.ts`); die anderen 4 Spiele haben keinen Mehrspieler-Test.
@@ -80,7 +79,14 @@ Lagepläne: [docs/CODEMAPS/](docs/CODEMAPS/) (architecture, frontend, data, game
 Betrieb: [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 **Nach jedem Feature** die betroffene Codemap aktualisieren (neue Datei, Hook, Tabelle, RPC, Phase) und
-für den PR eine Datei in [docs/changes/](docs/changes/) anlegen. Eine veraltete Codemap ist schlimmer als keine.
+für die Änderung eine Datei in [docs/changes/](docs/changes/) anlegen. Eine veraltete Codemap ist schlimmer als keine.
+
+## Ablauf: Branch ohne PR
+
+Keine Pull Requests (seit 30.12.2026): Kaan testet selbst, sonst reviewt niemand. Claude arbeitet auf einem Branch,
+macht `pnpm verify` grün und pusht ihn. Die CI prüft jeden Branch-Push, Vercel baut eine Vorschau.
+**Auf `main` mergt und pusht Claude erst, wenn Kaan nach dem Testen freigibt („passt“) und die CI grün ist**, denn
+`main` geht sofort live. Befehle: [CONTRIBUTING](docs/CONTRIBUTING.md) „Ablauf einer Änderung“.
 
 ## Befehle
 
@@ -210,12 +216,13 @@ kein FCM. Alles Weitere (iOS-Einschränkung, Versandweg über Vercel, CORS, tote
 
 Vercel (primär, automatisch bei Push auf `main`) und Firebase Hosting
 (https://party-box-45d2b.web.app, **manuell**). Beide liefern nur `dist/` aus und zeigen auf **dasselbe** Supabase-Projekt.
-Zusätzlich baut eine **Netlify-Seite „party-box-by-kaan“** Previews für PRs gegen `main` (Herkunft undokumentiert).
-GitHub Actions (`.github/workflows/ci.yml`) prüft jeden PR; das Repo ist öffentlich, Actions also kostenlos.
+Zusätzlich gibt es eine **Netlify-Seite „party-box-by-kaan“** (Herkunft undokumentiert). Automatische Builds sind dort seit 29.12.2026 aus
+(„Stopped builds“, spart Credits), auch Previews; Kaan veröffentlicht dort von Hand.
+GitHub Actions (`.github/workflows/ci.yml`) prüft jeden Push auf jeden Branch; das Repo ist öffentlich, Actions also kostenlos.
 
 **Nach jedem Merge auf `main`, der `dist/`-relevanten Code ändert (alles außer reinen Doku-/Migrations-Commits),
 zusätzlich auf Firebase deployen** — sonst laufen die beiden Stände auseinander. **Claude darf und soll das selbst
-tun**, ohne nachzufragen, sobald Kaan gemergt hat (immer vom aktuellen `main`, nie von einem Feature-Branch):
+tun**, ohne nachzufragen, sobald die Änderung auf `main` ist (immer vom aktuellen `main`, nie von einem Feature-Branch):
 
 ```bash
 source ~/.nvm/nvm.sh && nvm use && git switch main && git pull --ff-only && pnpm build \
@@ -230,10 +237,6 @@ muss dieselben Werte haben wie Vercel, sonst spielen die beiden Deployments nich
 - **Bewusste Versions-Pins, nicht „aktualisieren“:** `jsdom` 29 (30+ braucht Node ≥ 24.15, installiert ist 24.14),
   `typescript` 6 (typescript-eslint unterstützt 7 noch nicht), `supabase`-CLI 3.5.0 (pnpm lehnt zu frische Pakete ab,
   `minimumReleaseAge`). Bei einem Update `pnpm verify` und `pnpm db:verify` laufen lassen.
-- **Gestapelte PRs nie in einem Rutsch mergen:** Jeder Merge mit `--delete-branch` löscht das Ziel des nächsten PRs;
-  ohne Pause schließt GitHub die folgenden PRs, statt sie auf `main` umzustellen (so geschehen bei #4–#8, ersetzt durch #9).
-  Einzeln mergen, warten, bis der nächste PR `main` als Ziel zeigt. Merge-Art „Create a merge commit“, nicht Squash.
-
 - **Zwei getrennte Env-Variablensätze:** `VITE_*` (Client, wird zur **Build-Zeit** eingebacken; ohne sie wirft
   [supabase.ts](src/lib/supabase.ts) und die App bleibt leer; nach Ändern Redeploy nötig) vs. ohne Präfix
   (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`; nur `api/*`, nie im Client). VAPID-Public-Key
