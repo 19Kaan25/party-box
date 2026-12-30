@@ -1,6 +1,11 @@
-import React from 'react';
-import { Play, AlertCircle } from 'lucide-react';
+import React, { useState } from 'react';
+import { AlertCircle } from 'lucide-react';
 import AuthMenu from '../auth/AuthMenu';
+import penguin from '../../assets/penguin.webp';
+import { clearCodeFromUrl, codeFromUrl } from '../../lib/inviteLink';
+
+const FIELD = 'w-full rounded-xl border border-slate-600 bg-slate-900 px-4 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2';
+const BUTTON = 'min-h-13 rounded-xl px-5 font-bold text-white transition-[background-color,scale] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
 export default function WelcomeScreen({
                                           authLogic,
@@ -14,8 +19,14 @@ export default function WelcomeScreen({
                                           handleCreateLobby,
                                           handleJoinLobby
                                       }) {
+    const [code, setCode] = useState(() => codeFromUrl());
+
+    const join = async (e) => {
+        if (await handleJoinLobby(e, code)) clearCodeFromUrl();
+    };
+
     return (
-        <div className="min-h-screen bg-slate-900 text-slate-100 font-sans p-6 flex flex-col items-center justify-center relative">
+        <div className="relative flex min-h-dvh flex-col items-center justify-center bg-slate-900 px-5 pb-10 pt-24 text-slate-100 max-sm:in-[body:has([data-bottom-banner])]:pb-48">
             <AuthMenu
                 authLogic={authLogic}
                 onOpenProfile={onOpenProfile}
@@ -24,75 +35,59 @@ export default function WelcomeScreen({
                 inviteCount={inviteCount}
             />
 
-            <div className="max-w-md w-full bg-slate-800 rounded-3xl p-8 shadow-2xl border border-slate-700 mt-20 sm:mt-16">
-                <div className="text-center mb-8">
-                    <h1 className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500 mb-2">
-                        Party Box
+            <main className="w-full max-w-md">
+                {/* Der Pinguin steht auf der Kante der Karte. */}
+                <div className="flex items-end justify-between gap-2 pl-1 pr-5">
+                    <h1 className="pb-8 font-display text-6xl font-extrabold leading-[0.88] tracking-tight sm:text-7xl">
+                        Party<br /><span className="text-pink-400">Box</span>
                     </h1>
-                    <p className="text-slate-400">Multiplayer Minigames für Freunde</p>
+                    <img src={penguin} alt="" width="196" height="259" className="-mb-3 h-40 w-auto shrink-0" />
                 </div>
 
-                {errorMsg && (
-                    <div className="mb-4 p-3 bg-red-900/50 border border-red-500/50 rounded-lg flex items-center gap-2 text-red-200 text-sm">
-                        <AlertCircle size={16} /> {errorMsg}
-                    </div>
-                )}
+                <div className="rounded-3xl bg-slate-800 p-5 sm:p-6">
+                    <label htmlFor="nickname" className="mb-1.5 block font-bold">Dein Nickname</label>
+                    <input
+                        id="nickname"
+                        type="text"
+                        value={playerName}
+                        onChange={(e) => setPlayerName(e.target.value)}
+                        placeholder="z.B. PlayerOne"
+                        maxLength={20}
+                        autoComplete="nickname"
+                        className={`${FIELD} h-13 focus:ring-purple-400`}
+                    />
 
-                <div className="space-y-6">
-                    <div>
-                        <label className="block text-sm font-medium text-slate-400 mb-1">Dein Nickname</label>
-                        <input
-                            type="text"
-                            value={playerName}
-                            onChange={(e) => setPlayerName(e.target.value)}
-                            placeholder="z.B. PlayerOne"
-                            maxLength={20}
-                            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all"
-                        />
-                        <p className="text-xs text-slate-500 mt-1">
-                            So heißt du in dieser Lobby. Max. 20 Zeichen.
+                    {errorMsg && (
+                        <p role="alert" className="mt-4 flex items-center gap-2 rounded-xl bg-red-500/15 p-3 text-sm text-red-200">
+                            <AlertCircle size={18} className="shrink-0" /> {errorMsg}
                         </p>
-                    </div>
+                    )}
 
-                    <div className="pt-4 border-t border-slate-700 space-y-4">
-                        <form
-                            onSubmit={(e) => {
-                                const code = e.target.elements.code.value;
-                                handleJoinLobby(e, code);
-                            }}
-                            className="flex gap-2"
-                        >
+                    <form onSubmit={join} className="mt-6">
+                        <label htmlFor="lobby-code" className="mb-1.5 block font-bold">Lobby-Code</label>
+                        <div className="flex gap-2">
                             {/* maxLength 4 passend zu public.gen_lobby_code(). */}
                             <input
-                                name="code"
+                                id="lobby-code"
                                 type="text"
+                                value={code}
+                                onChange={(e) => setCode(e.target.value.toUpperCase())}
                                 placeholder="z. B. K7RM"
                                 maxLength={4}
-                                className="w-2/3 uppercase bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-pink-500 transition-all"
+                                autoComplete="off"
+                                autoCapitalize="characters"
+                                spellCheck={false}
+                                className={`${FIELD} h-13 min-w-0 flex-1 font-mono text-2xl font-bold tracking-[0.2em] placeholder:font-sans placeholder:text-base placeholder:font-normal placeholder:tracking-normal focus:ring-pink-400`}
                             />
-                            <button
-                                type="submit"
-                                className="w-1/3 bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center transition-all active:scale-95"
-                            >
-                                Beitreten
-                            </button>
-                        </form>
-
-                        <div className="relative flex items-center py-2">
-                            <div className="flex-grow border-t border-slate-700"></div>
-                            <span className="flex-shrink-0 mx-4 text-slate-500 text-sm">ODER</span>
-                            <div className="flex-grow border-t border-slate-700"></div>
+                            <button type="submit" className={`${BUTTON} shrink-0 bg-pink-600 hover:bg-pink-500`}>Beitreten</button>
                         </div>
-
-                        <button
-                            onClick={handleCreateLobby}
-                            className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-all transform hover:scale-[1.02] active:scale-95 shadow-lg shadow-purple-900/20"
-                        >
-                            <Play size={20} /> Neue Lobby erstellen
-                        </button>
-                    </div>
+                    </form>
                 </div>
-            </div>
+
+                <button type="button" onClick={handleCreateLobby} className={`${BUTTON} mt-4 w-full bg-violet-600 hover:bg-violet-500`}>
+                    Neue Lobby erstellen
+                </button>
+            </main>
         </div>
     );
 }

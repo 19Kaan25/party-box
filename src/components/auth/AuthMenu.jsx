@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { LogIn, UserPlus, Loader2, KeyRound } from 'lucide-react';
 
 export default function AuthMenu({ authLogic, onOpenProfile, badgeCount = 0, friendRequestCount = 0, inviteCount = 0 }) {
@@ -24,6 +24,14 @@ export default function AuthMenu({ authLogic, onOpenProfile, badgeCount = 0, fri
         setNotice('');
     };
 
+    const panelOpen = !!view && !!user?.isAnonymous && !recoveryMode;
+    useEffect(() => {
+        if (!panelOpen) return undefined;
+        const onKey = (e) => { if (e.key === 'Escape') setView(null); };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [panelOpen]);
+
     if (!user) return null;
 
     const submit = async () => {
@@ -44,6 +52,8 @@ export default function AuthMenu({ authLogic, onOpenProfile, badgeCount = 0, fri
 
     return (
         <div className="absolute top-4 right-4 z-50 flex flex-col items-end gap-2">
+            {/* Fängt den Tipp daneben ab, damit er nicht zugleich ein Spiel darunter öffnet. */}
+            {panelOpen && <div data-testid="auth-backdrop" className="fixed inset-0 -z-10 bg-slate-950/50" onClick={() => switchView(null)} />}
             <div className="flex items-center gap-2 bg-slate-800/80 backdrop-blur-md px-2 py-1.5 rounded-2xl border border-slate-700 shadow-xl">
                 {user.isAnonymous ? (
                     <>
@@ -51,14 +61,14 @@ export default function AuthMenu({ authLogic, onOpenProfile, badgeCount = 0, fri
                             onClick={() => switchView('login')}
                             className={`flex items-center gap-1.5 text-sm font-bold px-3 py-1.5 rounded-lg transition-all ${view === 'login' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-700 hover:text-white'}`}
                         >
-                            <LogIn size={16} /> <span className="hidden sm:inline">Anmelden</span>
+                            <LogIn size={16} /> <span className="sr-only sm:not-sr-only">Anmelden</span>
                         </button>
                         <div className="w-px h-5 bg-slate-600 mx-1"></div>
                         <button
                             onClick={() => switchView('register')}
                             className={`flex items-center gap-1.5 text-sm font-bold px-3 py-1.5 rounded-lg transition-all ${view === 'register' ? 'bg-green-600 text-white' : 'text-slate-300 hover:bg-slate-700 hover:text-white'}`}
                         >
-                            <UserPlus size={16} /> <span className="hidden sm:inline">Registrieren</span>
+                            <UserPlus size={16} /> <span className="sr-only sm:not-sr-only">Registrieren</span>
                         </button>
                     </>
                 ) : (
@@ -114,7 +124,7 @@ export default function AuthMenu({ authLogic, onOpenProfile, badgeCount = 0, fri
                 </div>
             )}
 
-            {view && user.isAnonymous && !recoveryMode && (
+            {panelOpen && (
                 <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-2xl flex flex-col gap-3 w-64 animate-in slide-in-from-top-2">
                     <h3 className="text-sm font-bold text-slate-300 mb-1 border-b border-slate-700 pb-2">
                         {view === 'login' ? 'Willkommen zurück!' : view === 'register' ? 'Account erstellen' : 'Passwort zurücksetzen'}

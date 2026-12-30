@@ -17,7 +17,7 @@ export default function App() {
   const { user, userData, loading: authLoading } = authLogic;
 
   // Initiale Orchestrierung der ausgelagerten Kern-Logik
-  const lobbyLogic = useLobby(user, userData, authLogic.updateUserProfile);
+  const lobbyLogic = useLobby(user, userData, authLogic.updateUserProfile, authLogic.authActionLoading);
 
   // Das Entwicklungslabor kann alle isolierten iframe-Sitzungen mit einem
   // einzigen Befehl in dieselbe Lobby verschieben. join_lobby verlaesst eine

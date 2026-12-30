@@ -155,6 +155,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"lobby_handoffs": {
+                  Row: {
+                    "created_at": string,"token": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"token"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"token"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lobby_handoffs_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"lobby_invites": {
                   Row: {
                     "created_at": string,"from_user": string,"id": string,"lobby_id": string,"to_user": string
@@ -363,7 +383,10 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "claim_host":
+            "begin_lobby_handoff":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"claim_host":
 { Args: { "p_lobby": string }; Returns: undefined
                            },
 "create_lobby":
@@ -379,6 +402,9 @@ isOneToOne: true
 { Args: { "p_discriminator": string,"p_username": string }; Returns: {
               "avatar_path": string,"discriminator": string,"display_name": string,"id": string,"username": string
             }[]
+                           },
+"finish_lobby_handoff":
+{ Args: { "p_token": string }; Returns: undefined
                            },
 "gen_lobby_code":
 { Args: Record<PropertyKey, never>; Returns: string

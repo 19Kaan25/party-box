@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { db } from '../lib/firestoreBridge';
 import { createRestartGameState } from '../constants/gameSetup';
 
@@ -17,6 +17,9 @@ import ActivityEngine from '../games/ActivityEngine';
 import TabuEngine from '../games/TabuEngine';
 import JeopardyEngine from '../games/JeopardyEngine';
 
+// In diesen Phasen läuft noch keine Partie: Der Kopf zeigt „← Lobby“ statt „Zu den Spieleinstellungen“.
+const SETUP_PHASES = ['SETUP', 'TEAM_SETUP', 'BOARD_SETUP'];
+
 export default function GameRouter({ authLogic, lobbyLogic, friendsLogic, uiProps }) {
     const { user } = authLogic;
     const {
@@ -34,6 +37,15 @@ export default function GameRouter({ authLogic, lobbyLogic, friendsLogic, uiProp
     } = lobbyLogic;
 
     const { openProfile, badgeCount, friendRequestCount, inviteCount, copied, handleCopy } = uiProps;
+
+    // Jeder neue Bildschirm beginnt oben, sonst öffnen die Einstellungen dort, wo die Lobby gescrollt war.
+    // Phasenwechsel im laufenden Spiel zählen nicht dazu.
+    const phase = currentLobby?.gameState?.phase;
+    const inSetup = SETUP_PHASES.includes(phase);
+    const setupStep = inSetup ? phase : null;
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [currentLobby?.id, currentLobby?.status, currentLobby?.currentGame, setupStep]);
 
     if (!currentLobby) {
         return (
@@ -137,6 +149,11 @@ export default function GameRouter({ authLogic, lobbyLogic, friendsLogic, uiProp
         gameState: createRestartGameState(currentLobby.currentGame, currentLobby.gameState),
     });
 
+    // Codenames richtet in zwei Schritten ein: vom Spielfeld zurück zu den Teams, die Einteilung bleibt.
+    const previousStep = isHost && phase === 'BOARD_SETUP'
+        ? { label: 'Teams', run: () => updateLobbyStatus(null, null, { 'gameState.phase': 'TEAM_SETUP' }) }
+        : null;
+
     return (
         <GlobalGameHeaderProvider>
             <GameHeader
@@ -146,6 +163,8 @@ export default function GameRouter({ authLogic, lobbyLogic, friendsLogic, uiProp
                 updateLobbyStatus={updateLobbyStatus}
                 onReturnToLobby={returnToLobby}
                 onRestart={restartGame}
+                inSetup={inSetup}
+                previousStep={previousStep}
             />
             <React.Fragment key={`${currentLobby.currentGame}-${currentLobby.gameState?.restartVersion || 0}`}>
                 {engine}

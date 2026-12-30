@@ -56,7 +56,7 @@ export default function InstallBanner() {
     };
 
     return (
-        <div className="fixed bottom-4 left-4 right-4 sm:right-auto sm:w-80 z-[80] max-w-[calc(100vw-2rem)]">
+        <div data-bottom-banner className="fixed bottom-4 left-4 right-4 sm:right-auto sm:w-80 z-[80] max-w-[calc(100vw-2rem)]">
             <div className="bg-slate-800 border border-purple-500/40 rounded-2xl p-4 shadow-2xl">
                 <div className="flex items-start gap-3">
                     <img

@@ -329,7 +329,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
               </div>
           )}
 
-          <h2 className="text-4xl font-bold mb-2 text-purple-400 mt-8">Stadt Land Fluss</h2>
+          <h2 className="text-4xl font-bold mb-2 text-purple-400 mt-14">Stadt Land Fluss</h2>
 
           {!isHost && <p className="mt-4 text-sm text-slate-500">Live-Ansicht – der Host nimmt die Einstellungen vor.</p>}
           <fieldset disabled={!isHost} className={`w-full max-w-3xl mt-6 ${!isHost ? 'opacity-60' : ''}`}>
@@ -415,10 +415,7 @@ export default function StadtLandFlussEngine({ lobby, user, isHost, db, updateLo
                   </form>
                 </div>
 
-                <div className="flex gap-4 w-full">
-                  <button onClick={() => updateLobbyStatus('LOBBY_WAITING', null, { gameState: {} })} className="w-1/3 bg-slate-700 hover:bg-slate-600 text-white px-4 py-4 rounded-2xl font-bold transition-all active:scale-95">Zurück</button>
-                  <button onClick={startGame} className="w-2/3 bg-purple-600 hover:bg-purple-500 text-white px-4 py-4 rounded-2xl font-bold text-xl shadow-lg transition-all active:scale-95">Spiel starten</button>
-                </div>
+                <button onClick={startGame} className="w-full bg-purple-600 hover:bg-purple-500 text-white px-4 py-4 rounded-2xl font-bold text-xl shadow-lg transition-all active:scale-95">Spiel starten</button>
               </div>
           </fieldset>
         </div>

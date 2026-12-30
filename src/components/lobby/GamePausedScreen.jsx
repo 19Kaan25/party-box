@@ -1,17 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, Copy, DoorOpen, Gamepad2, LogOut, Users } from 'lucide-react';
+import { gameTitle } from '../../constants/games';
 
-const GAME_NAMES = {
-    STADT_LAND_FLUSS: 'Stadt Land Fluss',
-    CODENAMES: 'Codenames',
-    WERWOLF: 'Werwolf',
-    WER_BIN_ICH: 'Wer bin ich?',
-    IMPOSTER: 'Imposter',
-    FINTO: 'Finto',
-    ACTIVITY: 'Activity',
-    TABU: 'Tabu',
-    JEOPARDY: 'Jeopardy',
-};
 
 export default function GamePausedScreen({ lobby, user, onResume, onLeaveLobby }) {
     const [copied, setCopied] = useState(false);
@@ -42,7 +32,7 @@ export default function GamePausedScreen({ lobby, user, onResume, onLeaveLobby }
                             </p>
                             <h1 className="text-3xl font-black">Du pausierst dieses Spiel</h1>
                             <p className="mt-2 text-slate-400">
-                                {GAME_NAMES[lobby.currentGame] || 'Das Spiel'} läuft für die anderen weiter.
+                                {gameTitle(lobby.currentGame) || 'Das Spiel'} läuft für die anderen weiter.
                                 Du bleibst Mitglied der Lobby und kannst jederzeit wieder einsteigen.
                             </p>
                         </div>

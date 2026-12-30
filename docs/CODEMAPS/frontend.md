@@ -9,7 +9,7 @@ Stand: 11.12.2026. Kein Router, kein Redux/Context: vier Hooks in `App.jsx`, Pro
 | `src/main.jsx` | rendert `App`; im Dev-Server mit `?devLab=1` stattdessen das Entwicklungslabor |
 | `src/App.jsx` | ruft die Hooks auf, hält Profil-Dialog-Zustand, reicht alles an `GameRouter` |
 | `src/components/GameRouter.jsx` | ohne Lobby → `WelcomeScreen`; Lobby wartet → `LobbyWaitingScreen`; Spiel läuft → `switch (lobby.currentGame)` auf die Engine; Host weg → `GamePausedScreen` |
-| `src/components/GameHeader.jsx` | gemeinsamer Kopf über allen Engines (Spielmenü, Neustart, Verlassen) |
+| `src/components/GameHeader.jsx` | gemeinsamer Kopf über allen Engines: in den Einstellungen (`SETUP_PHASES` in `GameRouter`) oben links „← Lobby“ bzw. bei Codenames „← Teams“, rechts das Spielmenü (Neustart nur im laufenden Spiel). Beide Knöpfe klappen beim Scrollen auf das Symbol ein |
 
 ## Hooks (`src/hooks/`, TypeScript)
 
@@ -27,12 +27,19 @@ Stand: 11.12.2026. Kein Router, kein Redux/Context: vier Hooks in `App.jsx`, Pro
 
 | Ordner/Datei | Inhalt |
 |---|---|
-| `lobby/` | `WelcomeScreen` (Nickname, erstellen/beitreten), `LobbyWaitingScreen` (Spielerliste, Spielekatalog), `GamePausedScreen`, `HostOfflineBanner` (Host 30 s offline → „Partyleitung übernehmen“; hängt in `App.jsx`, gilt also in Lobby und allen Spielen) |
+| `lobby/` | `WelcomeScreen` (Nickname, erstellen/beitreten, Code aus `?lobby=`), `LobbyWaitingScreen` (Einladen, Spielerliste, Gesamtpunkte, Kacheln aus `constants/games.ts`), `GamePausedScreen`, `HostOfflineBanner` (Host 30 s offline → „Partyleitung übernehmen“; hängt in `App.jsx`, gilt also in Lobby und allen Spielen) |
 | `auth/` | `AuthMenu` (oben rechts), `ProfileModal` (Reiter Profil/Freunde/Einladungen), `AvatarCropModal` |
 | `friends/` | **`Avatar.jsx` (einzige Stelle, die ein Profilbild rendert)**, `FriendsPanel`, `InvitesPanel`, `InviteToasts` |
 | `RosterPanel.jsx` | Mitspielerliste der Ein-Handy-Modi und von Jeopardy am Fernseher (Gäste ohne Account) |
 | `InstallBanner.jsx` | Hinweis „Zum Startbildschirm hinzufügen“ |
 | `dev/DevPlayerLab.jsx` | nur Dev: mehrere Spieler in iframes (`?testSession=spieler-N`), per `postMessage` in eine Lobby |
+
+## Gemeinsame Daten und Helfer
+
+| Datei | Inhalt |
+|---|---|
+| `src/constants/games.ts` | Spielekatalog: Titel, Kurztext, Mindestspielerzahl (nur Anzeige), Symbol, Farbe. Neues Spiel hier eintragen |
+| `src/lib/inviteLink.ts` | Einladungslink `/?lobby=K7RM` bauen, auslesen, teilen |
 
 ## PWA
 
@@ -42,6 +49,8 @@ Stand: 11.12.2026. Kein Router, kein Redux/Context: vier Hooks in `App.jsx`, Pro
 
 ## Konventionen
 
-Tailwind inline, dunkles `slate-900`-Theme, `rounded-3xl`, Gradient-Buttons, `lucide-react`-Icons.
+Tailwind inline, dunkles `slate-900`-Theme, `rounded-3xl`, einfarbige Buttons, `lucide-react`-Icons.
+Überschriften mit `font-display` (Bricolage Grotesque, `src/assets/fonts/`, in `index.css` eingebunden). Banner am unteren
+Rand tragen `data-bottom-banner`, damit Seiten darunter Platz lassen können.
 Destruktive Aktionen mit `window.confirm`. Komponenten-Tests: Props + `vi.fn()`, Vorlage
 `lobby/GamePausedScreen.test.jsx`.

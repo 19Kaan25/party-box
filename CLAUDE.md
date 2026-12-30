@@ -181,7 +181,8 @@ ohnehin neu geschrieben werden (Engines: Supabase-Phasen 1–5). `pnpm typecheck
 - **Phasen-Rendering:** `if (gameState.phase === 'X') return (...)`, am Ende `return null`.
   **Alle Hooks ganz oben.**
 - **Bestätigungen:** `window.confirm(...)` für destruktive Aktionen.
-- **Styling:** Tailwind inline, dunkles `slate-900`-Theme, `rounded-3xl`-Karten, Gradient-Buttons.
+- **Styling:** Tailwind inline, dunkles `slate-900`-Theme, `rounded-3xl`-Karten, einfarbige Buttons (keine Verläufe),
+  Überschriften mit `font-display`, Spielfarben aus `constants/games.ts`.
 - **Einrückung** pro Datei beibehalten (meist 4 Space, `CodenamesEngine.jsx`/`StadtLandFlussEngine.jsx` 2 Space).
 
 ## Multiplayer-Modell

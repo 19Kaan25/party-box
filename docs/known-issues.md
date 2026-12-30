@@ -8,7 +8,10 @@ nicht neu ausmessen müssen, was hier schon belegt ist.
 ## 1. Spielerliste: Namen wurden auf 0 px gequetscht — GELÖST in Phase 0c
 
 **Datei:** [src/components/lobby/LobbyWaitingScreen.jsx](../src/components/lobby/LobbyWaitingScreen.jsx),
-Spielerzeile (`div.space-y-3 > div`)
+Spielerzeile (`ul > li`)
+
+> Seit 30.12.2026 behält der Namensblock mindestens 11rem (`grow basis-44`) statt immer die volle Zeile; passen die
+> Knöpfe nicht daneben, rutschen sie in die zweite Zeile. `overflow-wrap: anywhere` bleibt. Der Rest ist der alte Stand.
 
 **Symptom (behoben):** In der Lobby-Spielerliste war der Spielername
 unsichtbar. Der Text stand korrekt im DOM (`"Anna"`, `"Ben"`) und die

@@ -131,6 +131,8 @@ export default function useAuth() {
     // Verhindert, dass sich Neuanmeldung und SIGNED_OUT-Handler gegenseitig
     // ausloesen und dabei zwei anonyme Nutzer anlegen.
     const reauthing = useRef(false);
+    // Einmal-Token des Gastes: nimmt beim Anmelden seinen Platz in der Lobby mit.
+    const handoffToken = useRef<string | null>(null);
 
     /** Verwaiste Sitzung verwerfen und frisch anonym anmelden. */
     const ensureAnonymous = useCallback(async () => {
@@ -181,6 +183,15 @@ export default function useAuth() {
         const applySession = async (session: Session | null) => {
             if (!active) return;
             const currentUser = session?.user ?? null;
+
+            // Vor setUser: Sobald die neue Identitaet gilt, sucht useLobby deren Mitgliedschaft.
+            if (handoffToken.current && currentUser && !currentUser.is_anonymous) {
+                const token = handoffToken.current;
+                handoffToken.current = null;
+                const { error: err } = await supabase.rpc('finish_lobby_handoff', { p_token: token });
+                if (err) console.error('Platz in der Lobby konnte nicht mitgenommen werden:', err);
+                if (!active) return;
+            }
 
             // Kompatibilitaets-Alias: Komponenten und Engines lesen an 54
             // Stellen user.uid und user.isAnonymous (Firebase-Konvention).
@@ -294,9 +305,16 @@ export default function useAuth() {
         setAuthActionLoading(true);
         setError(null);
         try {
+            if (user?.isAnonymous) {
+                const { data, error: err } = await supabase.rpc('begin_lobby_handoff');
+                // Kein Grund, die Anmeldung abzubrechen: ohne Token geht nur der Platz verloren.
+                if (err) console.error('Platz in der Lobby konnte nicht vorgemerkt werden:', err);
+                handoffToken.current = data;
+            }
             const { error: err } = await supabase.auth.signInWithPassword({ email, password });
             if (err) throw err;
         } catch (err) {
+            handoffToken.current = null;
             setError(mapAuthError(err as ErrorLike, 'Anmeldung'));
             if (isStaleSession(err as ErrorLike)) await ensureAnonymous();
         } finally {
