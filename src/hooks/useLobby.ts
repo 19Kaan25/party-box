@@ -104,6 +104,8 @@ export default function useLobby(
     user: AppUser | null,
     userData: UserData | null,
     updateUserProfile: (name: string | null, avatarPath: string | null) => Promise<void>,
+    /** Waehrend der Anmeldung wechselt die Identitaet: kurz ist weder Gast noch Account sicher Mitglied. */
+    switchingAccount = false,
 ) {
     const [lobbyRow, setLobbyRow] = useState<LobbyRow | null>(null);
     const [members, setMembers] = useState<MemberRow[]>([]);
@@ -131,6 +133,7 @@ export default function useLobby(
     // Verlassen sofort umspringt statt erst beim naechsten Schlag.
     usePresenceHeartbeat(user, lobbyId);
     const leavingRef = useRef(false);
+    const switchingRef = useRef(false);
     const patchSeq = useRef(0);
     // Von der Realtime-Subscription gesetzt, damit ein bestaetigter eigener
     // Patch das Nachladen selbst anstossen kann.
@@ -280,7 +283,7 @@ export default function useLobby(
         let queued = false;
 
         const refetch = async () => {
-            if (leavingRef.current) return;
+            if (leavingRef.current || switchingRef.current) return;
             if (inFlight) { queued = true; return; }
 
             inFlight = true;
@@ -290,6 +293,7 @@ export default function useLobby(
             } finally {
                 inFlight = false;
             }
+            if (!ok && switchingRef.current) return;
             if (!ok) return clearLobby('Du bist nicht mehr in dieser Lobby.');
             if (queued) { queued = false; refetch(); }
         };
@@ -315,6 +319,12 @@ export default function useLobby(
             supabase.removeChannel(channel);
         };
     }, [lobbyId, user?.id, fetchLobbyState, clearLobby]);
+
+    // Nach dem Kontowechsel einmal neu laden, die Refetches dazwischen wurden uebersprungen.
+    useEffect(() => {
+        switchingRef.current = switchingAccount;
+        if (!switchingAccount) refetchRef.current?.();
+    }, [switchingAccount]);
 
     // -----------------------------------------------------------------
     // Kompatibilitaets-Objekt in der alten Firestore-Form. Dadurch bleiben

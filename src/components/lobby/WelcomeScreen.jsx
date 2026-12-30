@@ -38,12 +38,9 @@ export default function WelcomeScreen({
             <main className="w-full max-w-md">
                 {/* Der Pinguin steht auf der Kante der Karte. */}
                 <div className="flex items-end justify-between gap-2 pl-1 pr-5">
-                    <div className="pb-6">
-                        <h1 className="font-display text-6xl font-extrabold leading-[0.88] tracking-tight">
-                            Party<br /><span className="text-pink-400">Box</span>
-                        </h1>
-                        <p className="mt-3 text-slate-300">Neun Spiele, jeder am eigenen Handy.</p>
-                    </div>
+                    <h1 className="pb-8 font-display text-6xl font-extrabold leading-[0.88] tracking-tight sm:text-7xl">
+                        Party<br /><span className="text-pink-400">Box</span>
+                    </h1>
                     <img src={penguin} alt="" width="196" height="259" className="-mb-3 h-40 w-auto shrink-0" />
                 </div>
 
@@ -87,12 +84,9 @@ export default function WelcomeScreen({
                     </form>
                 </div>
 
-                <div className="mt-6 flex flex-col gap-2">
-                    <p className="text-balance text-center text-sm text-slate-300">Noch keine Lobby? Mach eine auf und lade die anderen ein.</p>
-                    <button type="button" onClick={handleCreateLobby} className={`${BUTTON} w-full bg-violet-600 hover:bg-violet-500`}>
-                        Neue Lobby erstellen
-                    </button>
-                </div>
+                <button type="button" onClick={handleCreateLobby} className={`${BUTTON} mt-4 w-full bg-violet-600 hover:bg-violet-500`}>
+                    Neue Lobby erstellen
+                </button>
             </main>
         </div>
     );

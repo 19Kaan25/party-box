@@ -2,11 +2,12 @@
   "id": "/",
   "name": "PartyBox",
   "short_name": "PartyBox",
-  "description": "Fünf Minispiele für die Runde im selben Raum.",
+  "description": "Partyspiele für die Runde im selben Raum.",
   "lang": "de",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "launch_handler": { "client_mode": "navigate-existing" },
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "icons": [

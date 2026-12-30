@@ -181,10 +181,8 @@ export default function LobbyWaitingScreen({
 
                     {/* Spielekatalog */}
                     <section className="lg:col-span-2">
-                        <h3 className="font-display text-2xl font-bold">Spiele</h3>
-                        <p className="mb-3 text-slate-300">
-                            {isHost ? 'Tippe auf ein Spiel, um es einzurichten.' : 'Der Host sucht gleich ein Spiel aus.'}
-                        </p>
+                        <h3 className="mb-3 font-display text-2xl font-bold">Spiele</h3>
+                        {!isHost && <p className="-mt-2 mb-3 text-slate-300">Der Host sucht ein Spiel aus.</p>}
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                             {GAMES.map((game) => (
                                 <GameCard
