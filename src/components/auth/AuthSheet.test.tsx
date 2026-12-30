@@ -15,7 +15,7 @@ function renderSheet(props = {}, auth = {}) {
     const onClose = vi.fn();
     const onDone = vi.fn();
     const element = (extra = {}) => (
-        <AuthSheet authLogic={{ ...authLogic, ...extra } as never} push={{ status: 'unsupported' } as never}
+        <AuthSheet authLogic={{ ...authLogic, ...extra } as never}
             nickname="Jörg" view="register" onView={vi.fn()} onClose={onClose} onDone={onDone} {...props} />
     );
     const { rerender } = render(element());
@@ -23,7 +23,7 @@ function renderSheet(props = {}, auth = {}) {
 }
 
 test('Registrieren: Name vorgeschlagen, dann Passwort, E-Mail bleibt freiwillig', async () => {
-    const { setUsername, register, update } = renderSheet();
+    const { setUsername, register, onDone, update } = renderSheet();
     expect(screen.getByLabelText('Benutzername')).toHaveValue('Joerg');
     await userEvent.click(screen.getByRole('button', { name: 'Weiter' }));
     expect(setUsername).toHaveBeenCalledWith('Joerg');
@@ -36,8 +36,7 @@ test('Registrieren: Name vorgeschlagen, dann Passwort, E-Mail bleibt freiwillig'
 
     await userEvent.type(screen.getByLabelText('Passwort'), 'geheim{Enter}');
     expect(register).toHaveBeenCalledWith('geheim', '');
-    expect(await screen.findByRole('button', { name: 'Kopieren' })).toBeInTheDocument();
-    expect(screen.getByText('Joerg#4711')).toBeInTheDocument();
+    expect(onDone).toHaveBeenCalled();
 });
 
 test('derselbe Name wird nicht noch einmal gesetzt, sonst wechselt der Code', async () => {
@@ -52,6 +51,14 @@ test('Passwörter unter 6 Zeichen gehen nicht', async () => {
     await userEvent.click(screen.getByRole('button', { name: 'Weiter' }));
     await userEvent.type(screen.getByLabelText('Passwort'), '12345');
     expect(screen.getByRole('button', { name: 'Account erstellen' })).toBeDisabled();
+});
+
+test('eine ungültige E-Mail beim Registrieren schluckt nicht der Browser', async () => {
+    const { register } = renderSheet({}, { userData: { name: 'Jörg', username: 'Joerg', handle: 'Joerg#4711' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    await userEvent.type(screen.getByLabelText('E-Mail (freiwillig)'), 'quatsch');
+    await userEvent.type(screen.getByLabelText('Passwort'), 'geheim{Enter}');
+    expect(register).toHaveBeenCalledWith('geheim', 'quatsch');
 });
 
 test('Anmelden mit Name#1234 und Enter', async () => {

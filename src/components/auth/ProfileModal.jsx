@@ -65,6 +65,7 @@ export default function ProfileModal({ authLogic, friendsLogic, inLobby, memberI
 
     const startEditName = () => {
         setError(null);
+        setEmailDraft(null);
         setNameDraft(userData?.username || '');
         setEditingName(true);
     };
@@ -81,6 +82,12 @@ export default function ProfileModal({ authLogic, friendsLogic, inLobby, memberI
         e.preventDefault();
         if (await setEmail(emailDraft)) setEmailDraft(null);
     };
+
+    const removeEmail = () => {
+        if (window.confirm('E-Mail entfernen? Ohne sie kannst du dein Passwort nicht zurücksetzen.')) setEmail('');
+    };
+
+    const problem = error && <p role="alert" className="mt-2 rounded-xl bg-red-500/15 p-3 text-red-200">{error}</p>;
 
     // Benutzername zuerst: der steht direkt daneben. Der Profilname ist bis
     // zur ersten Lobby der Trigger-Default "Spieler" -- ein "S" neben
@@ -100,11 +107,11 @@ export default function ProfileModal({ authLogic, friendsLogic, inLobby, memberI
                             key={key}
                             onClick={() => { setTab(key); setError(null); }}
                             aria-pressed={tab === key}
-                            className={`min-h-11 rounded-xl px-3 text-sm font-bold transition-colors ${tab === key ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'}`}
+                            className={`relative min-h-11 rounded-xl px-3 text-sm font-bold transition-colors ${tab === key ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'}`}
                         >
                             {label}
                             {badge > 0 && (
-                                <span className="ml-2 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold">
+                                <span className="absolute -right-1 -top-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold">
                                     {badge}
                                 </span>
                             )}
@@ -173,6 +180,7 @@ export default function ProfileModal({ authLogic, friendsLogic, inLobby, memberI
                                         <p className="mt-1.5 text-sm text-slate-300">
                                             3 bis 20 Buchstaben, Ziffern oder _. Der Code dahinter ändert sich mit, zum Anmelden gilt dann nur noch der neue Name.
                                         </p>
+                                        {problem}
                                         <div className="mt-2 flex gap-2">
                                             <button type="submit" disabled={authActionLoading || !nameValid} className={PRIMARY}>Speichern</button>
                                             <button type="button" onClick={() => { setEditingName(false); setError(null); }} className={LINK}>Abbrechen</button>
@@ -195,14 +203,17 @@ export default function ProfileModal({ authLogic, friendsLogic, inLobby, memberI
                                         <button onClick={() => { setError(null); setEditingName(false); setEmailDraft(email ?? ''); }} className={`-ml-2 ${LINK}`}>
                                             {email ? 'Ändern' : 'E-Mail hinzufügen'}
                                         </button>
+                                        {email && <button onClick={removeEmail} disabled={authActionLoading} aria-label="E-Mail entfernen" className={LINK}>Entfernen</button>}
+                                        {!editingName && problem}
                                     </>
                                 ) : (
-                                    <form onSubmit={saveEmail}>
+                                    <form onSubmit={saveEmail} noValidate>
                                         <input
                                             type="email" aria-label="E-Mail" value={emailDraft} onChange={(e) => setEmailDraft(e.target.value)}
                                             autoFocus autoComplete="email" className={FIELD}
                                         />
                                         <p className="mt-1.5 text-sm text-slate-300">Nur damit kannst du dein Passwort zurücksetzen.</p>
+                                        {problem}
                                         <div className="mt-2 flex gap-2">
                                             <button type="submit" disabled={authActionLoading || !emailDraft.trim()} className={PRIMARY}>Speichern</button>
                                             <button type="button" onClick={() => { setEmailDraft(null); setError(null); }} className={LINK}>Abbrechen</button>
@@ -210,7 +221,6 @@ export default function ProfileModal({ authLogic, friendsLogic, inLobby, memberI
                                     </form>
                                 )}
                             </section>
-                            {error && <p role="alert" className="mb-6 rounded-xl bg-red-500/15 p-3 text-red-200">{error}</p>}
 
                             <div className="mb-6"><PushCard push={push} /></div>
 

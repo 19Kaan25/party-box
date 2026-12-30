@@ -40,6 +40,27 @@ test('jede Einladung löst eine Mitteilung aus und merkt sich das Ergebnis', asy
     expect(result.current.invited.ben.push).toBe('no_device');
 });
 
+test('lädt beim Öffnen der Freundesliste und sobald jemand die Lobby betritt oder verlässt', async () => {
+    const { rerender } = renderHook(({ open, ids }) => useFriends({ id: 'me' }, 'lobby-1', open, ids),
+        { initialProps: { open: false, ids: ['me', 'ben'] } });
+    await waitFor(() => expect(loads()).toBe(1));
+    await act(async () => rerender({ open: true, ids: ['me', 'ben'] }));
+    expect(loads()).toBe(2);
+    await act(async () => rerender({ open: true, ids: ['me', 'ben'] }));
+    expect(loads()).toBe(2);
+    await act(async () => rerender({ open: true, ids: ['me'] }));
+    expect(loads()).toBe(3);
+});
+
+test('wer beigetreten ist und wieder geht, lässt sich sofort neu einladen', async () => {
+    const { result, rerender } = renderHook(({ ids }) => useFriends({ id: 'me' }, 'lobby-1', false, ids), { initialProps: { ids: ['me'] } });
+    await act(async () => { await result.current.inviteToLobby('ben'); });
+    expect(result.current.invited.ben).toBeDefined();
+    rerender({ ids: ['me', 'ben'] });
+    rerender({ ids: ['me'] });
+    expect(result.current.invited.ben).toBeUndefined();
+});
+
 test('eine gescheiterte Einladung verschickt nichts', async () => {
     const { result } = await setup();
     rpc.mockResolvedValue({ data: null, error: { message: 'ALREADY_IN_LOBBY' } });

@@ -30,6 +30,10 @@ const HIDDEN_DOMAIN = '@konto.partybox.local';
 export const ownEmail = (user: { email?: string } | null) =>
     user?.email && !user.email.endsWith(HIDDEN_DOMAIN) ? user.email : null;
 
+/** Wie in public.set_account_email(). */
+export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const EMAIL_WRONG = 'Bitte gib eine gültige E-Mail-Adresse ein.';
+
 /** Muss mit der Pruefung in public.set_username() uebereinstimmen. */
 export const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 export const MAX_DISPLAY_NAME = 20;
@@ -59,7 +63,7 @@ function mapAuthError(err: ErrorLike, kontext: string): string {
             return `Passwort zu schwach: ${msg}`;
         case 'email_address_invalid':
         case 'validation_failed':
-            return 'Bitte gib eine gültige E-Mail-Adresse ein.';
+            return EMAIL_WRONG;
         case 'over_email_send_rate_limit':
             return 'Zu viele E-Mails in kurzer Zeit. Bitte warte eine Stunde und versuche es erneut.';
         case 'over_request_rate_limit':
@@ -98,7 +102,7 @@ function mapRpcError(err: ErrorLike, fallback: string): string {
     if (msg.includes('PROFILE_NOT_FOUND')) {
         return 'Dein Profil wurde nicht gefunden. Bitte lade die Seite neu.';
     }
-    if (msg.includes('EMAIL_INVALID')) return 'Bitte gib eine gültige E-Mail-Adresse ein.';
+    if (msg.includes('EMAIL_INVALID')) return EMAIL_WRONG;
     if (msg.includes('EMAIL_TAKEN')) return 'Diese E-Mail-Adresse wird bereits verwendet.';
     return fallback;
 }
@@ -276,6 +280,7 @@ export default function useAuth() {
     // -----------------------------------------------------------------
     const register = async (password: string, email: string): Promise<boolean> => {
         if (!user) return false;
+        if (email.trim() && !EMAIL_RE.test(email.trim())) { setError(EMAIL_WRONG); return false; }
         setAuthActionLoading(true);
         setError(null);
         try {
@@ -337,7 +342,7 @@ export default function useAuth() {
         }
     };
 
-    /** E-Mail nachtragen oder aendern. */
+    /** E-Mail nachtragen oder aendern, leer = entfernen. */
     const setEmail = async (email: string): Promise<boolean> => {
         setAuthActionLoading(true);
         setError(null);
@@ -352,6 +357,7 @@ export default function useAuth() {
     };
 
     const requestPasswordReset = async (email: string): Promise<boolean> => {
+        if (!EMAIL_RE.test(email)) { setError(EMAIL_WRONG); return false; }
         setAuthActionLoading(true);
         setError(null);
         try {

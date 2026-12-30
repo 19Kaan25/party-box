@@ -33,7 +33,7 @@ Details und die Falle „altes Startbildschirm-Symbol repariert sich nicht":
 Web Push (VAPID), bewusst **kein** Firebase Cloud Messaging. Anlässe: Lobby-Einladung, Freundschaftsanfrage,
 Beitrittsanfrage, immer, auch wenn die Person online ist (wer die App wegwischt, gilt noch 90 Sekunden als online).
 
-- **Einschalten:** `usePushNotifications.ts` (in `App.jsx`), Anzeige `PushCard.tsx`: nach dem Registrieren und in der
+- **Einschalten:** `usePushNotifications.ts` (in `App.jsx`), Anzeige `PushCard.tsx`: in der
   Freundesliste einmalig (`push-card-dismissed`), im Profil immer. Nur mit Account. Ist die Erlaubnis da, erneuert der Hook
   das Abo bei jedem Start still, auch nach einem Wechsel des VAPID-Schlüssels. Ohne `VITE_VAPID_PUBLIC_KEY` erscheint nichts.
 - **Abmelden** nimmt das Gerät mit (`removeSubscription`), sonst kämen Mitteilungen des alten Accounts weiter an.

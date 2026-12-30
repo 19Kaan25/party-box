@@ -23,7 +23,7 @@ const PUSH_TEXT = { sent: 'Mitteilung geschickt', no_device: 'hat Mitteilungen n
 const pushText = (entry: Outgoing) => entry.push && PUSH_TEXT[entry.push];
 
 const statusText = (p: Friend, here: boolean) =>
-    here ? 'in deiner Lobby' : p.in_lobby ? 'in einer anderen Lobby' : p.online ? 'online' : relativeTimeDe(p.last_seen_at);
+    here ? 'in deiner Lobby' : p.in_lobby ? 'in einer Lobby' : p.online ? 'online' : relativeTimeDe(p.last_seen_at);
 
 interface Props {
     friendsLogic: ReturnType<typeof useFriends>;
@@ -69,7 +69,7 @@ export default function FriendsPanel({ friendsLogic, ownHandle, inLobby, memberI
                     {incoming.map((p) => (
                         <Row key={p.id} person={p}>
                             <button onClick={() => respond(p.id, true)} disabled={busy} className={SMALL}>Annehmen</button>
-                            <button onClick={() => respond(p.id, false)} disabled={busy} aria-label="Ablehnen" title="Ablehnen" className={ICON}><X size={20} /></button>
+                            <button onClick={() => respond(p.id, false)} disabled={busy} aria-label="Ablehnen" title="Ablehnen" className={`-mr-3 ${ICON}`}><X size={20} /></button>
                         </Row>
                     ))}
                 </Section>
@@ -185,8 +185,9 @@ function Row({ person, online, note, result, problem, children }: {
                 <Avatar person={person} size="w-10 h-10" />
                 {online && <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-slate-800 bg-green-400" />}
             </div>
-            <div className="min-w-0 grow pl-1 leading-tight">
-                <p className="font-bold [overflow-wrap:anywhere]">{handleOf(person)}</p>
+            {/* basis-0: Lange Namen und Texte brechen hier um, die Knöpfe bleiben daneben. */}
+            <div className="min-w-0 grow basis-0 pl-1 leading-tight">
+                <p className="font-bold [overflow-wrap:anywhere]">{person.username}<wbr />#{person.discriminator}</p>
                 {note && <p className="text-sm text-slate-300">{note}</p>}
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1">{children}</div>

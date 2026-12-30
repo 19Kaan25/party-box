@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import useAuth from './hooks/useAuth';
 import useLobby from './hooks/useLobby';
 import useFriends, { answeredInvite } from './hooks/useFriends';
+import { copyText } from './lib/clipboard';
 import usePushNotifications from './hooks/usePushNotifications';
 
 import AuthSheet from './components/auth/AuthSheet';
@@ -62,7 +63,8 @@ export default function App() {
   // Freunde- und Einladungen-Reiter pollen nur, solange einer von beiden
   // offen ist -- Freunde fuer den Online-Status, Einladungen dafuer, dass
   // eine inzwischen abgelaufene Einladung auch ohne Neuladen verschwindet.
-  const friendsLogic = useFriends(user, lobbyLogic.lobbyId, profileTab === 'freunde' || profileTab === 'einladungen');
+  const memberIds = lobbyLogic.currentLobby?.players.map((p) => p.id) ?? [];
+  const friendsLogic = useFriends(user, lobbyLogic.lobbyId, profileTab === 'freunde' || profileTab === 'einladungen', memberIds);
 
   const { joinLobby } = lobbyLogic;
   const { refresh, invites, joinAsked } = friendsLogic;
@@ -112,12 +114,10 @@ export default function App() {
   }
 
   // Globale UI-Handler
-  const handleCopy = () => {
-    if (navigator.clipboard && lobbyLogic.lobbyCode) {
-      navigator.clipboard.writeText(lobbyLogic.lobbyCode).catch(() => {});
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+  const handleCopy = async () => {
+    if (!lobbyLogic.lobbyCode || !await copyText(lobbyLogic.lobbyCode)) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const uiProps = {
@@ -142,7 +142,7 @@ export default function App() {
                 authLogic={authLogic}
                 friendsLogic={friendsLogic}
                 inLobby={!!lobbyLogic.lobbyId}
-                memberIds={lobbyLogic.currentLobby?.players.map((p) => p.id) ?? []}
+                memberIds={memberIds}
                 push={push}
                 initialTab={profileTab}
                 onClose={() => setProfileTab(null)}
@@ -159,7 +159,6 @@ export default function App() {
         {(auth || authLogic.recoveryMode) && (
             <AuthSheet
                 authLogic={authLogic}
-                push={push}
                 nickname={lobbyLogic.playerName}
                 view={authLogic.recoveryMode ? 'recovery' : auth.view}
                 onView={(view) => setAuth((prev) => ({ ...prev, view }))}

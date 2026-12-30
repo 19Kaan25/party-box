@@ -23,8 +23,7 @@ async function register(page: Page, username: string): Promise<string> {
     const handle = await page.getByLabel('Dein Name').inputValue();
     await page.getByLabel('Passwort', { exact: true }).fill('partybox-e2e');
     await page.getByRole('button', { name: 'Account erstellen' }).click();
-    await expect(page.getByRole('heading', { name: 'Dein Account ist fertig' })).toBeVisible();
-    await page.getByRole('button', { name: 'Fertig' }).click();
+    await expect(page.getByRole('heading', { name: 'Account erstellen' })).toBeHidden();
     return handle;
 }
 
@@ -99,11 +98,22 @@ test('Account ohne E-Mail, Freund werden, einladen, beitreten, E-Mail nachtragen
     await card.getByRole('button', { name: 'Beitreten' }).click();
     await expect(tom.getByRole('heading', { name: 'Spieler (2)' })).toBeVisible();
 
+    // Geht Tom ins Hauptmenü, steht er bei Mia sofort nicht mehr in einer Lobby und lässt sich neu einladen.
+    const tomRow = mia.getByRole('dialog').locator('li', { hasText: tomName });
+    await expect(tomRow).toContainText('in deiner Lobby');
+    tom.once('dialog', (d) => d.accept());
+    await tom.getByRole('button', { name: 'Lobby verlassen' }).click();
+    await expect(tomRow).toContainText('online');
+    await expect(tomRow.getByRole('button', { name: 'Einladen' })).toBeEnabled();
+
     // E-Mail nachtragen, abmelden, mit dem Namen und dann mit der E-Mail wieder anmelden.
     const email = `e2e-${Date.now()}@partybox.local`;
     const profile = tom.getByRole('button', { name: tomName });
     await profile.click();
     await tom.getByRole('button', { name: 'E-Mail hinzufügen' }).click();
+    await tom.getByLabel('E-Mail', { exact: true }).fill('quatsch');
+    await tom.getByRole('button', { name: 'Speichern' }).click();
+    await expect(tom.getByRole('alert')).toContainText('gültige E-Mail');
     await tom.getByLabel('E-Mail', { exact: true }).fill(email);
     await tom.getByRole('button', { name: 'Speichern' }).click();
     await expect(tom.getByText(email)).toBeVisible();
@@ -112,4 +122,7 @@ test('Account ohne E-Mail, Freund werden, einladen, beitreten, E-Mail nachtragen
         await login(tom, nameOrEmail, 'partybox-e2e');
         await profile.click();
     }
+    tom.once('dialog', (d) => d.accept());
+    await tom.getByRole('button', { name: 'E-Mail entfernen' }).click();
+    await expect(tom.getByRole('button', { name: 'E-Mail hinzufügen' })).toBeVisible();
 });

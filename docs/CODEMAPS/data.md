@@ -13,6 +13,7 @@ Betrieb (lokal starten, Migration ausrollen): [RUNBOOK.md](../RUNBOOK.md).
 | `firestoreBridge.ts` | `db`/`doc`/`updateDoc`/`arrayUnion` für die Engines → RPC `legacy_apply_patch`. `TRANSITIONAL` |
 | `sendPush.ts` | ruft `api/send-push` auf, liefert `sent`/`no_device`/`failed` |
 | `handle.ts` | `parseHandle` (Name#1234 aus beliebigem Text), `suggestUsername` |
+| `clipboard.ts` | `copyText`, auch ohne HTTPS |
 | `qr.ts` | QR-Code aus einem Bild lesen |
 
 **Regel:** Schreibzugriffe nur über RPCs bzw. `legacy_apply_patch`, nie direkt auf Tabellen
@@ -65,7 +66,7 @@ Fehler kommen als `raise exception 'UPPER_SNAKE_TOKEN'`; die Hooks übersetzen s
 
 ## Migrationen und Prüfskripte
 
-- `supabase/migrations/` (27 Stück), Name `YYYYMMDDHHMMSS_beschreibung.sql`. Nach einer neuen
+- `supabase/migrations/` (28 Stück), Name `YYYYMMDDHHMMSS_beschreibung.sql`. Nach einer neuen
   Migration: `pnpm db:reset && pnpm db:types`, beides committen.
 - `supabase/seed.sql`: nur lokal (Anna#1111, Ben#2222, befreundet).
 - `scripts/verify-*.sql` und `verify-phase0b/c.mjs`: `pnpm db:verify` gegen das **lokale** Supabase.

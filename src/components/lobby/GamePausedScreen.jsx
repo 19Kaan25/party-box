@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, Copy, DoorOpen, Gamepad2, LogOut, Users } from 'lucide-react';
 import { gameTitle } from '../../constants/games';
+import { copyText } from '../../lib/clipboard';
 
 
 export default function GamePausedScreen({ lobby, user, onResume, onLeaveLobby }) {
@@ -9,12 +10,10 @@ export default function GamePausedScreen({ lobby, user, onResume, onLeaveLobby }
     const isPlaying = (player) => !optedOut[player.id] || player.id === lobby.hostId;
     const activeCount = lobby.players.filter(isPlaying).length;
 
-    const copyCode = () => {
-        if (!navigator.clipboard) return;
-        navigator.clipboard.writeText(lobby.id).then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-        }).catch(() => {});
+    const copyCode = async () => {
+        if (!await copyText(lobby.id)) return;
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
     };
 
     const leave = () => {

@@ -16,7 +16,7 @@ export type JoinRequest = RpcReturns<'list_my_join_requests'>[number];
  *  45 Sekunden pro Freund und laesst sich per postgres_changes nicht auf eine
  *  Liste filtern -- also nachladen statt abonnieren, aber nur solange
  *  jemand hinschaut. */
-const POLL_MS = 30_000;
+const POLL_MS = 10_000;
 
 /** Wie lange eine Lobby-Einladungs-Rueckmeldung (z. B. "bereits eingeladen")
  *  neben dem betroffenen Freund stehen bleibt, bevor sie von selbst
@@ -60,6 +60,8 @@ export default function useFriends(
     user: { id: string } | null | undefined,
     lobbyId: string | null,
     panelOpen: boolean,
+    /** Wer in der eigenen Lobby sitzt. */
+    memberIds: string[] = [],
 ) {
     const [friends, setFriends] = useState<Friend[]>([]);
     const [invites, setInvites] = useState<LobbyInvite[]>([]);
@@ -110,6 +112,14 @@ export default function useFriends(
         setInvited({});
     }
 
+    // Wer beigetreten ist, hat die Einladung verbraucht: Geht er wieder, darf man ihn sofort neu einladen.
+    const memberKey = memberIds.join();
+    const [seenMembers, setSeenMembers] = useState(memberKey);
+    if (seenMembers !== memberKey) {
+        setSeenMembers(memberKey);
+        setInvited((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !memberIds.includes(id))));
+    }
+
     const refresh = useCallback(async () => {
         if (!user?.id) return;
         const [f, i, j] = await Promise.all([
@@ -155,13 +165,14 @@ export default function useFriends(
         };
     }, [user?.id, refresh]);
 
-    // Der Online-Status altert im Hintergrund weiter; nur dafuer wird
-    // gepollt, und nur bei offenem Reiter.
+    // Wer online oder in einer Lobby ist, meldet kein Realtime-Ereignis: beim Oeffnen, bei jedem
+    // Kommen und Gehen in der Lobby und dann regelmaessig nachladen, nur bei offenem Reiter.
     useEffect(() => {
         if (!panelOpen || !user?.id) return undefined;
+        refresh();
         const timer = setInterval(refresh, POLL_MS);
         return () => clearInterval(timer);
-    }, [panelOpen, user?.id, refresh]);
+    }, [panelOpen, user?.id, refresh, memberKey]);
 
     // Mit friends als Ausloeser: Wer gerade eine Anfrage bekam, verschwindet aus der Liste.
     useEffect(() => {

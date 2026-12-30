@@ -48,7 +48,8 @@ aufzurufen würde den Cache-Buster verlieren). `url` gewinnt, wenn beides
 - **Anmelden per Name:** RPC `login_email` prüft das Passwort und gibt nur dann die Adresse zurück, danach folgt die normale
   Anmeldung. 10 Fehlversuche sperren den Weg für 15 Minuten (`login_attempts`), mit der E-Mail geht es weiter.
 - **E-Mail nachtragen** über RPC `set_account_email`, nicht `auth.updateUser`: das verschickt bei bestehenden Accounts immer eine
-  Bestätigungsmail und scheitert an der unsichtbaren Adresse (`email_address_invalid`).
+  Bestätigungsmail und scheitert an der unsichtbaren Adresse (`email_address_invalid`). Ein leerer Wert entfernt die E-Mail,
+  der Account bekommt dann wieder die unsichtbare Adresse.
 - Ein neuer Benutzername bekommt einen neuen Code. Zum Anmelden gilt danach nur noch der neue Name.
 
 ## Freunde, Einladungen, Beitrittsanfragen
@@ -65,4 +66,6 @@ aufzurufen würde den Cache-Buster verlieren). `url` gewinnt, wenn beides
 - **Beitrittsanfragen:** Ein Ja legt eine normale Einladung an (`respond_join_request`). Wer in den letzten 10 Minuten selbst
   gefragt hat, tritt damit sofort bei (`answeredInvite`). Anfragen verfallen nach 2 Stunden.
 - **Nachladen:** `useFriends` lädt bei jedem `SUBSCRIBED` und beim Zurückkommen in die App, Realtime liefert Verpasstes nicht nach.
+  Online und „in einer Lobby“ melden kein Ereignis: Die offene Liste lädt beim Öffnen, bei jedem Kommen und Gehen in der eigenen
+  Lobby und alle 10 Sekunden. `in_lobby` kommt aus `lobby_members`, nicht aus dem Herzschlag.
 - Meldungen zu einer Einladung hängen am jeweiligen Freund (`inviteErrors`, `invited`), nicht am gemeinsamen `error`.

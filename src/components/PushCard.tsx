@@ -8,8 +8,8 @@ const DISMISSED = 'push-card-dismissed';
 const readDismissed = () => { try { return localStorage.getItem(DISMISSED) === '1'; } catch { return false; } };
 
 /**
- * Fragt nach Mitteilungen. Mit `once` nur bis zum ersten „Nicht jetzt“ (Freundesliste, nach dem
- * Registrieren), ohne zeigt sie im Profil immer den Stand.
+ * Fragt nach Mitteilungen. Mit `once` nur bis zum ersten „Nicht jetzt“ (Freundesliste),
+ * ohne zeigt sie im Profil immer den Stand.
  */
 export default function PushCard({ push, once = false }: { push: Push; once?: boolean }) {
     const [dismissed, setDismissed] = useState(readDismissed);

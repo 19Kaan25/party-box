@@ -97,6 +97,21 @@ begin
   v_msg := pg_temp.error_of($q$select public.set_account_email('eins@example.org')$q$);
   assert v_msg = 'EMAIL_TAKEN', '18: ' || v_msg;
 
+  -- E-Mail entfernen
+  perform pg_temp.act_as(1);
+  assert public.set_account_email('') = pg_temp.uid(1) || '@konto.partybox.local', '21 leer entfernt';
+  assert (select email from auth.identities where user_id = pg_temp.uid(1)) = pg_temp.uid(1) || '@konto.partybox.local', '22 Identitaet zieht mit';
+  assert public.login_email('Verify', '0001', 'richtig1') = pg_temp.uid(1) || '@konto.partybox.local', '23 Name-Login geht weiter';
+
+  -- "in Lobby" faellt mit dem Austritt weg, ohne auf den naechsten Herzschlag zu warten.
+  perform public.touch_presence(v_lobby);
+  perform pg_temp.act_as(3);
+  assert (select in_lobby from public.list_friends() where id = pg_temp.uid(1)), '24 Freund ist in einer Lobby';
+  perform pg_temp.act_as(1);
+  perform public.leave_lobby(v_lobby);
+  perform pg_temp.act_as(3);
+  assert (select online and not in_lobby from public.list_friends() where id = pg_temp.uid(1)), '25 im Hauptmenue: online, nicht in Lobby';
+
   assert not has_function_privilege('anon', 'public.login_email(text, text, text)', 'execute'), '19 anon';
   assert not has_table_privilege('authenticated', 'public.login_attempts', 'select'), '20 Tabelle lesbar';
 end $$;

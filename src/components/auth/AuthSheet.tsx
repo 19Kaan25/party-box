@@ -2,12 +2,9 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import type useAuth from '../../hooks/useAuth';
 import { USERNAME_RE } from '../../hooks/useAuth';
-import type { Push } from '../../hooks/usePushNotifications';
 import { suggestUsername } from '../../lib/handle';
 import Sheet from '../Sheet';
-import PushCard from '../PushCard';
 import { FIELD, LINK, PRIMARY } from '../ui';
-import CopyName from './CopyName';
 
 export type AuthView = 'login' | 'register' | 'reset' | 'recovery';
 const MIN_PASSWORD = 6;
@@ -17,7 +14,6 @@ const TITLES: Record<AuthView, string> = {
 
 interface Props {
     authLogic: ReturnType<typeof useAuth>;
-    push: Push;
     nickname: string;
     view: AuthView;
     onView: (view: AuthView) => void;
@@ -27,10 +23,10 @@ interface Props {
 }
 
 /** Anmelden, Registrieren, Passwort zurücksetzen. */
-export default function AuthSheet({ authLogic, push, nickname, view, onView, onClose, onDone }: Props) {
+export default function AuthSheet({ authLogic, nickname, view, onView, onClose, onDone }: Props) {
     const { userData, authActionLoading: busy, error, setError } = authLogic;
     const [username, setUsername] = useState(() => userData?.username ?? suggestUsername(nickname));
-    const [step, setStep] = useState<'name' | 'password' | 'done'>('name');
+    const [step, setStep] = useState<'name' | 'password'>('name');
     const [login, setLogin] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -44,19 +40,18 @@ export default function AuthSheet({ authLogic, push, nickname, view, onView, onC
         // Derselbe Name noch einmal würde einen neuen Code würfeln.
         if (name === userData?.username || await authLogic.setUsername(name)) setStep('password');
     });
-    const register = onSubmit(async () => { if (await authLogic.register(password, email)) setStep('done'); });
+    const register = onSubmit(async () => { if (await authLogic.register(password, email)) onDone(); });
     const signIn = onSubmit(async () => { if (await authLogic.login(login, password)) onDone(); });
     const reset = onSubmit(async () => setMailSent(await authLogic.requestPasswordReset(email.trim())));
     const saveNew = onSubmit(async () => { if (await authLogic.setNewPassword(password)) onDone(); });
 
     const problem = error && <p role="alert" className="rounded-xl bg-red-500/15 p-3 text-red-200">{error}</p>;
     const handle = userData?.handle ?? '';
-    const done = view === 'register' && step === 'done';
 
     return (
-        <Sheet label={TITLES[view]} onClose={view === 'recovery' ? undefined : done ? onDone : onClose}>
+        <Sheet label={TITLES[view]} onClose={view === 'recovery' ? undefined : onClose}>
             <div className="overflow-y-auto p-5 sm:p-6">
-                <h2 className="mb-5 pr-10 font-display text-3xl font-extrabold">{done ? 'Dein Account ist fertig' : TITLES[view]}</h2>
+                <h2 className="mb-5 pr-10 font-display text-3xl font-extrabold">{TITLES[view]}</h2>
 
                 {view === 'register' && step === 'name' && (
                     <form onSubmit={chooseName} className={FORM}>
@@ -71,7 +66,7 @@ export default function AuthSheet({ authLogic, push, nickname, view, onView, onC
                 )}
 
                 {view === 'register' && step === 'password' && (
-                    <form onSubmit={register} className={FORM}>
+                    <form onSubmit={register} noValidate className={FORM}>
                         {/* Echtes Feld: Daraus nimmt der Schlüsselbund den Namen zum Passwort. */}
                         <Field label="Dein Name" hint="Damit meldest du dich an.">
                             <input value={handle} readOnly name="username" autoComplete="username" className={`${FIELD} font-mono text-xl font-bold`} />
@@ -84,15 +79,6 @@ export default function AuthSheet({ authLogic, push, nickname, view, onView, onC
                         <button type="submit" disabled={busy || password.length < MIN_PASSWORD} className={PRIMARY}>Account erstellen</button>
                         <button type="button" onClick={() => { setError(null); setStep('name'); }} className={LINK}>Namen ändern</button>
                     </form>
-                )}
-
-                {done && (
-                    <div className={FORM}>
-                        <CopyName handle={handle} />
-                        <p className="text-slate-300">Damit meldest du dich an, und Freunde fügen dich damit hinzu.</p>
-                        <PushCard push={push} once />
-                        <button type="button" onClick={onDone} className={PRIMARY}>Fertig</button>
-                    </div>
                 )}
 
                 {view === 'login' && (
@@ -112,13 +98,13 @@ export default function AuthSheet({ authLogic, push, nickname, view, onView, onC
                 )}
 
                 {view === 'reset' && (
-                    <form onSubmit={reset} className={FORM}>
+                    <form onSubmit={reset} noValidate className={FORM}>
                         <Field label="Deine E-Mail" hint="Das geht nur, wenn du in deinem Profil eine E-Mail hinterlegt hast. Ohne sie lässt sich das Passwort nicht zurücksetzen.">
                             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus autoComplete="email" className={FIELD} />
                         </Field>
                         {problem}
                         {mailSent && <p role="status" className="text-green-300">Falls zu dieser Adresse ein Account gehört, ist eine E-Mail unterwegs.</p>}
-                        <button type="submit" disabled={busy || !email.includes('@')} className={PRIMARY}>E-Mail schicken</button>
+                        <button type="submit" disabled={busy || !email.trim()} className={PRIMARY}>E-Mail schicken</button>
                         <button type="button" onClick={() => go('login')} className={LINK}>Zurück zum Anmelden</button>
                     </form>
                 )}
