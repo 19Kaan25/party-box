@@ -21,6 +21,7 @@ pnpm dev
 ## Firebase-Seite deployen
 pnpm build && firebase deploy --only hosting --project party-box-45d2b
 
+## Alleine Multiplayer testen
 Danach `http://localhost:5173/?devLab=1` öffnen. Spieler 1 erstellt die Lobby.
 Den angezeigten Code oben ins Labor eintragen und „Alle Spieler zur Lobby“
 drücken: Alle Testspieler wechseln in diese Lobby und verlassen dabei eine
