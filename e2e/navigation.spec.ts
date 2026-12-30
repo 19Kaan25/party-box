@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const GAMES = ['Stadt Land Fluss', 'Codenames', 'Werwolf', 'Wer bin ich?', 'Imposter', 'Finto', 'Activity', 'Tabu', 'Jeopardy'];
 
+// Bewusst ein Test mit einer Sitzung: Supabase erlaubt nur 30 anonyme Anmeldungen pro Stunde.
 test('Aus den Einstellungen jedes Spiels führt ein Tipp zurück zur Lobby', async ({ page }) => {
     let dialogs = 0;
     page.on('dialog', (dialog) => { dialogs += 1; dialog.accept(); });
@@ -18,6 +19,8 @@ test('Aus den Einstellungen jedes Spiels führt ein Tipp zurück zur Lobby', asy
         await page.getByRole('heading', { name: game, level: 4 }).click();
         const back = page.getByRole('button', { name: 'Zur Lobby' });
         await expect(back).toBeVisible();
+        // Die Lobby war gescrollt, die Einstellungen beginnen trotzdem oben.
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 
         if (game === 'Activity') await page.getByRole('button', { name: 'Verstanden' }).click();
         await page.getByRole('button', { name: 'Spielmenü' }).click();

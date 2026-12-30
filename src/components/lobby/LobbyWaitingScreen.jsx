@@ -1,8 +1,14 @@
-import React from 'react';
-import { Users, LogOut, Check, Copy, Trophy, Crown, UserMinus, Play, Settings, ArrowRight, UserPlus } from 'lucide-react';
+import React, { useState } from 'react';
+import { LogOut, Check, Copy, Crown, UserMinus, UserPlus, Share2 } from 'lucide-react';
 import AuthMenu from '../auth/AuthMenu';
 import Avatar from '../friends/Avatar';
 import { createInitialGameState } from '../../constants/gameSetup';
+import { GAMES } from '../../constants/games';
+import { shareInvite } from '../../lib/inviteLink';
+
+const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+const PRESS = `transition-[background-color,scale] duration-150 active:scale-[0.97] ${FOCUS}`;
+const ICON_BUTTON = `flex size-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-slate-700 disabled:opacity-40 ${PRESS}`;
 
 export default function LobbyWaitingScreen({
                                                authLogic,
@@ -22,6 +28,8 @@ export default function LobbyWaitingScreen({
                                                kickPlayer,
                                                updateLobbyStatus
                                            }) {
+    const [linkCopied, setLinkCopied] = useState(false);
+
     // Freundschaftsknopf nur, wenn beide Seiten einen Benutzernamen haben und
     // noch keinerlei Beziehung besteht (auch keine laufende Anfrage).
     const ownHandle = authLogic.userData?.username;
@@ -34,8 +42,16 @@ export default function LobbyWaitingScreen({
     const canAddFriend = (p) =>
         !!ownHandle && p.id !== user.uid && !!p.username && !!p.discriminator && !relatedIds.has(p.id);
 
+    const scoring = !!currentLobby.settings?.globalLeaderboard;
+
+    const invite = async () => {
+        if (!await shareInvite(currentLobby.id)) return;
+        setLinkCopied(true);
+        setTimeout(() => setLinkCopied(false), 2000);
+    };
+
     return (
-        <div className="min-h-screen bg-slate-900 text-slate-100 p-4 sm:p-8 relative">
+        <div className="relative min-h-dvh bg-slate-900 px-4 pb-12 pt-20 text-slate-100 max-sm:in-[body:has([data-bottom-banner])]:pb-48 sm:px-8">
             <AuthMenu
                 authLogic={authLogic}
                 onOpenProfile={onOpenProfile}
@@ -44,50 +60,47 @@ export default function LobbyWaitingScreen({
                 inviteCount={inviteCount}
             />
 
-            <div className="max-w-4xl mx-auto mt-20 sm:mt-16">
-                <div className="flex justify-between items-center mb-8 bg-slate-800 p-4 rounded-2xl border border-slate-700">
+            <main className="mx-auto max-w-5xl">
+                <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
                     <div>
-                        <p className="text-slate-400 text-sm font-medium">Lobby Code</p>
-                        <div className="flex items-center gap-3">
-                            <h2 className="text-3xl font-mono font-bold tracking-widest text-purple-400">{currentLobby.id}</h2>
-                            <button onClick={copyToClipboard} className="p-2 hover:bg-slate-700 rounded-lg transition-colors text-slate-300" title="Code kopieren">
-                                {copied ? <Check size={20} className="text-green-400" /> : <Copy size={20} />}
-                            </button>
-                        </div>
+                        <p className="text-slate-300">Lobby-Code</p>
+                        <h2 className="font-mono text-6xl font-bold leading-none tracking-[0.12em] text-white">{currentLobby.id}</h2>
                     </div>
-                    <button
-                        onClick={() => { if(window.confirm('Willst du die Lobby wirklich verlassen?')) leaveLobby(); }}
-                        className="text-red-400 hover:text-red-300 flex items-center gap-2 text-sm font-medium bg-red-400/10 px-4 py-2 rounded-lg transition-colors"
-                    >
-                        <LogOut size={16} /> Verlassen
-                    </button>
-                </div>
+                    <div className="flex w-full gap-2 sm:w-auto">
+                        <button onClick={invite} className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-violet-600 px-3 font-bold hover:bg-violet-500 sm:px-5 sm:flex-none ${PRESS}`}>
+                            {linkCopied ? <Check size={18} /> : <Share2 size={18} />} {linkCopied ? 'Link kopiert' : 'Einladen'}
+                        </button>
+                        <button onClick={copyToClipboard} aria-label="Code kopieren" className={`flex min-h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-slate-800 px-4 font-bold hover:bg-slate-700 sm:flex-none ${PRESS}`}>
+                            {copied ? <Check size={18} className="text-green-400" /> : <Copy size={18} />} {copied ? 'Kopiert' : <>Code<span className="max-sm:hidden"> kopieren</span></>}
+                        </button>
+                        <button
+                            onClick={() => { if(window.confirm('Willst du die Lobby wirklich verlassen?')) leaveLobby(); }}
+                            aria-label="Lobby verlassen"
+                            title="Lobby verlassen"
+                            className={`flex size-12 shrink-0 items-center justify-center rounded-xl bg-red-500/15 text-red-300 hover:bg-red-500/25 ${PRESS}`}
+                        >
+                            <LogOut size={18} />
+                        </button>
+                    </div>
+                </header>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
                     {/* Spielerliste */}
-                    <div className="lg:col-span-1 bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl">
-                        <div className="flex items-center justify-between mb-6">
-                            <h3 className="text-xl font-bold flex items-center gap-2">
-                                <Users className="text-indigo-400" /> Spieler ({currentLobby.players.length})
-                            </h3>
-                        </div>
-                        <div className="space-y-3">
-                            {/* Zweizeilig per flex-wrap + basis-full auf dem linken
-                                Block. Einzeilig geht bei 227 px Zeilenbreite
-                                rechnerisch nicht auf: Punkte-Badge (58 px,
-                                nowrap) und Host-Buttons (71 px) belegen allein
-                                129 px, es blieben 50 px fuer einen 36-px-Avatar
-                                plus Gap. Der Name kam so auf 0-10 px.
-                                Messung und verworfene Alternativen:
-                                docs/known-issues.md */}
+                    <section className="lg:col-span-1">
+                        <h3 className="mb-3 font-display text-2xl font-bold">Spieler ({currentLobby.players.length})</h3>
+                        <ul className="divide-y divide-slate-700/70 rounded-3xl bg-slate-800 px-4 py-1">
+                            {/* Der Name behält mindestens 11rem und bricht um statt abzuschneiden;
+                                reicht der Platz nicht, rutschen die Knöpfe in die zweite Zeile.
+                                Messung und verworfene Alternativen: docs/known-issues.md */}
                             {currentLobby.players.map((p) => {
                                 const safeName = p.name || 'Player';
                                 const isOnline = !onlineIds || onlineIds.has(p.id);
+                                const isMe = p.id === user.uid;
                                 return (
-                                    <div key={p.id} className={`p-3 sm:p-4 rounded-xl flex flex-wrap items-center justify-between gap-y-2 gap-x-2 sm:gap-x-4 ${p.id === user.uid ? 'bg-indigo-600/20 border border-indigo-500/30' : 'bg-slate-900/50'}`}>
-                                        <div className="flex items-center gap-3 min-w-0 basis-full">
+                                    <li key={p.id} className="flex flex-wrap items-center gap-x-2 py-2.5">
+                                        <div className="flex min-w-0 grow basis-44 items-center gap-3">
                                             <div className="relative shrink-0">
-                                                <Avatar url={p.photoURL} label={safeName} size="w-9 h-9" />
+                                                <Avatar url={p.photoURL} label={safeName} size="w-10 h-10" />
                                                 {/* Presence: ohne Disconnect-Handling blieb ein
                                                     Spieler nach dem Schliessen des Tabs bisher
                                                     unbemerkt in der Liste stehen. */}
@@ -96,181 +109,113 @@ export default function LobbyWaitingScreen({
                                                     title={isOnline ? 'online' : 'nicht verbunden'}
                                                 />
                                             </div>
-                                            {/* Umbrechen statt abschneiden: 20 Zeichen passen
-                                                auch ueber die volle Zeilenbreite (179 px netto)
-                                                nicht in eine Zeile. overflow-wrap:anywhere
-                                                nutzt zuerst normale Trennstellen und bricht
-                                                erst dann mitten im Wort. */}
-                                            <div className="min-w-0 flex items-baseline gap-1.5 flex-wrap">
-                                                <span className="font-bold text-slate-200 [overflow-wrap:anywhere]">{safeName}</span>
-                                                {p.id === user.uid && <span className="text-xs font-medium text-slate-400 whitespace-nowrap">(Du)</span>}
+                                            <div className="min-w-0 leading-tight">
+                                                <span className="font-bold [overflow-wrap:anywhere]">{safeName}</span>
+                                                {(isMe || p.isHost || !isOnline) && (
+                                                    <span className="flex items-center gap-1 text-sm text-slate-300">
+                                                        {p.isHost && <Crown size={14} className="text-yellow-400" />}
+                                                        {[p.isHost && 'Host', isMe && 'du', !isOnline && 'nicht verbunden'].filter(Boolean).join(' · ')}
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
 
-                                        <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto">
-                                            {currentLobby.settings?.globalLeaderboard && (
-                                                <span className="text-xs sm:text-sm font-bold text-yellow-400 bg-yellow-500/10 px-2.5 py-1 rounded-lg whitespace-nowrap border border-yellow-500/20">
-                          {p.globalScore} Pkt
-                        </span>
+                                        <div className="ml-auto flex min-h-11 shrink-0 items-center">
+                                            {scoring && (
+                                                <span className="px-1.5 font-bold tabular-nums text-yellow-300 whitespace-nowrap">{p.globalScore} Pkt</span>
                                             )}
-                                            {p.isHost && <Trophy size={18} className="text-yellow-500 shrink-0 drop-shadow-md" title="Host" />}
-
                                             {canAddFriend(p) && (
                                                 <button
                                                     onClick={() => friendsLogic.sendRequest(`${p.username}#${p.discriminator}`)}
                                                     disabled={friendsLogic.busy}
-                                                    className="p-1.5 hover:bg-slate-700 rounded-lg text-slate-400 hover:text-indigo-300 transition-colors disabled:opacity-40 shrink-0"
+                                                    className={ICON_BUTTON}
                                                     title={`${p.username}#${p.discriminator} als Freund hinzufügen`}
                                                 >
-                                                    <UserPlus size={18} />
+                                                    <UserPlus size={20} />
                                                 </button>
                                             )}
-
-                                            {isHost && p.id !== user.uid && (
-                                                <div className="flex items-center gap-0.5 ml-1 sm:ml-2 border-l border-slate-700 pl-1.5 sm:pl-2 shrink-0">
-                                                    <button onClick={() => promotePlayer(p.id)} className="p-1.5 hover:bg-slate-700 rounded-lg text-slate-400 hover:text-yellow-400 transition-colors" title="Zum Partyleiter ernennen">
-                                                        <Crown size={18} />
+                                            {isHost && !isMe && (
+                                                <>
+                                                    <button onClick={() => promotePlayer(p.id)} className={ICON_BUTTON} title="Zum Partyleiter ernennen">
+                                                        <Crown size={20} />
                                                     </button>
-                                                    <button onClick={() => kickPlayer(p.id)} className="p-1.5 hover:bg-slate-700 rounded-lg text-slate-400 hover:text-red-400 transition-colors" title="Spieler rauswerfen">
-                                                        <UserMinus size={18} />
+                                                    <button onClick={() => kickPlayer(p.id)} className={`${ICON_BUTTON} hover:text-red-300`} title="Spieler rauswerfen">
+                                                        <UserMinus size={20} />
                                                     </button>
-                                                </div>
+                                                </>
                                             )}
                                         </div>
-                                    </div>
-                                )
+                                    </li>
+                                );
                             })}
-                        </div>
+                        </ul>
+
+                        {isHost ? (
+                            <button
+                                type="button"
+                                role="switch"
+                                aria-checked={scoring}
+                                onClick={() => updateLobbyStatus(null, null, { settings: { ...currentLobby.settings, globalLeaderboard: !scoring } })}
+                                className={`mt-3 flex w-full items-center justify-between gap-4 rounded-2xl px-4 py-2 text-left hover:bg-slate-800 ${PRESS}`}
+                            >
+                                <span>
+                                    <span className="block font-bold">Gesamtpunkte</span>
+                                    <span className="block text-sm text-slate-300">Punkte aus allen Spielen zusammenzählen</span>
+                                </span>
+                                <span className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors duration-150 ${scoring ? 'bg-green-500' : 'bg-slate-600'}`}>
+                                    <span className={`size-5 rounded-full bg-white transition-transform duration-150 ease-out motion-reduce:transition-none ${scoring ? 'translate-x-5' : ''}`} />
+                                </span>
+                            </button>
+                        ) : scoring && (
+                            <p className="mt-3 px-4 text-sm text-slate-300">Gesamtpunkte sind an: Punkte aus allen Spielen zählen zusammen.</p>
+                        )}
                         {friendsLogic?.error && (
-                            <p className="text-xs text-red-400 mt-3">{friendsLogic.error}</p>
+                            <p role="alert" className="mt-3 px-4 text-sm text-red-300">{friendsLogic.error}</p>
                         )}
                         {!ownHandle && (
-                            <p className="text-xs text-slate-500 mt-3">
+                            <p className="mt-3 px-4 text-sm text-slate-400">
                                 Mit einem eigenen Benutzernamen kannst du Mitspieler direkt als Freunde hinzufügen.
                             </p>
                         )}
-                    </div>
+                    </section>
 
                     {/* Spielekatalog */}
-                    <div className="lg:col-span-2 space-y-6">
-                        <div className="bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl">
-                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-                                <h3 className="text-xl font-bold flex items-center gap-2"><Play className="text-pink-400" /> Spielekatalog</h3>
-                                {isHost ? (
-                                    <button
-                                        onClick={() => updateLobbyStatus(null, null, { settings: { ...currentLobby.settings, globalLeaderboard: !currentLobby.settings.globalLeaderboard } })}
-                                        className={`flex w-full sm:w-auto items-center justify-center gap-2 text-sm px-3 py-2 rounded-lg border transition-colors ${currentLobby.settings?.globalLeaderboard ? 'text-green-400 border-green-500/30 bg-green-500/10 hover:bg-green-500/20' : 'text-slate-400 border-slate-700 bg-slate-900 hover:bg-slate-800'}`}
-                                    >
-                                        <Settings size={14} /> <span>Globales Scoring {currentLobby.settings?.globalLeaderboard ? 'an' : 'aus'}</span>
-                                    </button>
-                                ) : (
-                                    <div className={`flex w-full sm:w-auto items-center justify-center gap-2 text-sm px-3 py-2 rounded-lg border ${currentLobby.settings?.globalLeaderboard ? 'text-green-400 border-green-500/30 bg-green-500/10' : 'text-slate-400 border-slate-700 bg-slate-900'}`}>
-                                        <Trophy size={14} /> <span>Globales Scoring {currentLobby.settings?.globalLeaderboard ? 'an' : 'aus'}</span>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <section className="lg:col-span-2">
+                        <h3 className="font-display text-2xl font-bold">Spiele</h3>
+                        <p className="mb-3 text-slate-300">
+                            {isHost ? 'Tippe auf ein Spiel, um es einzurichten.' : 'Der Host sucht gleich ein Spiel aus.'}
+                        </p>
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                            {GAMES.map((game) => (
                                 <GameCard
-                                    title="Stadt Land Fluss"
-                                    desc="Der Klassiker. Teste dein Wissen unter Zeitdruck!"
-                                    color="purple"
-                                    isHost={isHost}
-                                    onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'STADT_LAND_FLUSS', { gameState: createInitialGameState('STADT_LAND_FLUSS') })}
+                                    key={game.key}
+                                    game={game}
+                                    onSelect={isHost ? () => updateLobbyStatus('GAME_IN_PROGRESS', game.key, { gameState: createInitialGameState(game.key) }) : null}
                                 />
-                                <GameCard
-                                    title="Codenames"
-                                    desc="Top-Secret! Finde alle deine Agenten."
-                                    color="red"
-                                    isHost={isHost}
-                                    onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'CODENAMES', { gameState: createInitialGameState('CODENAMES') })}
-                                />
-                                <GameCard
-                                    title="Werwolf"
-                                    desc="Das Dorf schläft ein... Finde die Verräter!"
-                                    color="indigo"
-                                    isHost={isHost}
-                                    onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'WERWOLF', { gameState: createInitialGameState('WERWOLF') })}
-                                />
-                                <GameCard
-                                    title="Wer bin ich?"
-                                    desc="Der Party-Klassiker. Finde heraus, wer du bist!"
-                                    color="yellow"
-                                    isHost={isHost}
-                                    onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'WER_BIN_ICH', { gameState: createInitialGameState('WER_BIN_ICH') })}
-                                />
-                                <GameCard
-                                    title="Imposter"
-                                    desc="Entlarve den Verräter, bevor er dein Geheimnis erfährt!"
-                                    color="emerald"
-                                    isHost={isHost}
-                                    onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'IMPOSTER', { gameState: createInitialGameState('IMPOSTER') })}
-                                />
-                                <GameCard
-                                    title="Finto"
-                                    desc="Erfinde eine Antwort, die echt klingt — und finde die Wahrheit."
-                                    color="pink"
-                                    isHost={isHost}
-                                    onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'FINTO', { gameState: createInitialGameState('FINTO') })}
-                                />
-                                <GameCard
-                                    title="Activity"
-                                    desc="Zeichnen, Pantomime, Erklären — im Team zum Ziel."
-                                    color="orange"
-                                    isHost={isHost}
-                                    onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'ACTIVITY', { gameState: createInitialGameState('ACTIVITY') })}
-                                />
-                                <GameCard
-                                    title="Tabu"
-                                    desc="Erklären ohne verbotene Wörter — die Gegner buzzern mit."
-                                    color="cyan"
-                                    isHost={isHost}
-                                    onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'TABU', { gameState: createInitialGameState('TABU') })}
-                                />
-                                <GameCard
-                                    title="Jeopardy"
-                                    desc="Kategorien, Punkte, Buzzer — wer weiß am meisten?"
-                                    color="amber"
-                                    isHost={isHost}
-                                    onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'JEOPARDY', { gameState: createInitialGameState('JEOPARDY') })}
-                                />
-                            </div>
+                            ))}
                         </div>
-                    </div>
+                    </section>
                 </div>
-            </div>
+            </main>
         </div>
     );
 }
 
-// Hilfskomponente für die Spiele-Karten
-function GameCard({ title, desc, color, isHost, onClick }) {
-    const colorMap = {
-        purple: 'text-purple-300 hover:border-purple-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900',
-        red: 'text-red-400 hover:border-red-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900',
-        indigo: 'text-indigo-400 hover:border-indigo-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900',
-        yellow: 'text-yellow-400 hover:border-yellow-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900',
-        emerald: 'text-emerald-400 hover:border-emerald-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900',
-        pink: 'text-pink-400 hover:border-pink-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900',
-        orange: 'text-orange-400 hover:border-orange-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900',
-        cyan: 'text-cyan-400 hover:border-cyan-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900',
-        amber: 'text-amber-400 hover:border-amber-500 border-slate-700 bg-slate-900/50 hover:bg-slate-900'
-    };
-
+/** Der Knopf im Titel spannt sich per after: über die ganze Kachel, so bleibt der Titel eine Überschrift. */
+function GameCard({ game, onSelect }) {
+    const { title, desc, minPlayers, icon: Icon, tile, ink } = game;
     return (
-        <div
-            className={`p-5 rounded-2xl border-2 transition-all ${isHost ? 'cursor-pointer ' + colorMap[color] : 'border-slate-700 bg-slate-900/30 opacity-70'}`}
-            onClick={isHost ? onClick : undefined}
-        >
-            <h4 className={`font-bold text-lg mb-1 ${colorMap[color].split(' ')[0]}`}>{title}</h4>
-            <p className="text-sm text-slate-400 mb-4">{desc}</p>
-            {isHost ? (
-                <span className={`text-xs font-bold uppercase flex items-center gap-1 ${colorMap[color].split(' ')[0]}`}>
-          Starten <ArrowRight size={14} />
-        </span>
-            ) : (
-                <span className="text-xs text-slate-500">Warten auf Host...</span>
-            )}
-        </div>
+        <article className={`relative flex min-h-36 flex-col rounded-2xl p-4 max-sm:last:col-span-2 ${tile} ${onSelect ? 'transition-[filter,scale] duration-150 has-[button:active]:scale-[0.97] [@media(hover:hover)]:hover:brightness-125' : ''}`}>
+            <Icon size={30} strokeWidth={1.75} className={`mb-3 ${ink}`} aria-hidden="true" />
+            <h4 className="font-display text-lg font-bold leading-tight text-white">
+                {onSelect ? (
+                    <button type="button" onClick={onSelect} className="text-left after:absolute after:inset-0 after:rounded-2xl focus:outline-none focus-visible:after:outline-2 focus-visible:after:outline-white">
+                        {title}
+                    </button>
+                ) : title}
+            </h4>
+            <p className="mt-1 text-sm leading-snug text-slate-300">{desc}</p>
+            <p className={`mt-auto pt-3 text-sm font-medium ${ink}`}>ab {minPlayers} Spielern</p>
+        </article>
     );
 }
