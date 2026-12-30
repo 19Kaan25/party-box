@@ -352,6 +352,16 @@ describe('Vor der Partie', () => {
         expect(written('teams')).toEqual([{ red: ['a', 'b'], blue: ['c'] }, { red: ['a', 'b', 'c'], blue: ['d', 'e', 'f'] }]);
     });
 
+    test('unbegrenzt überspringen: „Ganze Partie“ oder „Pro Zug“ steht dann nicht zur Wahl', () => {
+        renderAs('a', { phase: 'SETUP', setup: { ...freshSetup, skips: 2 } });
+        expect(screen.getByText('Pro Zug')).toBeInTheDocument();
+        cleanup();
+        renderAs('a', { phase: 'SETUP', setup: { ...freshSetup, skips: -1 } });
+        expect(screen.queryByText('Pro Zug')).not.toBeInTheDocument();
+        expect(screen.queryByText('Ganze Partie')).not.toBeInTheDocument();
+        expect(screen.queryByText(/dieses Budget/)).not.toBeInTheDocument();
+    });
+
     test('offene Runden sind aus, bis der Host eine Häufigkeit wählt', async () => {
         const teams = { red: ['a', 'b', 'c'], blue: ['d', 'e', 'f'] };
         const startedOpen = async (setup: object) => {

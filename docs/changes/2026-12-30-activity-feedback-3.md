@@ -7,6 +7,7 @@
 - Neue Einstellung „Gleichstand am Ende“: geteilter Platz (Standard) oder das im Schnitt schnellere Team gewinnt.
 - Jeder Countdown zeigt noch eine Sekunde lang die 0.
 - Lange Begriffe werden kleiner statt mitten im Wort zu brechen, notfalls nach Silben getrennt.
+- Bei unbegrenztem Überspringen steht „Ganze Partie / Pro Zug“ nicht mehr zur Wahl.
 
 **Fehler behoben:**
 - Versetzte der Host das Team, das dran war, blieb die alte Aufgabe, auch nach Abbrechen und Wiederholen.

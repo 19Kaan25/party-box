@@ -266,7 +266,7 @@ export default function ActivitySetup({ players, setup: rawSetup, isHost, update
                                 <Chips options={watcherOptions} value={watcherValue} onChange={(v) => updateSetup('watcher', v)} />
                             </Section>
 
-                            <Section title="Wort überspringen" hint={`${SKIP_SCOPE_OPTIONS.find(([k]) => k === setup.skipScope)?.[2]} Das geht erst nach „Los“, die Zeit läuft dabei weiter.`}>
+                            <Section title="Wort überspringen" hint={`${setup.skips < 0 ? 'So oft ihr wollt.' : SKIP_SCOPE_OPTIONS.find(([k]) => k === setup.skipScope)?.[2]} Das geht erst nach „Los“, die Zeit läuft dabei weiter.`}>
                                 <div className="flex flex-wrap items-center gap-2 mb-3">
                                     <button
                                         onClick={() => updateSetup('skips', Math.max(0, setup.skips - 1))}
@@ -294,7 +294,7 @@ export default function ActivitySetup({ players, setup: rawSetup, isHost, update
                                         ∞ Unbegrenzt
                                     </button>
                                 </div>
-                                <Chips options={SKIP_SCOPE_OPTIONS} value={setup.skipScope} onChange={(v) => updateSetup('skipScope', v)} />
+                                {setup.skips >= 0 && <Chips options={SKIP_SCOPE_OPTIONS} value={setup.skipScope} onChange={(v) => updateSetup('skipScope', v)} />}
                             </Section>
 
                             <Section title="Schiedsrichter" hint={REFEREE_OPTIONS.find(([k]) => k === setup.referee)?.[2]}>
