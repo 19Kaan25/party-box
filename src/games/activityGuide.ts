@@ -100,6 +100,13 @@ export function guideFor(g: GuideInput): { title: string; hint: string } {
     return { title: `Schau zu: ${team} rät`, hint: role === 'idle' ? `Diesmal rätst du nicht mit. ${WATCH[type]}` : watching };
 }
 
+/** Jeder Countdown zeigt am Ende noch eine Sekunde lang die 0, als kleine Reserve zum Reagieren. */
+export const ZERO_MS = 1000;
+export const countToZero = (ms: number): number => Math.max(0, Math.ceil((ms - ZERO_MS) / 1000));
+
+export const fieldLabel = (position: number, goal: number): string =>
+    position < goal ? `Feld ${position}` : position === goal ? 'Ziel' : `Ziel +${position - goal}`;
+
 /** Kein Punkt: warum nicht, und wo das Team stehen bleibt. Dazwischen steht der Teamname. */
 export function stayNote(kind: string, position: number): { why: string; where: string } {
     return {

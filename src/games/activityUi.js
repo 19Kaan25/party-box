@@ -54,6 +54,8 @@ export function effectiveSetup(setup = {}, three) {
         skipScope: setup.skipScope ?? 'GAME',   // 'GAME' = pro Team & Partie, 'TURN' = pro Zug
         referee: setup.referee ?? 'HOST',
         seconds: setup.seconds ?? 60,
+        openChance: setup.openChance ?? 0,      // Prozent, 0 = keine offenen Runden
+        tiebreak: setup.tiebreak ?? 'SHARED',   // 'SHARED' = Gleichstand, 'TIME' = das schnellere Team gewinnt
         length: setup.length ?? (three ? 4 : 6),
     };
 }

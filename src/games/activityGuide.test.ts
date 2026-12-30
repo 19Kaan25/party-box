@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { adjustLabel, guideFor, levelsFor, moveNotes, roleOf, stayNote, stepIndex, type GuideInput, type Role, type Stage } from './activityGuide';
+import { adjustLabel, countToZero, fieldLabel, guideFor, levelsFor, moveNotes, roleOf, stayNote, stepIndex, type GuideInput, type Role, type Stage } from './activityGuide';
 
 const teams = { red: ['a', 'b'], blue: ['c', 'd'] };
 const turn = { actor: 'a', team: 'red', open: false, watchers: ['c'], guesser: null };
@@ -145,4 +145,12 @@ test('adjustLabel: alle Änderungen in einem Satz, unveränderte Teams fehlen', 
     expect(adjustLabel({ red: 1, blue: -2, green: 0 }, { red: 1, blue: -1 }, name))
         .toBe('Team red 1 Feld vor, Team blue 2 Felder zurück, Team red 1× mehr überspringen, Team blue 1× weniger überspringen');
     expect(adjustLabel({ red: 0 }, {}, name)).toBe('');
+});
+
+test('countToZero: die 0 steht noch eine ganze Sekunde da', () => {
+    expect([4000, 3001, 3000, 1001, 1000, 1, 0].map(countToZero)).toEqual([3, 3, 2, 1, 0, 0, 0]);
+});
+
+test('fieldLabel: hinter dem Ziel wird weitergezählt', () => {
+    expect([0, 48, 49, 52].map((p) => fieldLabel(p, 49))).toEqual(['Feld 0', 'Feld 48', 'Ziel', 'Ziel +3']);
 });

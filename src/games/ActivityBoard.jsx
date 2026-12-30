@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Flag, Play } from 'lucide-react';
 import { typeAt, FIELDS_PER_AREA } from './activityLogic';
 import { TYPE_INFO, TEAM_INFO } from './activityUi';
+import { fieldLabel } from './activityGuide';
 
 export function TeamToken({ team, size = 18, letter }) {
     const fill = TEAM_INFO[team]?.fill || '#94a3b8';
@@ -104,7 +105,11 @@ export default function ActivityBoard({ positions, goal, teamOrder, letterOf, ac
             <div className="flex items-center gap-2 rounded-xl bg-orange-500/20 border border-orange-400/60 px-3 py-1.5 mt-1.5 min-h-9">
                 <Flag size={14} className="text-orange-300" />
                 <span className="text-xs font-bold text-orange-200 uppercase">Ziel</span>
-                <div className="ml-auto">{tokens(goal, 16)}</div>
+                <div className="ml-auto flex gap-3">
+                    {teamOrder.filter((t) => shown[t] >= goal).map((t) => (
+                        <span key={t} className="flex items-center gap-1 text-xs font-bold"><TeamToken team={t} size={16} letter={letterOf?.(t)} />{shown[t] > goal && fieldLabel(shown[t], goal)}</span>
+                    ))}
+                </div>
             </div>
             <div className="flex flex-wrap justify-center gap-3 mt-3 text-xs">
                 {Object.entries(TYPE_INFO).map(([key, info]) => (

@@ -10,15 +10,15 @@ import MALEN from '../constants/activityMalen.json';
 import PANTOMIME from '../constants/activityPantomime.json';
 import {
     TEAM_KEYS, MIN_PLAYERS, FIELDS_PER_AREA, MAX_FALSE_REPORTS, HISTORY_LIMIT,
-    TYPES, typeFor, nextTeam, freshTurn, repeatTurn, settleReport, shuffled, drawFromDeck, pickWatchers, movesFor, applyMoves, rankOf, globalPointsFor, OPEN_CHANCE, OPEN_OWN, OPEN_OTHER, OPEN_ACTOR,
+    TYPES, typeFor, nextTeam, freshTurn, repeatTurn, settleReport, shuffled, drawFromDeck, pickWatchers, movesFor, applyMoves, globalPointsFor, turnTime, withTime, averageTime, rankTeams, OPEN_OWN,
 } from './activityLogic';
 import { TYPE_INFO, TEAM_INFO, seenWords, rememberWord, introSeen, markIntroSeen } from './activityUi';
-import { guideFor, levelsFor, moveNotes, roleOf, stayNote } from './activityGuide';
+import { countToZero, fieldLabel, guideFor, levelsFor, moveNotes, roleOf, stayNote, ZERO_MS } from './activityGuide';
 import ActivityBoard, { TeamToken } from './ActivityBoard';
 import ActivityCanvas from './ActivityCanvas';
 import ActivitySetup from './ActivitySetup';
-import { IntroDialog, RuleCard, RulesDialog, RefereePanel, ProposalBanner, ReportPanel } from './ActivityPanels';
-import { StatusBand, TeamsDialog, TeamStrip, TimerBar } from './ActivityStatus';
+import { IntroDialog, OpenRoundCard, RuleCard, RulesDialog, RefereePanel, ProposalBanner, ReportPanel } from './ActivityPanels';
+import { FitWord, StatusBand, TeamsDialog, TeamStrip, TimerBar } from './ActivityStatus';
 
 /**
  * Activity — Begriffe zeichnen, pantomimisch darstellen oder erklären;
@@ -45,9 +45,9 @@ import { StatusBand, TeamsDialog, TeamStrip, TimerBar } from './ActivityStatus';
  */
 
 const DATA = { DRAW: MALEN, MIME: PANTOMIME, EXPLAIN: TABU };
-const COUNTDOWN_MS = 3000;
+const COUNTDOWN_MS = 3000 + ZERO_MS;
 /** So lange darf nach Ablauf noch jemand, der prüft, „war rechtzeitig“ sagen. */
-const GRACE_MS = 5000;
+const GRACE_MS = 5000 + ZERO_MS;
 /** So lange darf ein Darsteller/Aufpasser offline sein, bevor der Host ihn überspringt. */
 const MISSING_GRACE_MS = 8000;
 
@@ -128,9 +128,10 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
 
     const card = turn?.card != null ? poolFor(turn.type, turn.difficulty, cfg.categories || [])[turn.card] : null;
     const running = turn?.stage === 'RUNNING';
-    const countdown = running && now < turn.startAt ? Math.ceil((turn.startAt - now) / 1000) : 0;
-    const countdownMs = countdown ? turn.startAt - now : 0;
-    const grace = running && !turn.result && now >= turn.endsAt;
+    const countdownMs = running ? Math.max(0, turn.startAt - now) : 0;
+    const countdown = countdownMs > 0;
+    // Bei 0 läuft noch eine Sekunde normal weiter, erst dann kommt die Frage „War es noch rechtzeitig?“.
+    const grace = running && !turn.result && now >= turn.endsAt + ZERO_MS;
     const remainingMs = turn
         ? (turn.stage === 'PAUSED' ? turn.remainingMs : Math.max(0, Math.min(turn.endsAt - Math.max(now, turn.startAt), (cfg.seconds || 60) * 1000)))
         : 0;
@@ -183,7 +184,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
 
     // ---- Zeitablauf: Host UND Darsteller dürfen auslösen (idempotent) ----
     useEffect(() => {
-        if (!playing || !running || turn.result || now < turn.endsAt + GRACE_MS) return;
+        if (!playing || !running || turn.result || now < turn.endsAt + ZERO_MS + GRACE_MS) return;
         if (!(isHost || turn.actor === me) || expiredRef.current === turn.n) return;
         expiredRef.current = turn.n;
         write({ 'gameState.turn.result': { n: turn.n, kind: 'zeit', by: me } });
@@ -201,10 +202,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                 write({ 'gameState.turn.result': { n, kind: 'abgebrochen', by: me } });
                 return;
             }
-            const { watchers, guesser } = pickWatchers({
-                mode: gs.cfg.watcher, three: gs.three, open: gs.turn.open, type: gs.turn.type, actorTeam: gs.turn.team,
-                teams: gs.teams, present: isPresent, watchCount: gs.watchCount || {}, teamWatchCount: gs.teamWatchCount || {},
-            });
+            const { watchers, guesser } = watchersFor(gs, gs.turn);
             write({ 'gameState.turn.watchers': watchers, 'gameState.turn.guesser': guesser });
         }, MISSING_GRACE_MS);
         return () => clearTimeout(timer);
@@ -253,6 +251,21 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
 
     // ---- Aktionen ----
 
+    const watchersFor = (gs, { team, type, open }) => pickWatchers({
+        mode: gs.cfg.watcher, three: gs.three, open, type, actorTeam: team, teams: gs.teams,
+        present: isPresent, watchCount: gs.watchCount || {}, teamWatchCount: gs.teamWatchCount || {},
+    });
+    /** Andere Art, andere Aufpasser: nur zu dritt und in offenen Runden hängen sie davon ab. */
+    const withType = (gs, t, type) => ({ ...t, type, ...((gs.three || t.open) && watchersFor(gs, { ...t, type })) });
+
+    /** Figur versetzt, bevor ihr Team angefangen hat: Die Aufgabe richtet sich nach dem neuen Feld, also neu wählen. */
+    const retypePatch = (gs, newPositions) => {
+        const t = gs.turn;
+        if (!['CHOOSE', 'READY'].includes(t?.stage) || t.result) return {};
+        const type = typeFor(newPositions[t.team] || 0, gs.startType);
+        return type === t.type ? {} : { 'gameState.turn': { ...withType(gs, t, type), ...freshTurn, moved: true } };
+    };
+
     /** Wer ist als Nächstes dran und womit? Auch für die Vorschau in der Auflösung. */
     const nextUp = (gs) => {
         const team = nextTeam(gs.order, gs.turn?.team, (k) => gs.teams[k].some(isPresent));
@@ -267,11 +280,8 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         const next = nextUp(gs);
         if (!next) return null;
         const { team, actor, type } = next;
-        const open = !gs.three && Math.random() < OPEN_CHANCE;
-        const { watchers, guesser } = pickWatchers({
-            mode: gs.cfg.watcher, three: gs.three, open, type, actorTeam: team, teams: gs.teams,
-            present: isPresent, watchCount: gs.watchCount || {}, teamWatchCount: gs.teamWatchCount || {},
-        });
+        const open = !gs.three && Math.random() * 100 < (gs.cfg.openChance || 0);
+        const { watchers, guesser } = watchersFor(gs, { team, type, open });
         const watchCount = { ...(gs.watchCount || {}) };
         watchers.forEach((id) => { watchCount[id] = (watchCount[id] || 0) + 1; });
         const teamWatchCount = { ...(gs.teamWatchCount || {}) };
@@ -311,6 +321,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
             positions: Object.fromEntries(keys.map((k) => [k, 0])),
             skipsLeft: Object.fromEntries(keys.map((k) => [k, setup.skips])),
             falseReports: {},
+            times: {},                        // { team: { n: ms } }, entscheidet auf Wunsch den Gleichstand
             decks: {},
             history: [],
             appliedN: 0,
@@ -345,28 +356,26 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         const before = { ...positions };
         const after = applyMoves(before, movesFor(info, result), goal, three);
         const word = t.card != null ? poolFor(t.type, t.difficulty, cfg.categories || [])[t.card]?.word : null;
+        const limitMs = (cfg.seconds || 60) * 1000;
+        const ms = result.ms ?? elapsedMs(t);
         const entry = {
             n: t.n, team: t.team, actor: t.actor, type: t.type, open: t.open, difficulty: t.difficulty,
             watchers: t.watchers || [], guesser: t.guesser || null, word, kind: result.kind, winner: result.winner || null,
-            before, reports: t.reportLog || [],
+            before, ms, reports: t.reportLog || [],
         };
         await writeSynced({
             'gameState.positions': after,
             'gameState.history': [...(gameState.history || []), entry].slice(-HISTORY_LIMIT),
             'gameState.appliedN': t.n,
+            'gameState.times': withTime(gameState.times, t.team, t.n, turnTime(result.kind, ms, limitMs)),
             'gameState.turn.stage': 'REVEAL',
         });
-        // shortcut: Zeit wird erst beim Verrechnen gemessen (Host-Latenz, meist < 1 s), nicht beim Klick auf „Erraten".
-        if (result.kind !== 'abgebrochen') {
-            const limitMs = (cfg.seconds || 60) * 1000;
-            const elapsed = limitMs - (t.stage === 'PAUSED' ? t.remainingMs : currentRemaining());
-            logWord(lobbyCode, t, word, result.kind, elapsed - (t.cardFromMs || 0), limitMs);
-        }
+        if (result.kind !== 'abgebrochen') logWord(lobbyCode, t, word, result.kind, ms - (t.cardFromMs || 0), limitMs);
     };
 
     const finish = (kind, winner = null) => {
         if (!turn || turn.result || turn.stage === 'REVEAL') return;
-        write({ 'gameState.turn.result': { n: turn.n, kind, winner, by: me } });
+        write({ 'gameState.turn.result': { n: turn.n, kind, winner, by: me, ms: elapsedMs(turn) } });
     };
 
     const chooseDifficulty = (d) => {
@@ -377,6 +386,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         const seen = seenWords();
         const { index, deck } = drawFromDeck(gameState.decks?.[key], pool.length, Math.random, (i) => seen.has(pool[i].word));
         write({
+            'gameState.turn.type': turn.type,   // gehört zur Karte, falls der Host gleichzeitig die Figur versetzt
             'gameState.turn.difficulty': d,
             'gameState.turn.card': index,
             'gameState.turn.stage': 'READY',
@@ -398,9 +408,8 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         const { index, deck } = drawFromDeck(gameState.decks?.[key], pool.length, Math.random, (i) => seen.has(pool[i].word));
         // Der Timer läuft beim Tausch bewusst weiter.
         rememberWord(card?.word);
-        const limitMs = (cfg.seconds || 60) * 1000;
-        const elapsed = limitMs - currentRemaining();
-        logWord(lobbyCode, turn, card?.word, 'tausch', elapsed - (turn.cardFromMs || 0), limitMs);
+        const elapsed = elapsedMs(turn);
+        logWord(lobbyCode, turn, card?.word, 'tausch', elapsed - (turn.cardFromMs || 0), (cfg.seconds || 60) * 1000);
         write({
             'gameState.turn.card': index,
             'gameState.turn.cardFromMs': elapsed,   // ab hier läuft die Zeit des neuen Begriffs
@@ -426,6 +435,8 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         const n = serverNowMs();
         return Math.max(0, Math.min(t.endsAt - Math.max(n, t.startAt), (cfg.seconds || 60) * 1000));
     };
+    /** Verbrauchte Zeit im Durchgang, gemessen beim Tipp und nicht erst, wenn der Host verrechnet. */
+    const elapsedMs = (t) => (cfg.seconds || 60) * 1000 - (t.stage === 'PAUSED' ? t.remainingMs : currentRemaining());
     const resumePatch = (remaining) => {
         const n = serverNowMs();
         return { 'gameState.turn.stage': 'RUNNING', 'gameState.turn.startAt': n, 'gameState.turn.endsAt': n + remaining, 'gameState.turn.hold': false };
@@ -490,10 +501,13 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     /** Durchgang wiederholen: geht in jedem Schiedsrichter-Modus, weil sich die Runde vorher am Tisch einigt. */
     const repeat = isHost ? repeatTurn(gameState) : null;
     const repeatNow = (text) => {
-        const again = isHost && repeatTurn(stateRef.current);
+        const gs = stateRef.current;
+        const again = isHost && repeatTurn(gs);
         if (!again) return;
+        const oldType = (gs.history || []).find((e) => !e.host && !again.history.includes(e))?.type || gs.turn.type;
         writeSynced({
-            'gameState.turn': again.turn,
+            'gameState.turn': again.turn.type === oldType ? again.turn : withType(gs, again.turn, again.turn.type),
+            'gameState.times': again.times,
             'gameState.positions': again.positions,
             'gameState.history': [...again.history, { host: true, n: again.turn.n, text }].slice(-HISTORY_LIMIT),
             'gameState.actorCount': again.actorCount,
@@ -519,32 +533,36 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
             if (idx < 0) return;
             const e = hist[idx];
             const info = { three: gs.three, open: e.open, team: e.team, difficulty: e.difficulty || 0, watcherTeams: (e.watchers || []).map(teamOf).filter(Boolean) };
-            // shortcut: rechnet vom Stand vor dem Versuch neu — eine danach gemachte
-            // Feldkorrektur geht dabei verloren. Reicht, weil beides selten zusammenfällt.
-            const after = applyMoves(e.before, movesFor(info, payload), gs.goal, gs.three);
+            // Nur den Unterschied zwischen altem und neuem Ergebnis verrechnen: so bleiben Feldkorrekturen von danach erhalten.
+            const was = applyMoves(e.before, movesFor(info, e), gs.goal, gs.three);
+            const is = applyMoves(e.before, movesFor(info, payload), gs.goal, gs.three);
+            const after = Object.fromEntries(Object.keys(gs.positions).map((k) => [k, Math.max(0, gs.positions[k] + (is[k] || 0) - (was[k] || 0))]));
             const updated = [...hist];
             updated[idx] = { ...e, kind: payload.kind, winner: payload.winner || null };
             const label = payload.winner ? `${RESULT_LABEL[payload.kind]} (${teamName(payload.winner)})` : RESULT_LABEL[payload.kind];
+            const limitMs = (cfg.seconds || 60) * 1000;
             await write({
                 'gameState.positions': after,
+                ...retypePatch(gs, after),
+                'gameState.times': withTime(gs.times, e.team, e.n, turnTime(payload.kind, e.ms ?? limitMs, limitMs)),
                 'gameState.history': [...updated, { host: true, n: gs.turn?.n, text: `${by}: ${resultNameOf(e)} geändert auf ${label}` }].slice(-HISTORY_LIMIT),
             });
             return;
         }
         if (kind === 'adjust') {
+            const after = { ...gs.positions };
             const patch = {};
             const texts = [];
             for (const [team, change] of Object.entries(payload.pos).filter(([, n]) => n)) {
-                const value = Math.max(0, Math.min(gs.goal, (gs.positions?.[team] || 0) + change));
-                patch[`gameState.positions.${team}`] = value;
-                texts.push(`${teamName(team)} auf Feld ${value} gesetzt`);
+                after[team] = Math.max(0, Math.min(gs.goal + OPEN_OWN, (after[team] || 0) + change));
+                texts.push(`${teamName(team)} auf ${fieldLabel(after[team], gs.goal)} gesetzt`);
             }
             for (const [team, change] of Object.entries(payload.skips).filter(([, n]) => n)) {
                 const value = Math.max(0, (gs.skipsLeft?.[team] ?? 0) + change);
                 patch[`gameState.skipsLeft.${team}`] = value;
                 texts.push(`${teamName(team)} darf noch ${value}× überspringen`);
             }
-            await write({ ...patch, 'gameState.history': hostLog(`${by}: ${texts.join(', ')}`) });
+            await write({ ...patch, 'gameState.positions': after, ...retypePatch(gs, after), 'gameState.history': hostLog(`${by}: ${texts.join(', ')}`) });
             return;
         }
         if (kind === 'ban') {
@@ -569,15 +587,15 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     };
 
     // ---- Rangliste (Ende und Zwischenstand) ----
-    const posValues = order.map((k) => positions[k] || 0);
-    const ranking = [...order].sort((a, b) => (positions[b] || 0) - (positions[a] || 0));
+    const ranks = rankTeams(order, positions, gameState.times, cfg.tiebreak === 'TIME');
+    const ranking = [...order].sort((a, b) => ranks[a] - ranks[b]);
 
     const finishGame = async () => {
         // ACHTUNG: status 'LOBBY_WAITING' verwirft alle gameState-Keys desselben Patches.
         if (lobby.settings?.globalLeaderboard) {
             const newPlayers = players.map((p) => {
                 const t = teamOf(p.id);
-                const added = t ? globalPointsFor(rankOf(positions[t] || 0, posValues)) : 0;
+                const added = t ? globalPointsFor(ranks[t]) : 0;
                 return { ...p, globalScore: (p.globalScore ?? 0) + added };
             });
             await updateLobbyStatus('LOBBY_WAITING', null, { players: newPlayers, gameState: {} });
@@ -607,8 +625,14 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     }
 
     if (gameState.phase === 'RESULTS') {
-        const winners = ranking.filter((k) => rankOf(positions[k] || 0, posValues) === 1);
-        const reached = winners.some((k) => (positions[k] || 0) >= goal);
+        const winners = ranking.filter((k) => ranks[k] === 1);
+        const inGoal = order.filter((k) => (positions[k] || 0) >= goal).length;
+        const sameField = (k) => order.filter((o) => (positions[o] || 0) === (positions[k] || 0)).length > 1;
+        const byTime = cfg.tiebreak === 'TIME' && sameField(winners[0]) && winners.length === 1;
+        const reason = byTime ? 'Gleich viele Felder, aber im Schnitt schneller.'
+            : inGoal === 0 ? 'Vorzeitig beendet, es zählt der Zwischenstand.'
+                : winners.length > 1 ? 'Gleich viele Felder im Ziel.'
+                    : inGoal > 1 ? 'Am weitesten über das Ziel hinaus.' : 'Zuerst im Ziel.';
         return (
             <div className="relative min-h-screen overflow-hidden bg-gradient-to-b from-orange-900/60 to-slate-900 to-60% text-white p-4 sm:p-8">
                 {/* Konfetti aus den Figuren der Sieger */}
@@ -626,10 +650,11 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                     <h2 className="mt-5 text-4xl font-black text-center text-balance break-words">
                         {winners.length > 1 ? 'Gleichstand!' : `${three ? nameOf(teams[winners[0]]?.[0]) : teamName(winners[0])} gewinnt!`}
                     </h2>
-                    <p className="mt-2 mb-8 text-slate-300 text-center">{reached ? 'Zuerst im Ziel.' : 'Vorzeitig beendet, es zählt der Zwischenstand.'}</p>
+                    <p className="mt-2 mb-8 text-slate-300 text-center">{reason}</p>
                     <ol className="w-full space-y-2 mb-8">
                         {ranking.map((k) => {
-                            const rank = rankOf(positions[k] || 0, posValues);
+                            const rank = ranks[k];
+                            const average = cfg.tiebreak === 'TIME' && sameField(k) ? averageTime(gameState.times, k) : null;
                             return (
                                 <li key={k} className={`flex items-center gap-3 rounded-2xl p-4 ${rank === 1 ? 'bg-orange-500 text-slate-950' : 'bg-slate-800'}`}>
                                     <span className="text-2xl font-black w-7 shrink-0 tabular-nums">{rank}</span>
@@ -639,7 +664,9 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                                         {!three && <span className="block text-sm truncate opacity-80">{(teams[k] || []).map(nameOf).join(', ')}</span>}
                                     </span>
                                     {rank === 1 && <Crown size={22} className="shrink-0" aria-hidden />}
-                                    <span className="font-bold tabular-nums shrink-0">{(positions[k] || 0) >= goal ? 'Ziel' : `Feld ${positions[k] || 0}`}</span>
+                                    <span className="font-bold tabular-nums shrink-0">{fieldLabel(positions[k] || 0, goal)}
+                                        {average !== null && <span className="block text-right text-sm font-medium">Ø {(average / 1000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s</span>}
+                                    </span>
                                 </li>
                             );
                         })}
@@ -691,7 +718,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     const finished = order.some((k) => (positions[k] || 0) >= goal);
     const guide = guideFor({
         stage: turn.stage, role, type: turn.type, open: !!turn.open, three, actor: actorName, team: teamName(turn.team),
-        countdown: countdown > 0, grace, isHost, askWinner: !!winnerChoices, finished,
+        countdown, grace, isHost, askWinner: !!winnerChoices, finished,
         report: rep ? { by: nameOf(rep.by), teams: repTeams.map(teamName).join(' und '), decides: repDecides, alone: repAlone } : null,
         resultKind: turn.stage === 'REVEAL' ? lastEntry?.kind || null : null,
     });
@@ -704,16 +731,21 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     return (
         <div className={`min-h-screen bg-slate-900 bg-gradient-to-b ${typeInfo.page} to-slate-900 to-60% text-white flex flex-col items-center px-3 pt-3 sm:p-6 pb-10`}>
             <div className="w-full max-w-xl space-y-3">
-                <StatusBand guide={guide} role={role} stage={turn.stage} type={typeInfo} open={!!turn.open} answerSeconds={grace && canConfirmGuess ? Math.max(1, Math.ceil((turn.endsAt + GRACE_MS - now) / 1000)) : null} showSteps={!drawing} onHelp={() => setRulesOpen(true)} />
+                <StatusBand guide={guide} role={role} stage={turn.stage} type={typeInfo} open={!!turn.open} answerSeconds={grace && canConfirmGuess ? countToZero(turn.endsAt + ZERO_MS + GRACE_MS - now) : null} showSteps={!drawing} onHelp={() => setRulesOpen(true)} />
                 {!drawing && <TeamStrip order={order} positions={positions} goal={goal} activeTeam={turn.team} myTeam={myTeam} letterOf={letterOf} nameOf={(k) => (three ? nameOf(teams[k]?.[0]) : TEAM_INFO[k].label)} onOpen={three ? undefined : () => setTeamsOpen(true)} />}
                 {!three && turn.stage === 'CHOOSE' && <p className="text-center text-xs text-slate-300">Team antippen, um zu sehen, wer dabei ist.</p>}
-                {turn.repeat && ['CHOOSE', 'READY'].includes(turn.stage) && (
+                {turn.moved && ['CHOOSE', 'READY'].includes(turn.stage) && (
+                    <p className="flex items-center justify-center gap-2 rounded-xl bg-slate-800 p-3 text-sm font-bold">
+                        <Gavel size={16} className="shrink-0" aria-hidden /> Figur versetzt. Das neue Feld heißt: {typeInfo.label}.
+                    </p>
+                )}
+                {turn.repeat && !turn.moved && ['CHOOSE', 'READY'].includes(turn.stage) && (
                     <p className="flex items-center justify-center gap-2 rounded-xl bg-slate-800 p-3 text-sm font-bold">
                         <RotateCcw size={16} className="shrink-0" aria-hidden /> Dieser Durchgang wird wiederholt, mit neuem Begriff.
                     </p>
                 )}
                 {['RUNNING', 'PAUSED'].includes(turn.stage) && (
-                    <TimerBar remainingMs={remainingMs} totalMs={(cfg.seconds || 60) * 1000} countdownMs={countdownMs} countdownTotalMs={COUNTDOWN_MS} paused={turn.stage === 'PAUSED'} bar={typeInfo.bar} big={running && turn.type !== 'DRAW' && !isActor && !isWatcher} />
+                    <TimerBar remainingMs={remainingMs} totalMs={(cfg.seconds || 60) * 1000} countdownMs={countdownMs} countdownTotalMs={COUNTDOWN_MS} paused={turn.stage === 'PAUSED'} over={grace} bar={typeInfo.bar} big={running && turn.type !== 'DRAW' && !isActor && !isWatcher} />
                 )}
                 {turn.watchers?.length > 0 && turn.stage !== 'REVEAL' && cfg.watcher !== 'OPPONENTS' && (
                     <p className="text-sm text-slate-300">
@@ -745,7 +777,6 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                 {/* ---- Darsteller / Aufpasser: Karte ---- */}
                 {isActor && turn.stage === 'CHOOSE' && (
                     <div className="space-y-2">
-                        {turn.open && <p className="text-sm text-slate-300">Hier zählt die Stufe nicht: {OPEN_OWN} Felder, wenn dein Team es zuerst errät. Sonst {OPEN_OTHER} für das schnellere Team und {OPEN_ACTOR} für euch.</p>}
                         {levelsFor(!!turn.open).map(({ level, name, fields }) => (
                             <button key={level} onClick={() => chooseDifficulty(level)} className={`w-full p-3 text-left ${PRIMARY} !justify-start gap-4`}>
                                 <span className="w-9 shrink-0 text-center text-4xl tabular-nums">{level}</span>
@@ -768,7 +799,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                                 Handy abschirmen — der Rater darf nicht mitlesen. <span className="underline">Verstanden</span>
                             </button>
                         )}
-                        <p className={`font-black break-words text-balance ${draw ? 'min-w-0 flex-1 text-xl' : 'text-4xl'}`}>{card.word}</p>
+                        <div className={draw ? 'min-w-0 flex-1' : ''}><FitWord word={card.word} rem={draw ? 1.25 : 2.25} /></div>
                         {draw && canConfirmGuess && !winnerChoices && guessedButton('shrink-0 min-h-12 px-4 text-lg')}
                         {turn.type === 'EXPLAIN' && card.forbidden && (
                             <div className="mt-4">
@@ -798,6 +829,8 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                         </button>
                     </div>
                 )}
+                {/* Unter den Knöpfen des Darstellers, sonst rutschen die aus dem Bild. */}
+                {turn.open && ['CHOOSE', 'READY'].includes(turn.stage) && <OpenRoundCard key={turn.n} team={turn.team} teamName={teamName(turn.team)} />}
                 {/* Wer nichts tun kann, sieht in der Wartezeit, was gleich erlaubt ist. */}
                 {!isActor && ['CHOOSE', 'READY'].includes(turn.stage) && <RuleCard type={turn.type} />}
 
@@ -811,7 +844,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                     return (
                         <div className="rounded-3xl bg-slate-800 p-5">
                             <p className="text-center text-sm text-slate-300">Der Begriff war</p>
-                            <p className="mb-4 text-center text-4xl font-black text-balance break-words motion-safe:animate-[activity-pop_450ms_ease-out_both]">{e?.word || card?.word || 'noch nicht gezogen'}</p>
+                            <div className="mb-4 text-center motion-safe:animate-[activity-pop_450ms_ease-out_both]"><FitWord word={e?.word || card?.word || 'noch nicht gezogen'} rem={2.25} /></div>
                             {stay && (
                                 <p className="mb-2 text-center text-slate-300">
                                     {stay.why} <b className={TEAM_INFO[e.team].text}>{teamName(e.team)}</b> {stay.where}
@@ -885,7 +918,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
 
                 {isActor && running && !countdown && !grace && !turn.result && (
                     <div className="grid grid-cols-[1.7fr_1fr] gap-2">
-                        <button onClick={skipCard} disabled={skipsLeft === 0} className={SECONDARY}>
+                        <button onClick={skipCard} disabled={skipsLeft === 0 || remainingMs === 0} className={SECONDARY}>
                             <SkipForward size={16} /> Wort überspringen ({skipsLeft < 0 ? '∞' : skipsLeft})
                         </button>
                         <button onClick={() => window.confirm('Versuch aufgeben? Ihr rückt nicht vor.') && finish('aufgegeben')} className={SECONDARY}>

@@ -14,7 +14,7 @@ vi.mock('../lib/firestoreBridge', async (importOriginal) => ({
 
 const players = ['Anna', 'Ben', 'Cem', 'Dana', 'Emil', 'Fina'].map((name) => ({ id: name[0].toLowerCase(), name }));
 const freshSetup = { categories: ['essen'], seconds: 60 };
-const entry = { n: 3, team: 'red', actor: 'a', type: 'MIME', open: false, difficulty: 4, watchers: [], word: 'Zebra', kind: 'erraten', winner: null, before: { red: 2, blue: 5, green: 6 } };
+const entry = { n: 3, team: 'red', actor: 'a', type: 'EXPLAIN', open: false, difficulty: 4, watchers: [], word: 'Zebra', kind: 'erraten', winner: null, before: { red: 2, blue: 5, green: 6 } };
 const playing = {
     phase: 'PLAYING', setup: freshSetup, cfg: { categories: ['essen'], seconds: 60, referee: 'OFF', watcher: 'OPPONENTS' }, three: false,
     teams: { red: ['a', 'b'], blue: ['c', 'd'], green: ['e', 'f'] }, order: ['red', 'blue', 'green'], goal: 49, startType: 'EXPLAIN',
@@ -66,7 +66,7 @@ describe('Während der Partie', () => {
         expect(updateDoc).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
             'gameState.phase': 'PLAYING',
             'gameState.positions': { red: 2, blue: 5, green: 6 },
-            'gameState.turn': expect.objectContaining({ n: 4, actor: 'a', type: 'MIME', stage: 'CHOOSE', card: null, repeat: true }),
+            'gameState.turn': expect.objectContaining({ n: 4, actor: 'a', type: 'EXPLAIN', stage: 'CHOOSE', card: null, repeat: true }),
         }));
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -122,15 +122,47 @@ describe('Schiedsrichter-Menü', () => {
     test('Felder: korrigiert der Host allein, wird alles auf einmal gespeichert', async () => {
         await open({}, 'HOST');
         await adjust();
-        expect(patches()).toEqual([expect.objectContaining({ 'gameState.positions.red': 9, 'gameState.positions.blue': 3 })]);
+        expect(patches()).toEqual([expect.objectContaining({ 'gameState.positions': { red: 9, blue: 3, green: 5 } })]);
     });
     test('angenommene Abstimmung: der Host setzt alle Felder', () => {
         const votes = { a: true, b: true, c: true, d: true };
         renderAs('a', { ...playing, proposal: { id: 'x', kind: 'adjust', payload: { pos: { red: 3 }, skips: {} }, label: '', by: 'a', votes } });
-        expect(patches()).toContainEqual(expect.objectContaining({ 'gameState.positions.red': 9 }));
+        expect(patches()).toContainEqual(expect.objectContaining({ 'gameState.positions': { red: 9, blue: 4, green: 5 } }));
     });
 
-    const title = 'Ergebnis der Darstellung von „Zebra“ (Anna) ändern';
+    // Blau ist schon dran (Feld 4 = Pantomime), hat aber noch nicht angefangen.
+    const blueNext = { turn: { ...playing.turn, n: 4, team: 'blue', actor: 'c', type: 'MIME', stage: 'CHOOSE', card: null, difficulty: null, result: null } };
+    const moveBlue = async () => {
+        await userEvent.click(screen.getByText('Felder und Überspringen anpassen'));
+        await userEvent.click(screen.getByRole('button', { name: 'Team Blau ein Feld vor' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    };
+    test('versetzt der Host das Team, das dran ist, gilt sofort die Aufgabe des neuen Felds', async () => {
+        await open(blueNext, 'HOST');
+        await moveBlue();
+        expect(patches()).toEqual([expect.objectContaining({ 'gameState.turn': expect.objectContaining({ n: 4, actor: 'c', type: 'EXPLAIN', stage: 'CHOOSE', moved: true }) })]);
+    });
+    test('auch wenn schon eine Stufe gewählt ist: dann wird neu gewählt', async () => {
+        await open({ turn: { ...blueNext.turn, stage: 'READY', difficulty: 3, card: 2 } }, 'HOST');
+        await moveBlue();
+        expect(patches()).toEqual([expect.objectContaining({ 'gameState.turn': expect.objectContaining({ type: 'EXPLAIN', stage: 'CHOOSE', card: null, difficulty: null }) })]);
+    });
+    test('läuft der Durchgang schon, bleibt die Aufgabe', async () => {
+        const now = Date.now();
+        await open({ turn: { ...blueNext.turn, stage: 'RUNNING', difficulty: 3, card: 2, startAt: now - 1000, endsAt: now + 50_000 } }, 'HOST');
+        await moveBlue();
+        expect(patches()[0]).not.toHaveProperty('gameState.turn');
+    });
+    test('Ergebnis ändern: Korrekturen an den Feldern bleiben, und der nächste Zug passt zum Feld', async () => {
+        // Nach dem Zug (rot 6, blau 4, grün 5) hat der Host Grün um 3 vorgesetzt.
+        await open({ ...blueNext, positions: { red: 6, blue: 4, green: 8 } }, 'HOST');
+        await userEvent.click(screen.getByRole('button', { name: 'Nicht erraten' }));
+        expect(patches()).toEqual([expect.objectContaining({
+            'gameState.positions': { red: 2, blue: 5, green: 9 }, 'gameState.turn': expect.objectContaining({ type: 'EXPLAIN' }),
+        })]);
+    });
+
+    const title = 'Ergebnis der Erklärung von „Zebra“ (Anna) ändern';
     test('Ergebnis ändern: Begriff und Name stehen da, das aktuelle Ergebnis ist markiert, geändert wird erst nach Rückfrage', async () => {
         const confirm = vi.fn(() => false);
         window.confirm = confirm;
@@ -159,14 +191,15 @@ describe('Schiedsrichter-Menü', () => {
 
 describe('Zeitbalken', () => {
     const bar = (over = {}) => {
-        const { container } = render(<TimerBar remainingMs={60_000} totalMs={60_000} countdownMs={0} countdownTotalMs={3000} paused={false} bar="bg-pink-400" big={false} {...over} />);
+        const { container } = render(<TimerBar remainingMs={60_000} totalMs={60_000} countdownMs={0} countdownTotalMs={4000} over={false} paused={false} bar="bg-pink-400" big={false} {...over} />);
         const fill = container.querySelector<HTMLElement>('[style]')!;
         const out = { width: fill.style.width, color: fill.className.match(/bg-\S+/)![0], text: container.textContent };
         cleanup();
         return out;
     };
     test('beim kurzen Countdown läuft der Balken in der Farbe der Aufgabe mit', () => {
-        expect(bar({ countdownMs: 1500 })).toEqual({ width: '50%', color: 'bg-pink-400', text: '2' });
+        expect(bar({ countdownMs: 2500 })).toEqual({ width: '50%', color: 'bg-pink-400', text: '2' });
+        expect(bar({ countdownMs: 900 })).toEqual({ width: '0%', color: 'bg-pink-400', text: '0' });
     });
     test('rot erst bei den letzten 10 Sekunden', () => {
         expect(bar({ remainingMs: 10_500 }).color).toBe('bg-pink-400');
@@ -177,7 +210,7 @@ describe('Zeitbalken', () => {
 describe('Zeit um', () => {
     const live = (over = {}) => {
         const now = Date.now();
-        return { ...playing, history: [], turn: { ...playing.turn, n: 4, stage: 'RUNNING', result: null, watchers: ['c', 'd'], startAt: now - 60_000, endsAt: now - 1000, ...over } };
+        return { ...playing, history: [], turn: { ...playing.turn, n: 4, stage: 'RUNNING', result: null, watchers: ['c', 'd'], startAt: now - 60_000, endsAt: now - 2000, ...over } };
     };
     const results = () => vi.mocked(updateDoc).mock.calls.map(([, p]) => (p as Record<string, { kind: string } | undefined>)['gameState.turn.result']?.kind).filter(Boolean);
     afterEach(() => { vi.useRealTimers(); });
@@ -197,10 +230,10 @@ describe('Zeit um', () => {
     test('wer gefragt wird, sieht die Restzeit zum Antworten, rot erst bei 3 Sekunden, und wird nicht noch einmal gefragt', async () => {
         window.confirm = vi.fn(() => true);
         const now = Date.now();
-        renderAs('c', live({ endsAt: now - 500 }));
+        renderAs('c', live({ endsAt: now - 1500 }));
         expect(screen.getByRole('timer', { name: 'Noch 5 Sekunden zum Antworten' })).not.toHaveClass('bg-red-600');
         cleanup();
-        renderAs('c', live({ endsAt: now - 2500 }));
+        renderAs('c', live({ endsAt: now - 3500 }));
         expect(screen.getByRole('timer', { name: 'Noch 3 Sekunden zum Antworten' })).toHaveClass('bg-red-600');
         await userEvent.click(screen.getByRole('button', { name: 'Nein' }));
         expect(window.confirm).not.toHaveBeenCalled();
@@ -208,13 +241,52 @@ describe('Zeit um', () => {
         renderAs('b', live());
         expect(screen.queryByRole('timer', { name: /zum Antworten/ })).not.toBeInTheDocument();
     });
-    test('ohne Antwort zählt es nach fünf Sekunden als Zeitablauf, vorher nicht', () => {
+    test('bei 0 läuft noch eine Sekunde: „Erraten“ geht normal, die Frage kommt erst danach', () => {
+        renderAs('c', live({ endsAt: Date.now() - 300 }));
+        expect(screen.getByRole('timer', { name: 'Noch 0 Sekunden' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Erraten' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Nein' })).not.toBeInTheDocument();
+    });
+    test('ohne Antwort zählt es nach der 0 als Zeitablauf, vorher nicht', () => {
         vi.useFakeTimers();
         renderAs('a', live());
-        act(() => { vi.advanceTimersByTime(3000); });
+        act(() => { vi.advanceTimersByTime(4500); });
         expect(results()).toEqual([]);
-        act(() => { vi.advanceTimersByTime(1500); });
+        act(() => { vi.advanceTimersByTime(1000); });
         expect(results()).toEqual(['zeit']);
+    });
+});
+
+describe('Offene Runde', () => {
+    const openTurn = { ...playing, turn: { ...playing.turn, n: 4, stage: 'CHOOSE', open: true, card: null, result: null } };
+    test('jeder sieht sofort, dass alle raten und wie viele Felder es gibt', () => {
+        for (const uid of ['a', 'b', 'd', 'f']) {
+            renderAs(uid, openTurn);
+            expect(screen.getByText('Offene Runde')).toBeInTheDocument();
+            expect(screen.getByText('Alle Teams raten mit')).toBeInTheDocument();
+            expect(screen.getByText(/zuerst errät/)).toBeInTheDocument();
+            cleanup();
+        }
+        renderAs('b', { ...openTurn, turn: { ...openTurn.turn, open: false } });
+        expect(screen.queryByText('Offene Runde')).not.toBeInTheDocument();
+    });
+});
+
+describe('Spielende', () => {
+    const results = (over: Record<string, unknown>) => renderAs('b', { ...playing, phase: 'RESULTS', times: { red: { 1: 30_000 }, blue: { 2: 12_340 } }, ...over });
+    test('wer weiter über das Ziel hinaus ist, gewinnt', () => {
+        results({ positions: { red: 52, blue: 50, green: 5 } });
+        expect(screen.getByRole('heading', { name: 'Team Rot gewinnt!' })).toBeInTheDocument();
+        expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([expect.stringContaining('Ziel +3'), expect.stringContaining('Ziel +1'), expect.stringContaining('Feld 5')]);
+    });
+    test('gleich viele Felder: von Haus aus Gleichstand', () => {
+        results({ positions: { red: 51, blue: 51, green: 5 } });
+        expect(screen.getByRole('heading', { name: 'Gleichstand!' })).toBeInTheDocument();
+    });
+    test('auf Wunsch gewinnt das im Schnitt schnellere Team, und die Zeiten stehen da', () => {
+        results({ positions: { red: 51, blue: 51, green: 5 }, cfg: { ...playing.cfg, tiebreak: 'TIME' } });
+        expect(screen.getByRole('heading', { name: 'Team Blau gewinnt!' })).toBeInTheDocument();
+        expect(screen.getByText(/12,3 s/)).toBeInTheDocument();
     });
 });
 
@@ -278,6 +350,22 @@ describe('Vor der Partie', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Cem' }));
         await userEvent.click(screen.getByRole('button', { name: 'Alle übrigen in Team Blau' }));
         expect(written('teams')).toEqual([{ red: ['a', 'b'], blue: ['c'] }, { red: ['a', 'b', 'c'], blue: ['d', 'e', 'f'] }]);
+    });
+
+    test('offene Runden sind aus, bis der Host eine Häufigkeit wählt', async () => {
+        const teams = { red: ['a', 'b', 'c'], blue: ['d', 'e', 'f'] };
+        const startedOpen = async (setup: object) => {
+            cleanup();
+            renderAs('a', { phase: 'SETUP', setup: { ...freshSetup, teams, ...setup } });
+            await userEvent.click(screen.getByRole('button', { name: 'Spiel starten' }));
+            return (vi.mocked(updateDoc).mock.calls.at(-1)![1] as unknown as { gameState: { turn: { open: boolean } } }).gameState.turn.open;
+        };
+        const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+        expect(await startedOpen({})).toBe(false);
+        expect(await startedOpen({ openChance: 20 })).toBe(true);
+        random.mockReturnValue(0.25);
+        expect(await startedOpen({ openChance: 20 })).toBe(false);
+        random.mockRestore();
     });
 
     test('beim Start wird eine Art für das Startfeld ausgelost, und der erste Zug nimmt sie', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-    movesFor, applyMoves, drawFromDeck, pickWatchers, dealTeams, rankOf, typeAt, typeFor, nextTeam, traceMoves, assignTo, repeatTurn, settleReport,
+    movesFor, applyMoves, drawFromDeck, pickWatchers, dealTeams, rankOf, typeAt, typeFor, nextTeam, traceMoves, assignTo, repeatTurn, settleReport, turnTime, withTime, averageTime, rankTeams,
     OPEN_OWN, OPEN_OTHER, OPEN_ACTOR, WATCHER_BONUS,
 } from './activityLogic.js';
 
@@ -36,8 +36,9 @@ describe('applyMoves: Rückschicken', () => {
     test('Kette endet am Start, dort dürfen mehrere stehen', () => {
         expect(applyMoves({ red: 0, blue: 1, green: 2, yellow: 0 }, [['red', 2]], GOAL, false)).toEqual({ red: 2, blue: 0, green: 1, yellow: 0 });
     });
-    test('nicht auf dem Ziel, nicht im Drei-Spieler-Modus; Ziel wird gedeckelt', () => {
-        expect(applyMoves({ red: 23, blue: 25 }, [['red', 5]], GOAL, false)).toEqual({ red: 25, blue: 25 });
+    test('nicht auf dem Ziel, nicht im Drei-Spieler-Modus; über das Ziel hinaus zählt jedes Feld', () => {
+        expect(applyMoves({ red: 23, blue: 25 }, [['red', 5]], GOAL, false)).toEqual({ red: 28, blue: 25 });
+        expect(applyMoves({ red: 24, blue: 23 }, [['blue', 4], ['red', 2]], GOAL, false)).toEqual({ red: 26, blue: 27 });
         expect(applyMoves({ red: 2, blue: 6 }, [['red', 4]], GOAL, true)).toEqual({ red: 6, blue: 6 });
     });
     test('von Feld 1 zurück auf Start ist erlaubt', () => {
@@ -129,14 +130,14 @@ test('assignTo: Antippen setzt ins gewählte Team, nochmal antippen nimmt wieder
 
 describe('repeatTurn: Durchgang wiederholen', () => {
     const turn = { n: 5, team: 'red', actor: 'a', type: 'MIME', open: false, watchers: ['c'], guesser: null, stage: 'REVEAL', difficulty: 4, card: 7, skipsUsed: 2, result: { n: 5, kind: 'erraten' } };
-    const entry = { n: 5, team: 'red', actor: 'a', type: 'MIME', open: false, watchers: ['c'], guesser: null, kind: 'erraten', before: { red: 2, blue: 6 } };
+    const entry = { n: 5, team: 'red', actor: 'a', type: 'MIME', open: false, watchers: ['c'], guesser: null, kind: 'erraten', before: { red: 1, blue: 6 } };
     const gs = { turn, positions: { red: 6, blue: 5 }, appliedN: 5, history: [{ ...entry, n: 4 }, entry], actorCount: { red: 3, blue: 2 } };
 
     test('nach der Auflösung: gleiche Person und Art, neuer Begriff, Figuren zurück', () => {
         const r = repeatTurn(gs);
         expect(r.turn).toMatchObject({ n: 6, team: 'red', actor: 'a', type: 'MIME', open: false, watchers: ['c'], stage: 'CHOOSE', card: null, result: null, repeat: true });
         expect(r.turn.skipsUsed).toBeUndefined();
-        expect(r.positions).toEqual({ red: 2, blue: 6 });
+        expect(r.positions).toEqual({ red: 1, blue: 6 });
         expect(r.history.map((e) => e.n)).toEqual([4]);
         expect(r.actorCount).toEqual({ red: 3, blue: 2 });
     });
@@ -144,7 +145,15 @@ describe('repeatTurn: Durchgang wiederholen', () => {
         const r = repeatTurn({ ...gs, turn: { ...turn, n: 6, team: 'blue', actor: 'c', stage: 'CHOOSE', result: null } });
         expect(r.turn).toMatchObject({ n: 7, team: 'red', actor: 'a', repeat: true });
         expect(r.actorCount).toEqual({ red: 3, blue: 1 });
-        expect(r.positions).toEqual({ red: 2, blue: 6 });
+        expect(r.positions).toEqual({ red: 1, blue: 6 });
+    });
+    test('hat der Host die Figur versetzt, gilt die Art des neuen Felds', () => {
+        expect(repeatTurn({ ...gs, history: [{ ...entry, before: { red: 3, blue: 6 } }] }).turn.type).toBe('DRAW');
+        expect(repeatTurn({ ...gs, positions: { red: 2, blue: 5 }, turn: { ...turn, stage: 'RUNNING', result: null } }).turn.type).toBe('EXPLAIN');
+        expect(repeatTurn({ ...gs, startType: 'MIME', history: [{ ...entry, before: { red: 0 } }] }).turn.type).toBe('MIME');
+    });
+    test('die gemessene Zeit des zurückgenommenen Durchgangs zählt nicht mehr', () => {
+        expect(repeatTurn({ ...gs, times: { red: { 3: 9000, 5: 12000 }, blue: { 4: 8000 } } }).times).toEqual({ red: { 3: 9000 }, blue: { 4: 8000 } });
     });
     test('mitten im Durchgang: dieser fängt neu an, die Figuren bleiben stehen', () => {
         const r = repeatTurn({ ...gs, turn: { ...turn, n: 6, team: 'blue', actor: 'c', stage: 'RUNNING', result: null } });
@@ -173,5 +182,29 @@ describe('settleReport: die zwei betroffenen Teams klären eine Meldung', () => 
     test('ein drittes Team zählt nicht mit', () => {
         expect(settle({ red: 'OK', green: 'VIOLATION' })).toBeNull();
         expect(settle({ red: 'OK', blue: 'OK', green: 'VIOLATION' })).toBe('OK');
+    });
+});
+
+describe('Gleichstand über die Zeit', () => {
+    test('turnTime: erraten zählt die gebrauchte Zeit, alles andere die volle, Abbruch gar nicht', () => {
+        expect(['erraten', 'zeit', 'aufgegeben', 'regelverstoss', 'abgebrochen'].map((kind) => turnTime(kind, 12_000, 60_000))).toEqual([12_000, 60_000, 60_000, 60_000, null]);
+    });
+    test('withTime setzt oder entfernt einen Durchgang, ohne das Alte zu verändern', () => {
+        const times = { red: { 1: 5000 } };
+        expect(withTime(times, 'blue', 2, 7000)).toEqual({ red: { 1: 5000 }, blue: { 2: 7000 } });
+        expect(withTime(times, 'red', 1, null)).toEqual({ red: {} });
+        expect(withTime(undefined, 'red', 1, 5000)).toEqual({ red: { 1: 5000 } });
+        expect(times).toEqual({ red: { 1: 5000 } });
+    });
+    const times = { red: { 1: 30_000, 3: 10_000 }, blue: { 2: 15_000 }, green: {} };
+    test('averageTime: Schnitt pro Durchgang, ohne Durchgang null', () => {
+        expect(['red', 'blue', 'green', 'yellow'].map((k) => averageTime(times, k))).toEqual([20_000, 15_000, null, null]);
+    });
+    test('rankTeams: mehr Felder schlägt alles, sonst teilt man sich den Platz oder der Schnellere gewinnt', () => {
+        const order = ['red', 'blue', 'green'];
+        expect(rankTeams(order, { red: 28, blue: 26, green: 26 }, times, false)).toEqual({ red: 1, blue: 2, green: 2 });
+        expect(rankTeams(order, { red: 26, blue: 26, green: 26 }, times, false)).toEqual({ red: 1, blue: 1, green: 1 });
+        expect(rankTeams(order, { red: 26, blue: 26, green: 26 }, times, true)).toEqual({ blue: 1, red: 2, green: 3 });
+        expect(rankTeams(order, { red: 28, blue: 26, green: 5 }, times, true)).toEqual({ red: 1, blue: 2, green: 3 });
     });
 });

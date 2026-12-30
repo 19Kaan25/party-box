@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, Pause, Play, Ban, Flag, Minus, Plus, Vote, Check, RotateCcw, ChevronDown, ShieldAlert } from 'lucide-react';
 import { TYPE_INFO, TEAM_INFO } from './activityUi';
-import { MAX_FALSE_REPORTS } from './activityLogic';
+import { MAX_FALSE_REPORTS, OPEN_OWN, OPEN_OTHER, OPEN_ACTOR } from './activityLogic';
 import { adjustLabel } from './activityGuide';
 
 export function Modal({ title, onClose, children }) {
@@ -39,6 +39,24 @@ export function RuleCard({ type }) {
             <p className={`font-bold flex items-center gap-2 mb-1 ${info.text}`}><info.Icon size={16} aria-hidden /> {info.label}</p>
             <p><span className="text-green-400 font-bold">Erlaubt:</span> {ok}</p>
             <p><span className="text-red-400 font-bold">Verboten:</span> {no}</p>
+        </div>
+    );
+}
+
+/** Offene Runde: vor dem Start sieht jeder, worum es geht. */
+export function OpenRoundCard({ team, teamName }) {
+    const name = <b className={TEAM_INFO[team].text}>{teamName}</b>;
+    const row = (who, points) => (
+        <li className="flex items-center gap-3 rounded-xl bg-slate-900/60 px-3 py-2"><span className="min-w-0 flex-1">{who}</span><b className="shrink-0 text-2xl tabular-nums text-green-400">{points}</b></li>
+    );
+    return (
+        <div className="rounded-2xl bg-slate-800 p-3 ring-2 ring-white/70 motion-safe:animate-[activity-pop_450ms_ease-out_both]">
+            <p className="mb-2 font-bold">Wer es zuerst errät, bekommt die Felder:</p>
+            <ul className="space-y-1.5">
+                {row(name, `+${OPEN_OWN}`)}
+                {row(<>Ein anderes Team<span className="block text-sm text-slate-300">{name} bekommt dann +{OPEN_ACTOR}</span></>, `+${OPEN_OTHER}`)}
+            </ul>
+            <p className="mt-2 text-sm text-slate-300">Leicht, Mittel oder Schwer ändert hier nichts an den Feldern.</p>
         </div>
     );
 }
@@ -90,8 +108,12 @@ export function RulesDialog({ now, type, onClose }) {
                     rutscht auch der eins zurück.
                 </p>
                 <p className="text-slate-300">
-                    <b>Offene Runde:</b> alle Teams raten mit. Errät das eigene Team zuerst, gibt es 6 Felder;
-                    errät ein fremdes Team zuerst, bekommt es 4 und das Darsteller-Team 2.
+                    <b>Offene Runde</b> (nur wenn eingeschaltet): alle Teams raten mit. Errät das eigene Team zuerst, gibt es {OPEN_OWN} Felder;
+                    errät ein fremdes Team zuerst, bekommt es {OPEN_OTHER} und das Darsteller-Team {OPEN_ACTOR}.
+                </p>
+                <p className="text-slate-300">
+                    <b>Ziel:</b> Sobald jemand im Ziel ist, endet das Spiel. Felder darüber hinaus zählen mit: Ziel +3
+                    schlägt Ziel +1.
                 </p>
                 <p className="text-slate-300">
                     <b>Aufpasser</b> sehen die Karte mit, um auf die Regeln zu achten — sie raten nie mit. Sie
@@ -145,7 +167,7 @@ export function ReportPanel({ reason, teams, myTeam, alone, decides, onVote, onD
                             </button>
                         ))}
                     </div>
-                    <p className="mt-3 text-sm text-slate-300">Antworten beide Teams gleich, gilt das. Sonst wird wiederholt.</p>
+                    <p className="mt-3 text-sm text-slate-300">Tippen beide Teams dasselbe an, passiert genau das. Tippt ihr Verschiedenes an, wird der Durchgang wiederholt.</p>
                 </>
             )}
             {!alone && (
@@ -224,7 +246,7 @@ function AdjustBlock({ order, positions, goal, skipsLeft, teamName, voteMode, bu
                     <div key={k} className="space-y-1.5">
                         <p className={`text-sm font-bold break-words ${TEAM_INFO[k].text}`}>{teamName(k)}</p>
                         <Stepper
-                            label={`Feld (Ziel ${goal})`} value={positions[k] || 0} change={pos[k] || 0} min={0} max={goal}
+                            label={`Feld (Ziel ${goal})`} value={positions[k] || 0} change={pos[k] || 0} min={0} max={goal + OPEN_OWN}
                             less={`${teamName(k)} ein Feld zurück`} more={`${teamName(k)} ein Feld vor`} onChange={(n) => setPos({ ...pos, [k]: n })}
                         />
                         {skipsLeft?.[k] >= 0 && (

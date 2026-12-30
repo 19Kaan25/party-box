@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Shuffle, ArrowRight, Users, Minus, Plus, ChevronDown, HelpCircle } from 'lucide-react';
-import { MIN_PLAYERS, FIELDS_PER_AREA, dealTeams, assignTo } from './activityLogic';
+import { MIN_PLAYERS, FIELDS_PER_AREA, OPEN_OWN, OPEN_OTHER, OPEN_ACTOR, dealTeams, assignTo } from './activityLogic';
 import { TEAM_INFO, CATEGORY_NAMES, effectiveSetup, teamLayout } from './activityUi';
 import { TeamToken } from './ActivityBoard';
 
@@ -22,6 +22,11 @@ const REFEREE_OPTIONS = [
 const SKIP_SCOPE_OPTIONS = [
     ['GAME', 'Ganze Partie', 'Jedes Team hat dieses Budget für die ganze Partie.'],
     ['TURN', 'Pro Zug', 'Wer dran ist, darf in jedem Zug so oft überspringen.'],
+];
+const OPEN_OPTIONS = [[0, 'Aus'], [10, '10 %'], [20, '20 %'], [35, '35 %'], [50, '50 %'], [100, 'Immer']];
+const TIEBREAK_OPTIONS = [
+    ['SHARED', 'Gleichstand', 'Haben zwei am Ende gleich viele Felder, teilen sie sich den Platz.'],
+    ['TIME', 'Schnelleres Team gewinnt', 'Es zählt die Zeit pro eigenem Durchgang im Schnitt. Nicht erraten zählt als volle Zeit.'],
 ];
 const MAX_SKIPS = 99;
 const LENGTH_OPTIONS = [[3, 'Kurz'], [4, 'Mittel'], [6, 'Lang']];
@@ -220,12 +225,25 @@ export default function ActivitySetup({ players, setup: rawSetup, isHost, update
                             <span className="min-w-0 flex-1">
                                 <span className="block font-bold">Mehr Einstellungen</span>
                                 <span className="block text-sm text-slate-400">
-                                    {setup.categories.length === Object.keys(CATEGORY_NAMES).length ? 'Alle Kategorien' : `${setup.categories.length} Kategorien`}, {setup.skips < 0 ? 'beliebig oft' : `${setup.skips}×`} überspringen
+                                    {setup.categories.length === Object.keys(CATEGORY_NAMES).length ? 'Alle Kategorien' : `${setup.categories.length} Kategorien`}, {setup.skips < 0 ? 'beliebig oft' : `${setup.skips}×`} überspringen{!three && `, offene Runden ${setup.openChance ? `${setup.openChance} %` : 'aus'}`}
                                 </span>
                             </span>
                             <ChevronDown size={20} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden />
                         </summary>
                         <div className="px-3 pt-2">
+                            {!three && (
+                                <Section
+                                    title="Offene Runden"
+                                    hint={`In einer offenen Runde raten alle Teams mit. Errät es das eigene Team zuerst, gibt es ${OPEN_OWN} Felder. Sonst bekommt das schnellere Team ${OPEN_OTHER} und das Team des Darstellers ${OPEN_ACTOR}. Die Prozentzahl sagt, wie oft das bei einem Durchgang vorkommt.`}
+                                >
+                                    <Chips options={OPEN_OPTIONS} value={setup.openChance} onChange={(v) => updateSetup('openChance', v)} />
+                                </Section>
+                            )}
+
+                            <Section title="Gleichstand am Ende" hint={TIEBREAK_OPTIONS.find(([k]) => k === setup.tiebreak)?.[2]}>
+                                <Chips options={TIEBREAK_OPTIONS} value={setup.tiebreak} onChange={(v) => updateSetup('tiebreak', v)} />
+                            </Section>
+
                             <Section title={`Kategorien (${setup.categories.length} gewählt)`}>
                                 <div className="flex flex-wrap gap-2">
                                     {Object.entries(CATEGORY_NAMES).map(([key, label]) => (

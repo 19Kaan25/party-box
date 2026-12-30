@@ -1,5 +1,5 @@
-import { ChevronDown, HelpCircle, type LucideIcon } from 'lucide-react';
-import { STEPS, stepIndex, type Role, type Stage } from './activityGuide';
+import { ChevronDown, HelpCircle, Users, type LucideIcon } from 'lucide-react';
+import { countToZero, fieldLabel, STEPS, stepIndex, ZERO_MS, type Role, type Stage } from './activityGuide';
 import { TEAM_INFO } from './activityUi';
 import { TeamToken } from './ActivityBoard';
 import { Modal } from './ActivityPanels';
@@ -29,9 +29,16 @@ export function StatusBand({ guide, role, stage, type, open, answerSeconds, show
             {/* Rechts daneben sitzt der feste Menü-Knopf der App. */}
             <div className="flex h-10 items-center gap-1.5 whitespace-nowrap pr-32 text-sm font-bold">
                 {stage !== 'REVEAL' && <span className={`shrink-0 rounded-full px-2.5 py-1 ${chip.cls}`}>{chip.text}</span>}
-                {open && <span className="shrink-0 rounded-full border border-white/50 px-2 py-1">Offene Runde</span>}
+                {/* Beim Zeichnen ist kein Platz für den Balken, dort steht nur die Marke. */}
+                {open && !showSteps && <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-slate-900">Offene Runde</span>}
             </div>
-            <div className={`mt-2 rounded-3xl p-4 text-white shadow-xl ${type.band}`}>
+            <div className={`mt-2 rounded-3xl p-4 text-white shadow-xl ${type.band} ${open ? 'ring-4 ring-white' : ''}`}>
+                {open && showSteps && (
+                    <p className="-mx-4 -mt-4 mb-3 flex flex-wrap items-center gap-x-2 rounded-t-3xl bg-white px-4 py-2 text-slate-900">
+                        <Users size={24} aria-hidden /> <b className="text-xl font-black">Offene Runde</b>
+                        <span className="text-sm font-bold">Alle Teams raten mit</span>
+                    </p>
+                )}
                 <div className="flex items-start gap-3">
                     {answerSeconds === null ? (
                         <span className="flex shrink-0 flex-col items-center gap-1 text-xs font-bold">
@@ -92,7 +99,7 @@ export function TeamStrip({ order, positions, goal, activeTeam, myTeam, nameOf, 
                             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-950/60">
                                 <span className={`block h-full rounded-full ${info[team]?.bg}`} style={{ width: `${Math.min(100, (pos / goal) * 100)}%` }} />
                             </span>
-                            <span className="shrink-0 tabular-nums text-slate-300">{pos >= goal ? 'Ziel' : `${pos}/${goal}`}</span>
+                            <span className="shrink-0 tabular-nums text-slate-300">{pos >= goal ? fieldLabel(pos, goal) : `${pos}/${goal}`}</span>
                         </span>
                         {/* Ab drei Teams ist neben dem Namen kein Platz. */}
                         {mine && order.length > 2 && <span className="block text-xs font-bold">{onOpen ? 'dein Team' : 'du'}</span>}
@@ -126,7 +133,7 @@ export function TeamsDialog({ order, teams, positions, goal, me, actor, players,
                     <li key={team} className={`rounded-2xl border-2 bg-slate-800 p-3 ${info[team].ring}`}>
                         <p className={`flex items-center gap-2 font-bold ${info[team].text}`}>
                             <TeamToken team={team} size={18} letter={undefined} /> Team {info[team].label}
-                            <span className="ml-auto text-sm text-slate-300">{(positions[team] || 0) >= goal ? 'Im Ziel' : `Feld ${positions[team] || 0} von ${goal}`}</span>
+                            <span className="ml-auto text-sm text-slate-300">{fieldLabel(positions[team] || 0, goal)}{(positions[team] || 0) < goal && ` von ${goal}`}</span>
                         </p>
                         <ul className="mt-2 flex flex-wrap gap-2">
                             {players.filter((p) => teams[team].includes(p.id)).map(({ id, name }) => (
@@ -143,21 +150,36 @@ export function TeamsDialog({ order, teams, positions, goal, me, actor, players,
     );
 }
 
-export function TimerBar({ remainingMs, totalMs, countdownMs, countdownTotalMs, paused, bar, big }: {
+/**
+ * Ein Begriff, so groß wie der Platz es erlaubt. Lange Wörter werden kleiner statt mitten im Wort zu
+ * brechen; reicht das nicht, trennt der Browser nach Silben (<html lang="de">).
+ */
+export function FitWord({ word, rem }: { word: string; rem: number }) {
+    const longest = Math.max(1, ...word.split(/[\s-]+/).map((part) => part.length));
+    return (
+        <span className="block w-full [container-type:inline-size]">
+            <span lang="de" className="block break-words text-balance font-black leading-tight [hyphens:auto] [-webkit-hyphens:auto]" style={{ fontSize: `max(0.95rem, min(${rem}rem, calc(100cqw / ${longest * 0.68})))` }}>{word}</span>
+        </span>
+    );
+}
+
+export function TimerBar({ remainingMs, totalMs, countdownMs, countdownTotalMs, paused, over, bar, big }: {
     remainingMs: number; totalMs: number; paused: boolean; bar: string;
-    /** Kurzer Countdown nach „Los“, 0 sobald die eigentliche Zeit läuft. */
+    /** Zeit ganz vorbei, es wird nur noch gefragt, ob es rechtzeitig war. */
+    over: boolean;
+    /** Kurzer Countdown nach „Los“ samt der Sekunde bei 0; 0 sobald die eigentliche Zeit läuft. */
     countdownMs: number; countdownTotalMs: number;
     /** Groß für alle, die weder Karte noch Zeichnung vor sich haben. */
     big: boolean;
 }) {
     const seconds = Math.ceil(remainingMs / 1000);
-    const countdown = Math.ceil(countdownMs / 1000);
-    const share = countdown ? countdownMs / countdownTotalMs : remainingMs / totalMs;
-    const urgent = !paused && !countdown && seconds > 0 && seconds <= 10;
+    const counting = countdownMs > 0;
+    const share = counting ? Math.max(0, countdownMs - ZERO_MS) / (countdownTotalMs - ZERO_MS) : remainingMs / totalMs;
+    const urgent = !paused && !counting && !over && seconds <= 10;
     return (
-        <div role="timer" aria-label={countdown ? `Start in ${countdown}` : `Noch ${seconds} Sekunden`} className={`flex items-center ${big ? 'flex-col gap-4 py-8' : 'gap-3'}`}>
+        <div role="timer" aria-label={counting ? `Start in ${countToZero(countdownMs)}` : `Noch ${seconds} Sekunden`} className={`flex items-center ${big ? 'flex-col gap-4 py-8' : 'gap-3'}`}>
             <span className={`shrink-0 font-black tabular-nums ${big ? 'text-9xl leading-none' : 'w-14 text-right text-3xl'} ${urgent ? 'text-red-400 motion-safe:animate-pulse' : paused ? 'text-slate-400' : ''}`}>
-                {countdown || seconds}
+                {counting ? countToZero(countdownMs) : seconds}
             </span>
             <span className={`h-3 overflow-hidden rounded-full bg-slate-950/60 ${big ? 'w-full' : 'flex-1'}`}>
                 <span
