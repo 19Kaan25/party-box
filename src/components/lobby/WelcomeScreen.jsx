@@ -55,19 +55,6 @@ export default function WelcomeScreen({
                     </div>
 
                     <div className="pt-4 border-t border-slate-700 space-y-4">
-                        <button
-                            onClick={handleCreateLobby}
-                            className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-all transform hover:scale-[1.02] active:scale-95 shadow-lg shadow-purple-900/20"
-                        >
-                            <Play size={20} /> Neue Lobby erstellen
-                        </button>
-
-                        <div className="relative flex items-center py-2">
-                            <div className="flex-grow border-t border-slate-700"></div>
-                            <span className="flex-shrink-0 mx-4 text-slate-500 text-sm">ODER</span>
-                            <div className="flex-grow border-t border-slate-700"></div>
-                        </div>
-
                         <form
                             onSubmit={(e) => {
                                 const code = e.target.elements.code.value;
@@ -90,6 +77,19 @@ export default function WelcomeScreen({
                                 Beitreten
                             </button>
                         </form>
+
+                        <div className="relative flex items-center py-2">
+                            <div className="flex-grow border-t border-slate-700"></div>
+                            <span className="flex-shrink-0 mx-4 text-slate-500 text-sm">ODER</span>
+                            <div className="flex-grow border-t border-slate-700"></div>
+                        </div>
+
+                        <button
+                            onClick={handleCreateLobby}
+                            className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-all transform hover:scale-[1.02] active:scale-95 shadow-lg shadow-purple-900/20"
+                        >
+                            <Play size={20} /> Neue Lobby erstellen
+                        </button>
                     </div>
                 </div>
             </div>

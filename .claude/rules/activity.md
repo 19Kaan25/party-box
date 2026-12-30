@@ -61,5 +61,14 @@ die reine Logik prüft [activityLogic.test.js](../../src/games/activityLogic.tes
   heißt „hier tippen“, Teamfarben bleiben den Teams. Während der Runde ist das Brett eingeklappt.
 - **Platz beim Zeichnen:** Hauptknopf über der Leinwand und nichts Schwebendes darunter, sonst verdeckt es die
   Werkzeuge. Änderungen am Kopfbereich auf 375 × 667 ansehen.
-- **Startfeld:** Typ des Versuchs auf Position 0 zufällig (`typeFor`), sonst begann jede
-  Partie mit Zeichnen.
+- **Startfeld:** Jede Partie lost **eine** Art für Feld 0 aus (`gameState.startType`), sie gilt für alle Teams und
+  steht auf dem Brett.
+- **Zurückschieben mit Kette:** Wer auf ein besetztes Feld zieht, schiebt die Figur dort eins zurück, und die schiebt
+  weiter, bis ein Feld frei ist oder der Start kommt (`traceMoves`). Die Auflösung erklärt jeden Schritt aus denselben
+  `pushes` (`moveNotes`), nie eine zweite Rechnung daneben bauen.
+- **Durchgang wiederholen** (`repeatTurn`, Knopf oben im Schiedsrichter-Menü, in jedem Schiedsrichter-Modus): gleiche
+  Person und Art, neuer Begriff, Figuren auf den Stand davor. Der gewertete Eintrag verschwindet aus `history`, sonst
+  ließe er sich danach noch ändern. Ein schon ausgeloster Zug kommt danach dran. Verbrauchte Tausche bleiben weg.
+- **Kurzanleitung** öffnet sich nur im Setup von selbst, nie während der Partie.
+- **`TeamSection`** ([ActivitySetup.jsx](../../src/games/ActivitySetup.jsx)) teilen sich Activity, Tabu, Jeopardy und
+  Stadt Land Fluss: Team wählen, dann Namen antippen (`assignTo`).

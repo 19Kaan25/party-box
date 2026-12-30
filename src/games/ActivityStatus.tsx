@@ -1,7 +1,8 @@
-import { HelpCircle, type LucideIcon } from 'lucide-react';
+import { ChevronDown, HelpCircle, type LucideIcon } from 'lucide-react';
 import { STEPS, stepIndex, type Role, type Stage } from './activityGuide';
 import { TEAM_INFO } from './activityUi';
 import { TeamToken } from './ActivityBoard';
+import { Modal } from './ActivityPanels';
 
 interface TypeInfo { label: string; Icon: LucideIcon; band: string; bar: string }
 
@@ -54,29 +55,74 @@ export function StatusBand({ guide, role, stage, type, open, onHelp }: {
 }
 
 /** Schmaler Teamstand: wer liegt wo, wer ist dran. Das ganze Brett ist während der Runde eingeklappt. */
-export function TeamStrip({ order, positions, goal, activeTeam, nameOf, letterOf }: {
+export function TeamStrip({ order, positions, goal, activeTeam, nameOf, letterOf, onOpen }: {
     order: string[]; positions: Record<string, number>; goal: number; activeTeam: string;
     nameOf: (team: string) => string; letterOf?: (team: string) => string;
+    /** Zeigt, wer in welchem Team ist. Fehlt zu dritt, dort ist jeder sein eigenes Team. */
+    onOpen?: () => void;
 }) {
     const info = TEAM_INFO as Record<string, { bg: string }>;
     return (
         <ul className="grid gap-2" style={{ gridTemplateColumns: `repeat(${order.length}, minmax(0, 1fr))` }} aria-label={`Teamstand, Ziel ist Feld ${goal}`}>
             {order.map((team) => {
                 const pos = positions[team] || 0;
-                return (
-                    <li key={team} className={`rounded-xl px-2 py-1.5 ${team === activeTeam ? 'bg-slate-700 ring-2 ring-white/70' : 'bg-slate-800'}`}>
-                        <span className="flex items-center gap-1.5 text-xs font-bold">
+                const content = (
+                    <>
+                        <span className="flex items-center gap-1 text-xs font-bold">
                             <TeamToken team={team} size={14} letter={letterOf?.(team)} />
                             <span className="truncate">{nameOf(team)}</span>
-                            <span className="ml-auto shrink-0 tabular-nums text-slate-300">{pos >= goal ? 'Ziel' : `${pos}/${goal}`}</span>
+                            {onOpen && <ChevronDown size={12} className="ml-auto shrink-0 text-slate-400" aria-hidden />}
                         </span>
-                        <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-950/60">
-                            <span className={`block h-full rounded-full ${info[team]?.bg}`} style={{ width: `${Math.min(100, (pos / goal) * 100)}%` }} />
+                        <span className="flex items-center gap-1.5 text-xs">
+                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-950/60">
+                                <span className={`block h-full rounded-full ${info[team]?.bg}`} style={{ width: `${Math.min(100, (pos / goal) * 100)}%` }} />
+                            </span>
+                            <span className="shrink-0 tabular-nums text-slate-300">{pos >= goal ? 'Ziel' : `${pos}/${goal}`}</span>
                         </span>
+                    </>
+                );
+                const cls = `block w-full rounded-xl px-2 py-1.5 text-left ${team === activeTeam ? 'bg-slate-700 ring-2 ring-white/70' : 'bg-slate-800'}`;
+                return (
+                    <li key={team}>
+                        {onOpen
+                            ? <button onClick={onOpen} aria-label={`Team ${nameOf(team)}, Feld ${pos} von ${goal}. Mitspieler anzeigen`} className={`${cls} min-h-11`}>{content}</button>
+                            : <div className={cls}>{content}</div>}
                     </li>
                 );
             })}
         </ul>
+    );
+}
+
+/** Alle Teams mit ihren Mitspielern auf einen Blick. */
+export function TeamsDialog({ order, teams, positions, goal, me, actor, players, isPresent, onClose }: {
+    order: string[]; teams: Record<string, string[]>; positions: Record<string, number>; goal: number; me: string; actor: string;
+    players: { id: string; name: string }[]; isPresent: (id: string) => boolean; onClose: () => void;
+}) {
+    const info = TEAM_INFO as Record<string, { label: string; ring: string; text: string }>;
+    const assigned = new Set(Object.values(teams).flat());
+    const spectators = players.filter((p) => !assigned.has(p.id));
+    return (
+        <Modal title="Wer ist in welchem Team?" onClose={onClose}>
+            <ul className="space-y-3">
+                {order.map((team) => (
+                    <li key={team} className={`rounded-2xl border-2 bg-slate-800 p-3 ${info[team].ring}`}>
+                        <p className={`flex items-center gap-2 font-bold ${info[team].text}`}>
+                            <TeamToken team={team} size={18} letter={undefined} /> Team {info[team].label}
+                            <span className="ml-auto text-sm text-slate-300">{(positions[team] || 0) >= goal ? 'Im Ziel' : `Feld ${positions[team] || 0} von ${goal}`}</span>
+                        </p>
+                        <ul className="mt-2 flex flex-wrap gap-2">
+                            {players.filter((p) => teams[team].includes(p.id)).map(({ id, name }) => (
+                                <li key={id} className={`max-w-full break-words rounded-lg px-3 py-1.5 ${id === me ? 'bg-white font-bold text-slate-900' : 'bg-slate-900'} ${isPresent(id) ? '' : 'opacity-60'}`}>
+                                    {name}{id === me && ' (du)'}{id === actor && ', ist dran'}{!isPresent(id) && ', offline'}
+                                </li>
+                            ))}
+                        </ul>
+                    </li>
+                ))}
+            </ul>
+            {spectators.length > 0 && <p className="mt-3 text-sm text-slate-300">Schaut zu: {spectators.map((p) => p.name).join(', ')}</p>}
+        </Modal>
     );
 }
 

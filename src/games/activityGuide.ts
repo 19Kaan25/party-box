@@ -1,6 +1,6 @@
 // Sagt jedem Spieler in einem Satz, was gerade passiert und was er tun soll. Reine Texte und
 // Rollen-Logik ohne React, damit jede Rolle in jedem Schritt getestet ist.
-import { movesFor } from './activityLogic';
+import { movesFor, traceMoves } from './activityLogic';
 
 export type DrawType = 'DRAW' | 'MIME' | 'EXPLAIN';
 export type Stage = 'CHOOSE' | 'READY' | 'RUNNING' | 'PAUSED' | 'REVEAL';
@@ -91,36 +91,35 @@ export function guideFor(g: GuideInput): { title: string; hint: string } {
     return { title: `Schau zu: ${team} rät`, hint: role === 'idle' ? `Diesmal rätst du nicht mit. ${WATCH[type]}` : watching };
 }
 
-const LEVEL_TEXT: Record<DrawType, [string, string, string]> = {
-    DRAW: ['Ein Bild genügt', 'Braucht ein zweites Detail', 'Kein fertiges Bild, sei kreativ'],
-    MIME: ['Eine Geste genügt', 'Braucht einen zweiten Hinweis', 'Keine fertige Geste, sei kreativ'],
-    EXPLAIN: ['Ein Satz genügt', 'Braucht einen Umweg', 'Schwer zu umschreiben'],
-};
 /** Die drei Stufen zur Auswahl. In offenen Runden zählt die Stufe nicht (feste Felder), dann ist `fields` null. */
-export const levelsFor = (type: DrawType, open: boolean) => [3, 4, 5].map((level, i) => ({
-    level, name: ['Leicht', 'Mittel', 'Schwer'][i], text: LEVEL_TEXT[type][i], fields: open ? null : `${level} Felder`,
+export const levelsFor = (open: boolean) => [3, 4, 5].map((level, i) => ({
+    level, name: ['Leicht', 'Mittel', 'Schwer'][i], fields: open ? null : `${level} Felder`,
 }));
 
 interface MoveInfo { three: boolean; open: boolean; team: string; difficulty: number; watcherTeams: string[] }
-export interface MoveNote { team: string; delta: number; reason: string }
+/** pushed: nur zurückgeschoben, nicht selbst gezogen. */
+export interface MoveNote { team: string; delta: number; reason: string; pushed: boolean }
 
-/** Wer hat sich bewegt und warum. before/after sind die Positionen vor und nach dem Versuch. */
+/** Wer hat sich bewegt und warum, in der Reihenfolge des Geschehens. before/after: Positionen vor und nach dem Versuch. */
 export function moveNotes(
     info: MoveInfo, result: { kind: string; winner?: string | null },
-    before: Record<string, number>, after: Record<string, number>, goal: number,
+    before: Record<string, number>, after: Record<string, number>, goal: number, nameOf: (team: string) => string,
 ): MoveNote[] {
-    const own = Object.fromEntries(movesFor(info, result) as [string, number][]);
-    return Object.keys(after).flatMap((team) => {
+    const moves = movesFor(info, result) as [string, number][];
+    const { pos, pushes } = traceMoves(before, moves, goal, info.three) as { pos: Record<string, number>; pushes: { team: string; by: string; from: number }[] };
+    const movers = moves.map(([team]) => team);
+    const own = (team: string) => {
+        if (result.kind !== 'erraten') return 'aufgepasst';
+        if (info.three || info.open) return result.winner === team ? 'zuerst erraten' : 'gut dargestellt';
+        return `Begriff erraten, Stufe ${info.difficulty}`;
+    };
+    return [...new Set([...movers, ...pushes.map((p) => p.team), ...Object.keys(after)])].flatMap((team) => {
         const delta = (after[team] || 0) - (before[team] || 0);
         if (!delta) return [];
-        const planned = Math.min(goal, (before[team] || 0) + (own[team] || 0));
-        let reason: string;
-        if (!own[team]) reason = delta === -1 ? 'Feld besetzt, eins zurück' : 'vom Schiedsrichter geändert';
-        else if (after[team] === planned - 1) reason = 'vorgerückt, dann eins zurück (Feld besetzt)';
-        else if (after[team] !== planned) reason = 'vom Schiedsrichter geändert';
-        else if (result.kind !== 'erraten') reason = 'aufgepasst';
-        else if (info.three || info.open) reason = result.winner === team ? 'zuerst erraten' : 'gut dargestellt';
-        else reason = `Begriff erraten, Stufe ${info.difficulty}`;
-        return [{ team, delta, reason }];
+        const moved = movers.includes(team);
+        if (after[team] !== pos[team]) return [{ team, delta, reason: 'vom Schiedsrichter geändert', pushed: false }];
+        const reasons = pushes.filter((p) => p.team === team).map(({ by, from }) =>
+            `${nameOf(by)} ${movers.includes(by) ? 'landet' : 'rutscht'} auf Feld ${from} und schiebt ${nameOf(team)} zurück auf ${from > 1 ? `Feld ${from - 1}` : 'Start'}.`);
+        return [{ team, delta, reason: [...(moved ? [own(team)] : []), ...reasons].join('. '), pushed: !moved }];
     });
 }

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { doc, updateDoc } from '../lib/firestoreBridge';
 import { serverNowMs, supabase } from '../lib/supabase';
 import {
-    Eye, Check, X, Flag, SkipForward, Play, Gavel, Trophy, Crown, ArrowRight, AlertTriangle, ShieldAlert, Map as MapIcon, ChevronDown,
+    Eye, Check, X, Flag, SkipForward, Play, Gavel, Trophy, Crown, ArrowRight, AlertTriangle, ShieldAlert, CornerDownRight, RotateCcw, Map as MapIcon, ChevronDown,
 } from 'lucide-react';
 
 import TABU from '../constants/activityTabu.json';
@@ -10,7 +10,7 @@ import MALEN from '../constants/activityMalen.json';
 import PANTOMIME from '../constants/activityPantomime.json';
 import {
     TEAM_KEYS, MIN_PLAYERS, FIELDS_PER_AREA, MAX_FALSE_REPORTS, HISTORY_LIMIT,
-    typeFor, typeAt, nextTeam, shuffled, drawFromDeck, pickWatchers, movesFor, applyMoves, rankOf, globalPointsFor, OPEN_CHANCE, OPEN_OWN, OPEN_OTHER, OPEN_ACTOR,
+    TYPES, typeFor, nextTeam, freshTurn, repeatTurn, shuffled, drawFromDeck, pickWatchers, movesFor, applyMoves, rankOf, globalPointsFor, OPEN_CHANCE, OPEN_OWN, OPEN_OTHER, OPEN_ACTOR,
 } from './activityLogic';
 import { TYPE_INFO, TEAM_INFO, seenWords, rememberWord, introSeen, markIntroSeen } from './activityUi';
 import { guideFor, levelsFor, moveNotes, roleOf } from './activityGuide';
@@ -18,7 +18,7 @@ import ActivityBoard, { TeamToken } from './ActivityBoard';
 import ActivityCanvas from './ActivityCanvas';
 import ActivitySetup from './ActivitySetup';
 import { IntroDialog, RuleCard, RulesDialog, RefereePanel, ProposalBanner } from './ActivityPanels';
-import { StatusBand, TeamStrip, TimerBar } from './ActivityStatus';
+import { StatusBand, TeamsDialog, TeamStrip, TimerBar } from './ActivityStatus';
 
 /**
  * Activity — Begriffe zeichnen, pantomimisch darstellen oder erklären;
@@ -89,6 +89,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
     const [rulesOpen, setRulesOpen] = useState(false);
     const [refereeOpen, setRefereeOpen] = useState(false);
     const [reportOpen, setReportOpen] = useState(false);
+    const [teamsOpen, setTeamsOpen] = useState(false);
     const [introOpen, setIntroOpen] = useState(() => !introSeen());
     const [shieldHintSeen, setShieldHintSeen] = useState(false);
     const appliedRef = useRef(-1);
@@ -240,7 +241,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         if (!team) return null;
         const members = gs.teams[team].filter(isPresent);
         const count = gs.actorCount?.[team] || 0;
-        const type = typeFor(gs.positions[team] || 0);
+        const type = typeFor(gs.positions[team] || 0, gs.startType);
         const open = !gs.three && Math.random() < OPEN_CHANCE;
         const { watchers, guesser } = pickWatchers({
             mode: gs.cfg.watcher, three: gs.three, open, type, actorTeam: team, teams: gs.teams,
@@ -255,9 +256,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         }
         return {
             turn: {
-                n: (gs.turn?.n || 0) + 1, team, actor: members[count % members.length], type, open,
-                watchers, guesser, stage: 'CHOOSE', difficulty: null, card: null,
-                reporters: {}, report: null, reportLog: [], result: null, hold: false,
+                ...freshTurn, n: (gs.turn?.n || 0) + 1, team, actor: members[count % members.length], type, open, watchers, guesser,
             },
             actorCount: { ...(gs.actorCount || {}), [team]: count + 1 },
             watchCount,
@@ -283,6 +282,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
             teams: gameTeams,
             order: shuffled(keys),
             goal: setup.length * FIELDS_PER_AREA + 1,
+            startType: shuffled(TYPES)[0],    // auf dem Startfeld für alle Teams dieselbe Art
             positions: Object.fromEntries(keys.map((k) => [k, 0])),
             skipsLeft: Object.fromEntries(keys.map((k) => [k, setup.skips])),
             falseReports: {},
@@ -322,7 +322,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         const word = t.card != null ? poolFor(t.type, t.difficulty, cfg.categories || [])[t.card]?.word : null;
         const entry = {
             n: t.n, team: t.team, actor: t.actor, type: t.type, open: t.open, difficulty: t.difficulty,
-            watchers: t.watchers || [], word, kind: result.kind, winner: result.winner || null,
+            watchers: t.watchers || [], guesser: t.guesser || null, word, kind: result.kind, winner: result.winner || null,
             before, reports: t.reportLog || [],
         };
         await writeSynced({
@@ -483,6 +483,19 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         write(resumePatch(t.remainingMs));
     };
     const hostAbort = () => { if (isHost) finish('abgebrochen'); };
+    /** Durchgang wiederholen: geht in jedem Schiedsrichter-Modus, weil sich die Runde vorher am Tisch einigt. */
+    const repeat = isHost ? repeatTurn(gameState) : null;
+    const hostRepeat = () => {
+        const again = isHost && repeatTurn(stateRef.current);
+        if (!again) return;
+        writeSynced({
+            'gameState.turn': again.turn,
+            'gameState.positions': again.positions,
+            'gameState.history': [...again.history, { host: true, n: again.turn.n, text: `Host lässt den Durchgang von ${nameOf(again.turn.actor)} (${teamName(again.turn.team)}) wiederholen` }].slice(-HISTORY_LIMIT),
+            'gameState.actorCount': again.actorCount,
+            'gameState.proposal': null,
+        });
+    };
     const hostEnd = () => { if (isHost) write({ 'gameState.phase': 'RESULTS' }); };
     const assignSpectator = (id, team) => {
         if (!isHost || three || !teams[team]) return;
@@ -682,7 +695,13 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
         <div className={`min-h-screen bg-slate-900 bg-gradient-to-b ${typeInfo.page} to-slate-900 to-60% text-white flex flex-col items-center px-3 pt-3 sm:p-6 pb-10`}>
             <div className="w-full max-w-xl space-y-3">
                 <StatusBand guide={guide} role={role} stage={turn.stage} type={typeInfo} open={!!turn.open} onHelp={() => setRulesOpen(true)} />
-                <TeamStrip order={order} positions={positions} goal={goal} activeTeam={turn.team} letterOf={letterOf} nameOf={(k) => (three ? nameOf(teams[k]?.[0]) : TEAM_INFO[k].label)} />
+                <TeamStrip order={order} positions={positions} goal={goal} activeTeam={turn.team} letterOf={letterOf} nameOf={(k) => (three ? nameOf(teams[k]?.[0]) : TEAM_INFO[k].label)} onOpen={three ? undefined : () => setTeamsOpen(true)} />
+                {!three && turn.stage === 'CHOOSE' && <p className="text-center text-xs text-slate-300">Team antippen, um zu sehen, wer dabei ist.</p>}
+                {turn.repeat && ['CHOOSE', 'READY'].includes(turn.stage) && (
+                    <p className="flex items-center justify-center gap-2 rounded-xl bg-slate-800 p-3 text-sm font-bold">
+                        <RotateCcw size={16} className="shrink-0" aria-hidden /> Dieser Durchgang wird wiederholt, mit neuem Begriff.
+                    </p>
+                )}
                 {['RUNNING', 'PAUSED'].includes(turn.stage) && (
                     <TimerBar remainingMs={remainingMs} totalMs={(cfg.seconds || 60) * 1000} countdown={countdown} paused={turn.stage === 'PAUSED'} bar={typeInfo.bar} big={turn.type !== 'DRAW' && !isActor && !isWatcher} />
                 )}
@@ -724,13 +743,10 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                 {isActor && turn.stage === 'CHOOSE' && (
                     <div className="space-y-2">
                         {turn.open && <p className="text-sm text-slate-300">Hier zählt die Stufe nicht: {OPEN_OWN} Felder, wenn dein Team es zuerst errät. Sonst {OPEN_OTHER} für das schnellere Team und {OPEN_ACTOR} für euch.</p>}
-                        {levelsFor(turn.type, !!turn.open).map(({ level, name, text, fields }) => (
+                        {levelsFor(!!turn.open).map(({ level, name, fields }) => (
                             <button key={level} onClick={() => chooseDifficulty(level)} className={`w-full p-3 text-left ${PRIMARY} !justify-start gap-4`}>
                                 <span className="w-9 shrink-0 text-center text-4xl tabular-nums">{level}</span>
-                                <span className="min-w-0 flex-1">
-                                    <span className="block text-lg leading-tight">{name}</span>
-                                    <span className="block text-sm font-medium">{text}</span>
-                                </span>
+                                <span className="min-w-0 flex-1 text-xl">{name}</span>
                                 {fields && (
                                     <span className="shrink-0 text-right text-sm">
                                         <span className="mb-1 flex justify-end gap-0.5" aria-hidden>{Array.from({ length: level }, (_, i) => <span key={i} className="size-2.5 rounded-sm bg-slate-950" />)}</span>
@@ -786,7 +802,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                     const e = lastEntry;
                     const notes = e ? moveNotes({
                         three, open: !!e.open, team: e.team, difficulty: e.difficulty || 0, watcherTeams: (e.watchers || []).map(teamOf).filter(Boolean),
-                    }, e, e.before || {}, positions, goal) : [];
+                    }, e, e.before || {}, positions, goal, teamName) : [];
                     const next = nextTeam(order, turn.team, (k) => (teams[k] || []).some(isPresent));
                     const nextPos = positions[next] || 0;
                     return (
@@ -794,8 +810,9 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                             <p className="text-center text-sm text-slate-300">Der Begriff war</p>
                             <p className="mb-4 text-center text-4xl font-black text-balance break-words motion-safe:animate-[activity-pop_450ms_ease-out_both]">{e?.word || card?.word || 'noch nicht gezogen'}</p>
                             <ul className="space-y-2">
-                                {notes.map(({ team, delta, reason }) => (
+                                {notes.map(({ team, delta, reason, pushed }) => (
                                     <li key={team} className="flex items-center gap-3 rounded-xl bg-slate-900/60 px-3 py-2">
+                                        {pushed && <CornerDownRight size={20} className="-mr-1 shrink-0 text-red-400" aria-hidden />}
                                         <TeamToken team={team} size={22} letter={letterOf?.(team)} />
                                         <span className="min-w-0 flex-1">
                                             <span className="block font-bold truncate">{teamName(team)}</span>
@@ -808,7 +825,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                             </ul>
                             {!finished && next && (
                                 <p className="mt-4 text-center text-sm text-slate-300">
-                                    Als Nächstes: <b className={TEAM_INFO[next].text}>{teamName(next)}</b>{nextPos > 0 && ` mit ${TYPE_INFO[typeAt(nextPos)].label}`}
+                                    Als Nächstes: <b className={TEAM_INFO[next].text}>{teamName(next)}</b>{` mit ${TYPE_INFO[typeFor(nextPos, gameState.startType)].label}`}
                                 </p>
                             )}
                             {isHost && (
@@ -893,7 +910,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                         <ChevronDown size={18} className="ml-auto transition-transform group-open:rotate-180" aria-hidden />
                     </summary>
                     <div className="pt-3">
-                        <ActivityBoard positions={positions} goal={goal} teamOrder={order} letterOf={letterOf} activeTeam={turn.team} targets={targets} />
+                        <ActivityBoard positions={positions} goal={goal} teamOrder={order} letterOf={letterOf} activeTeam={turn.team} targets={targets} startType={gameState.startType} />
                     </div>
                 </details>
                 {isHost && (
@@ -904,7 +921,7 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
             </div>
 
             {rulesOpen && <RulesDialog now={guide} type={turn.type} onClose={() => setRulesOpen(false)} />}
-            {introOpen && !['RUNNING', 'PAUSED'].includes(turn.stage) && <IntroDialog three={three} onClose={closeIntro} />}
+            {teamsOpen && <TeamsDialog order={order} teams={teams} positions={positions} goal={goal} me={me} actor={turn.actor} players={players} isPresent={isPresent} onClose={() => setTeamsOpen(false)} />}
             {refereeOpen && isHost && (
                 <RefereePanel
                     onClose={() => setRefereeOpen(false)}
@@ -929,6 +946,8 @@ export default function ActivityEngine({ lobby, user, isHost, db, updateLobbySta
                     onPause={hostPause}
                     onResume={hostResume}
                     onAbort={hostAbort}
+                    repeat={repeat && { live: ['RUNNING', 'PAUSED'].includes(turn.stage), text: `${nameOf(repeat.turn.actor)}${three ? '' : ` (${teamName(repeat.turn.team)})`}, ${TYPE_INFO[repeat.turn.type].label}` }}
+                    onRepeat={() => { setRefereeOpen(false); hostRepeat(); }}
                     onEnd={hostEnd}
                     onAssign={assignSpectator}
                 />

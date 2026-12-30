@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Shuffle, ArrowRight, Users, Minus, Plus, ChevronDown, HelpCircle } from 'lucide-react';
-import { MIN_PLAYERS, FIELDS_PER_AREA, dealTeams } from './activityLogic';
+import { MIN_PLAYERS, FIELDS_PER_AREA, dealTeams, assignTo } from './activityLogic';
 import { TEAM_INFO, CATEGORY_NAMES, effectiveSetup, teamLayout } from './activityUi';
 import { TeamToken } from './ActivityBoard';
 
@@ -25,7 +25,9 @@ const SKIP_SCOPE_OPTIONS = [
 ];
 const MAX_SKIPS = 99;
 const LENGTH_OPTIONS = [[3, 'Kurz'], [4, 'Mittel'], [6, 'Lang']];
-const SECOND_OPTIONS = [45, 60, 90];
+const SECOND_OPTIONS = [30, 45, 60, 90];
+const MIN_SECONDS = 10;
+const MAX_SECONDS = 600; // mehr nimmt auch die Wort-Statistik nicht an (activity_word_events.limit_ms)
 
 export function Chips({ options, value, onChange, active = 'bg-orange-600 border-orange-500' }) {
     return (
@@ -55,62 +57,112 @@ export function Section({ title, hint, children }) {
     );
 }
 
-/** Team-Einteilung (Anzahl, Mischen, Antippen = ins nächste Team). Auch von Tabu genutzt. */
+/** Zeit pro Durchgang: gängige Werte zum Antippen oder eine eigene Zahl. */
+function SecondsPicker({ value, onChange }) {
+    const custom = !SECOND_OPTIONS.includes(value);
+    const [draft, setDraft] = useState(null);   // nur während des Tippens
+    return (
+        <div className="flex flex-wrap items-center gap-2">
+            <Chips options={SECOND_OPTIONS.map((s) => [s, `${s} s`])} value={value} onChange={onChange} />
+            <label className={`flex items-center gap-2 rounded-xl border px-3 py-1 text-sm ${custom ? 'border-orange-500 bg-orange-600 text-white' : 'border-slate-700 bg-slate-900 text-slate-300'}`}>
+                Eigene
+                <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={3}
+                    aria-label={`Eigene Zeit in Sekunden, ${MIN_SECONDS} bis ${MAX_SECONDS}`}
+                    placeholder="z. B. 75"
+                    value={draft ?? (custom ? value : '')}
+                    onChange={(e) => {
+                        const text = e.target.value.replace(/\D/g, '');
+                        setDraft(text);
+                        if (+text >= MIN_SECONDS && +text <= MAX_SECONDS) onChange(+text);
+                    }}
+                    onBlur={() => {
+                        if (draft) onChange(Math.max(MIN_SECONDS, Math.min(MAX_SECONDS, +draft)));
+                        setDraft(null);
+                    }}
+                    className="w-20 rounded-lg bg-slate-950 px-2 py-1.5 text-center text-base text-white placeholder:text-slate-500"
+                />
+                s
+            </label>
+        </div>
+    );
+}
+
+/**
+ * Team-Einteilung: mischen oder von Hand (Team wählen, dann Namen antippen).
+ * Auch von Tabu, Jeopardy und Stadt Land Fluss genutzt.
+ */
 export function TeamSection({ players, layout, isHost, updateSetup, accent = 'bg-orange-600 border-orange-500' }) {
     const { ids, maxTeams, teamCount, teamKeys, teams, unassigned } = layout;
+    const [picked, setPicked] = useState(null);
+    const active = teamKeys.includes(picked) ? picked : teamKeys[0];
     const nameOf = (id) => players.find((p) => p.id === id)?.name || '?';
     const reshuffle = (count = teamCount) => updateSetup('teams', dealTeams(ids, count));
-    const moveToNext = (id) => {
-        if (!isHost) return;
-        const from = teamKeys.find((k) => teams[k].includes(id));
-        const to = teamKeys[(teamKeys.indexOf(from) + 1) % teamKeys.length];
-        const next = Object.fromEntries(teamKeys.map((k) => [k, teams[k].filter((x) => x !== id)]));
-        next[to] = [...next[to], id];
-        updateSetup('teams', next);
-    };
+    const assign = (list) => isHost && updateSetup('teams', assignTo(teams, list, active));
+    const small = 'min-h-11 px-3 rounded-xl border border-slate-600 bg-slate-800 text-sm flex items-center gap-1.5';
     return (
-        <Section title={<span className="flex items-center gap-2"><Users size={16} /> Teams</span>} hint="Spieler antippen, um ihn ins nächste Team zu schieben.">
-            <div className="flex items-center gap-2 mb-3 flex-wrap">
+        <Section title={<span className="flex items-center gap-2"><Users size={16} /> Teams</span>}>
+            <div className="flex items-center gap-2 mb-4 flex-wrap">
                 {[2, 3, 4].filter((n) => n <= maxTeams).map((n) => (
                     <button
                         key={n}
                         onClick={() => { updateSetup('teamCount', n); reshuffle(n); }}
-                        className={`px-3 py-1.5 rounded-xl border text-sm ${teamCount === n ? accent : 'bg-slate-900 border-slate-700 text-slate-300'}`}
+                        className={`min-h-11 px-3 rounded-xl border text-sm ${teamCount === n ? accent : 'bg-slate-900 border-slate-700 text-slate-300'}`}
                     >
                         {n} Teams
                     </button>
                 ))}
-                <button onClick={() => reshuffle()} className="ml-auto px-3 py-1.5 rounded-xl border border-slate-600 bg-slate-800 text-sm flex items-center gap-1.5">
+                <button onClick={() => reshuffle()} className={`ml-auto ${small}`}>
                     <Shuffle size={14} /> Neu mischen
                 </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+
+            <p className="mb-2 text-sm text-slate-300">Teams stehen schon fest? Team wählen, dann die Namen antippen.</p>
+            <div className="grid grid-cols-2 gap-2">
                 {teamKeys.map((k) => (
-                    <div key={k} className={`rounded-xl border-2 ${TEAM_INFO[k].ring} bg-slate-800/60 p-3`}>
-                        <p className={`font-bold mb-2 flex items-center gap-2 ${TEAM_INFO[k].text}`}>
+                    <button
+                        key={k}
+                        onClick={() => setPicked(k)}
+                        aria-pressed={k === active}
+                        aria-label={`Team ${TEAM_INFO[k].label} auswählen, ${teams[k].length} Spieler`}
+                        className={`flex min-w-0 flex-col rounded-xl border-2 p-2.5 text-left ${TEAM_INFO[k].ring} ${k === active ? 'bg-slate-700 ring-2 ring-white' : 'bg-slate-800/60'}`}
+                    >
+                        <span className={`flex items-center gap-1.5 whitespace-nowrap text-sm font-bold ${TEAM_INFO[k].text}`}>
                             <TeamToken team={k} size={16} /> Team {TEAM_INFO[k].label}
-                            <span className="text-xs text-slate-500 font-normal">({teams[k].length})</span>
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                            {teams[k].map((id) => (
-                                <button key={id} onClick={() => moveToNext(id)} className="px-2.5 py-1 rounded-lg bg-slate-900 text-sm hover:bg-slate-700">
-                                    {nameOf(id)}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
+                            <span className="ml-auto tabular-nums text-slate-300">{teams[k].length}</span>
+                        </span>
+                        <span className="mt-1 block break-words text-sm text-slate-300">{teams[k].map(nameOf).join(', ') || 'Noch niemand'}</span>
+                    </button>
                 ))}
             </div>
-            {unassigned.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-1.5 items-center">
-                    <span className="text-xs text-amber-400">Ohne Team:</span>
-                    {unassigned.map((id) => (
-                        <button key={id} onClick={() => moveToNext(id)} className="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-sm">
-                            {nameOf(id)}
+
+            <p className="mb-2 mt-4 text-sm">Wer spielt in <b className={TEAM_INFO[active].text}>Team {TEAM_INFO[active].label}</b>?</p>
+            <div className="flex flex-wrap gap-2">
+                {ids.map((id) => {
+                    const team = teamKeys.find((k) => teams[k].includes(id));
+                    return (
+                        <button
+                            key={id}
+                            onClick={() => assign([id])}
+                            aria-pressed={team === active}
+                            className={`min-h-11 max-w-full rounded-xl border-2 px-3 text-sm flex items-center gap-2 ${team ? TEAM_INFO[team].ring : 'border-dashed border-amber-400'} ${team === active ? 'bg-slate-600 font-bold' : 'bg-slate-900'}`}
+                        >
+                            {team && <TeamToken team={team} size={14} />}<span className="truncate">{nameOf(id)}</span>
                         </button>
-                    ))}
-                </div>
-            )}
+                    );
+                })}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+                {unassigned.length > 0 && <span className="text-sm text-amber-400">Ohne Team: {unassigned.length}</span>}
+                {unassigned.length > 1 && (
+                    <button onClick={() => assign(unassigned)} className={small}>Alle übrigen in Team {TEAM_INFO[active].label}</button>
+                )}
+                {unassigned.length < ids.length && (
+                    <button onClick={() => updateSetup('teams', Object.fromEntries(teamKeys.map((k) => [k, []])))} className={`ml-auto ${small}`}>Teams leeren</button>
+                )}
+            </div>
         </Section>
     );
 }
@@ -159,12 +211,16 @@ export default function ActivitySetup({ players, setup: rawSetup, isHost, update
                         <Chips options={LENGTH_OPTIONS} value={setup.length} onChange={(v) => updateSetup('length', v)} />
                     </Section>
 
+                    <Section title="Zeit pro Durchgang">
+                        <SecondsPicker value={setup.seconds} onChange={(v) => updateSetup('seconds', v)} />
+                    </Section>
+
                     <details className="group mb-4 rounded-xl border border-slate-700">
                         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
                             <span className="min-w-0 flex-1">
                                 <span className="block font-bold">Mehr Einstellungen</span>
                                 <span className="block text-sm text-slate-400">
-                                    {setup.categories.length === Object.keys(CATEGORY_NAMES).length ? 'Alle Kategorien' : `${setup.categories.length} Kategorien`}, {setup.seconds} s pro Versuch, {setup.skips < 0 ? 'beliebig oft' : `${setup.skips}×`} tauschen
+                                    {setup.categories.length === Object.keys(CATEGORY_NAMES).length ? 'Alle Kategorien' : `${setup.categories.length} Kategorien`}, {setup.skips < 0 ? 'beliebig oft' : `${setup.skips}×`} tauschen
                                 </span>
                             </span>
                             <ChevronDown size={20} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden />
@@ -186,10 +242,6 @@ export default function ActivitySetup({ players, setup: rawSetup, isHost, update
                                         </button>
                                     ))}
                                 </div>
-                            </Section>
-
-                            <Section title="Zeit pro Versuch">
-                                <Chips options={SECOND_OPTIONS.map((s) => [s, `${s} s`])} value={setup.seconds} onChange={(v) => updateSetup('seconds', v)} />
                             </Section>
 
                             <Section title="Aufpasser — wer sieht die Karte mit?" hint={watcherOptions.find(([k]) => k === watcherValue)?.[2]}>

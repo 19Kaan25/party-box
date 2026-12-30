@@ -33,7 +33,7 @@ test('Stadt Land Fluss im Teammodus: Ablehnung, Doppelt und Teamsumme', async ({
 
     await host.getByRole('heading', { name: 'Stadt Land Fluss', level: 4 }).click();
     await host.getByRole('button', { name: 'Teams', exact: true }).click();
-    await expect(host.getByText('Team Rot')).toBeVisible();
+    await expect(host.getByRole('button', { name: /^Team Rot auswählen/ })).toBeVisible();
     await host.getByPlaceholder('3').fill('1');
     await host.getByRole('button', { name: 'Spiel starten' }).click();
 
@@ -99,5 +99,5 @@ test('Stadt Land Fluss im Teammodus: Ablehnung, Doppelt und Teamsumme', async ({
     await host.getByRole('button', { name: 'Neues Spiel' }).click();
     for (const page of all) await expect(page.getByRole('button', { name: 'Spiel starten' })).toBeVisible();
     await expect(host.getByPlaceholder('3')).toHaveValue('1');
-    await expect(host.getByText('Team Rot')).toBeVisible();
+    await expect(host.getByRole('button', { name: /^Team Rot auswählen/ })).toBeVisible();
 });

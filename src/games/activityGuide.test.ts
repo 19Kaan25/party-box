@@ -78,34 +78,47 @@ test('stepIndex: Pause gehört zum laufenden Schritt', () => {
 
 describe('levelsFor', () => {
     test('drei verschiedene Stufen mit der Zahl der Felder', () => {
-        const levels = levelsFor('MIME', false);
+        const levels = levelsFor(false);
         expect(levels.map((l) => [l.level, l.name, l.fields])).toEqual([[3, 'Leicht', '3 Felder'], [4, 'Mittel', '4 Felder'], [5, 'Schwer', '5 Felder']]);
-        expect(new Set(levels.map((l) => l.text)).size).toBe(3);
     });
     test('in offenen Runden zählen feste Felder, nicht die Stufe', () => {
-        expect(levelsFor('DRAW', true).every((l) => l.fields === null)).toBe(true);
+        expect(levelsFor(true).every((l) => l.fields === null)).toBe(true);
     });
 });
 
 describe('moveNotes', () => {
-    const info = { three: false, open: false, team: 'red', difficulty: 4, watcherTeams: [] };
+    const info = { three: false, open: false, team: 'red', difficulty: 4, watcherTeams: [] as string[] };
+    const name = (k: string) => ({ red: 'Team Rot', blue: 'Team Blau', green: 'Team Grün' })[k] || k;
+    const notes = (i: Partial<typeof info>, result: { kind: string; winner?: string }, before: Record<string, number>, after: Record<string, number>) =>
+        moveNotes({ ...info, ...i }, result, before, after, 49, name);
     test('normaler Zug: Team rückt um die Stufe vor', () => {
-        expect(moveNotes(info, { kind: 'erraten' }, { red: 2, blue: 9 }, { red: 6, blue: 9 }, 49))
-            .toEqual([{ team: 'red', delta: 4, reason: 'Begriff erraten, Stufe 4' }]);
+        expect(notes({}, { kind: 'erraten' }, { red: 2, blue: 9 }, { red: 6, blue: 9 }))
+            .toEqual([{ team: 'red', delta: 4, reason: 'Begriff erraten, Stufe 4', pushed: false }]);
     });
-    test('wer auf dem Feld stand, muss eins zurück', () => {
-        expect(moveNotes(info, { kind: 'erraten' }, { red: 2, blue: 6 }, { red: 6, blue: 5 }, 49))
-            .toEqual([{ team: 'red', delta: 4, reason: 'Begriff erraten, Stufe 4' }, { team: 'blue', delta: -1, reason: 'Feld besetzt, eins zurück' }]);
+    test('Kette: jeder erfährt, wer ihn warum zurückgeschoben hat, in der Reihenfolge des Schiebens', () => {
+        expect(notes({}, { kind: 'erraten' }, { red: 2, blue: 5, green: 6 }, { red: 6, blue: 4, green: 5 })).toEqual([
+            { team: 'red', delta: 4, reason: 'Begriff erraten, Stufe 4', pushed: false },
+            { team: 'green', delta: -1, reason: 'Team Rot landet auf Feld 6 und schiebt Team Grün zurück auf Feld 5.', pushed: true },
+            { team: 'blue', delta: -1, reason: 'Team Grün rutscht auf Feld 5 und schiebt Team Blau zurück auf Feld 4.', pushed: true },
+        ]);
     });
     test('offene Runde: fremdes Team schneller, Darsteller-Team bekommt trotzdem Felder', () => {
-        expect(moveNotes({ ...info, open: true }, { kind: 'erraten', winner: 'blue' }, { red: 0, blue: 0 }, { red: 2, blue: 4 }, 49))
-            .toEqual([{ team: 'red', delta: 2, reason: 'gut dargestellt' }, { team: 'blue', delta: 4, reason: 'zuerst erraten' }]);
+        expect(notes({ open: true }, { kind: 'erraten', winner: 'blue' }, { red: 0, blue: 0 }, { red: 2, blue: 4 })).toEqual([
+            { team: 'blue', delta: 4, reason: 'zuerst erraten', pushed: false }, { team: 'red', delta: 2, reason: 'gut dargestellt', pushed: false },
+        ]);
+    });
+    test('offene Runde: erst vorgerückt, dann zurückgeschoben, beides steht da', () => {
+        const [blue] = notes({ open: true }, { kind: 'erraten', winner: 'blue' }, { red: 4, blue: 2 }, { red: 6, blue: 5 });
+        expect(blue).toEqual({ team: 'blue', delta: 3, reason: 'zuerst erraten. Team Rot landet auf Feld 6 und schiebt Team Blau zurück auf Feld 5.', pushed: false });
     });
     test('zu dritt: Aufpasser bekommt bei Zeitablauf ein Feld', () => {
-        expect(moveNotes({ ...info, three: true, watcherTeams: ['blue'] }, { kind: 'zeit' }, { red: 0, blue: 0 }, { red: 0, blue: 1 }, 33))
-            .toEqual([{ team: 'blue', delta: 1, reason: 'aufgepasst' }]);
+        expect(notes({ three: true, watcherTeams: ['blue'] }, { kind: 'zeit' }, { red: 0, blue: 0 }, { red: 0, blue: 1 }))
+            .toEqual([{ team: 'blue', delta: 1, reason: 'aufgepasst', pushed: false }]);
+    });
+    test('hat der Schiedsrichter Felder geändert, steht das da', () => {
+        expect(notes({}, { kind: 'zeit' }, { red: 2, blue: 6 }, { red: 2, blue: 8 })).toEqual([{ team: 'blue', delta: 2, reason: 'vom Schiedsrichter geändert', pushed: false }]);
     });
     test('niemand bewegt sich: leere Liste', () => {
-        expect(moveNotes(info, { kind: 'zeit' }, { red: 2 }, { red: 2 }, 49)).toEqual([]);
+        expect(notes({}, { kind: 'zeit' }, { red: 2 }, { red: 2 })).toEqual([]);
     });
 });

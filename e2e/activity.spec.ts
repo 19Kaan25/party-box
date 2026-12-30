@@ -53,7 +53,7 @@ test('Activity zu viert: Jeder weiß, was er tun soll, und nach dem Zug steht da
 
     // Auflösung: gewöhnliche Runde per „Erraten“, offene Runde per Teamwahl.
     const guessed = actor.getByRole('button', { name: 'Erraten' });
-    const whoWon = actor.getByRole('button', { name: 'Team Rot' });
+    const whoWon = actor.getByRole('button', { name: 'Team Rot', exact: true });
     await expect(guessed.or(whoWon)).toBeInViewport({ ratio: 1 });
     await guessed.or(whoWon).click();
     for (const page of all) {

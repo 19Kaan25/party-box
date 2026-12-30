@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Pause, Play, Ban, Flag, Minus, Plus, Vote, Check } from 'lucide-react';
+import { X, Pause, Play, Ban, Flag, Minus, Plus, Vote, Check, RotateCcw, ChevronDown } from 'lucide-react';
 import { TYPE_INFO, TEAM_INFO } from './activityUi';
 import { MAX_FALSE_REPORTS } from './activityLogic';
 
@@ -85,7 +85,8 @@ export function RulesDialog({ now, type, onClose }) {
                 <p className="text-slate-300">
                     Die Feldart, auf der eure Figur steht, bestimmt die Darstellung. Vor dem Ziehen wählt der
                     Darsteller die Schwierigkeit 3, 4 oder 5 — so viele Felder geht es bei Erfolg vor. Landet ihr
-                    auf einem Feld mit einer fremden Figur, muss diese ein Feld zurück.
+                    auf einem Feld mit einer fremden Figur, muss diese ein Feld zurück. Steht dort schon jemand,
+                    rutscht auch der eins zurück.
                 </p>
                 <p className="text-slate-300">
                     <b>Offene Runde:</b> alle Teams raten mit. Errät das eigene Team zuerst, gibt es 6 Felder;
@@ -129,12 +130,15 @@ export function ProposalBanner({ proposal, me, players, onVote, nameOf }) {
     );
 }
 
-function Block({ title, children }) {
+/** Zugeklappt, damit im Schiedsrichter-Menü nur offen steht, was man oft braucht. */
+function Block({ title, open = false, children }) {
     return (
-        <div className="rounded-2xl bg-slate-800 border border-slate-700 p-3 mb-3">
-            <p className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-2">{title}</p>
-            {children}
-        </div>
+        <details open={open} className="group mb-3 rounded-2xl border border-slate-700 bg-slate-800 p-3">
+            <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
+                {title} <ChevronDown size={18} className="ml-auto shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <div className="pt-3">{children}</div>
+        </details>
     );
 }
 
@@ -146,7 +150,7 @@ function Block({ title, children }) {
 export function RefereePanel({
     onClose, mode, involved, turn, order, positions, goal, skipsLeft, falseReports, history, appliedN,
     players, three, proposal, teamName, nameOf, teamOf, resultLabel,
-    onCorrection, onPause, onResume, onAbort, onEnd, onAssign,
+    onCorrection, onPause, onResume, onAbort, onEnd, onAssign, repeat, onRepeat,
 }) {
     const corrections = mode !== 'OFF';
     const voteMode = mode === 'VOTE';
@@ -171,7 +175,20 @@ export function RefereePanel({
                 {busy && ' · Eine Abstimmung läuft, neue Vorschläge müssen warten.'}
             </p>
 
-            <Block title="Laufender Versuch">
+            {repeat && (
+                <button
+                    onClick={() => window.confirm(repeat.live ? 'Diesen Durchgang neu starten? Es gibt einen neuen Begriff.' : 'Letzten Durchgang wiederholen? Alle Figuren gehen auf den Stand davor zurück.') && onRepeat()}
+                    className="mb-3 flex w-full items-center gap-3 rounded-2xl bg-orange-500 p-4 text-left text-slate-950"
+                >
+                    <RotateCcw size={26} className="shrink-0" aria-hidden />
+                    <span className="min-w-0">
+                        <span className="block text-lg font-black leading-tight">{repeat.live ? 'Diesen Durchgang neu starten' : 'Letzten Durchgang wiederholen'}</span>
+                        <span className="block text-sm font-medium break-words">{repeat.text}, neuer Begriff.{!repeat.live && ' Die Figuren gehen auf den Stand davor zurück.'}</span>
+                    </span>
+                </button>
+            )}
+
+            <Block title="Laufender Versuch" open>
                 <div className="flex flex-wrap gap-2">
                     <button onClick={onPause} disabled={turn?.stage !== 'RUNNING'} className={btn}><Pause size={14} className="inline mr-1" />Pausieren</button>
                     <button onClick={onResume} disabled={!(turn?.stage === 'PAUSED' && turn.hold)} className={btn}><Play size={14} className="inline mr-1" />Fortsetzen</button>
@@ -181,7 +198,7 @@ export function RefereePanel({
             </Block>
 
             {corrections && lastEntry && (
-                <Block title={`Ergebnis von Versuch ${lastEntry.n} ändern (jetzt: ${resultLabel[lastEntry.kind]})`}>
+                <Block open title={`Ergebnis von Versuch ${lastEntry.n} ändern (jetzt: ${resultLabel[lastEntry.kind]})`}>
                     <div className="flex flex-wrap gap-2">
                         {resultOptions.map((o) => (
                             <button
@@ -242,7 +259,7 @@ export function RefereePanel({
             )}
 
             {!three && spectators.length > 0 && (
-                <Block title="Nachzügler einem Team zuweisen">
+                <Block open title="Nachzügler einem Team zuweisen">
                     {spectators.map((p) => (
                         <div key={p.id} className="flex items-center gap-2 flex-wrap mb-1.5">
                             <span className="text-sm flex-1 truncate">{p.name}</span>

@@ -49,9 +49,11 @@ function useSteppedPositions(positions) {
 
 /**
  * Schlangenpfad: eine Zeile pro Bereich (8 Felder), jede zweite Zeile
- * läuft zurück. Start oben, Ziel unten. `targets` markiert Zielfelder: { Feld: Stufe }.
+ * läuft zurück. Start oben, Ziel unten. `targets` markiert Zielfelder: { Feld: Stufe },
+ * `startType` ist die Art, die in dieser Partie auf dem Startfeld gilt.
  */
-export default function ActivityBoard({ positions, goal, teamOrder, letterOf, activeTeam, targets = {} }) {
+export default function ActivityBoard({ positions, goal, teamOrder, letterOf, activeTeam, targets = {}, startType }) {
+    const start = TYPE_INFO[startType];
     const shown = useSteppedPositions(positions);
     const fields = goal - 1;
     const rows = Math.ceil(fields / FIELDS_PER_AREA);
@@ -72,6 +74,7 @@ export default function ActivityBoard({ positions, goal, teamOrder, letterOf, ac
             <div className="flex items-center gap-2 rounded-xl bg-slate-700/60 border border-slate-600 px-3 py-1.5 mb-1.5 min-h-9">
                 <Play size={14} className="text-slate-300" />
                 <span className="text-xs font-bold text-slate-300 uppercase">Start</span>
+                {start && <span className={`flex items-center gap-1 text-xs font-bold ${start.text}`}><start.Icon size={13} aria-hidden /> {start.label}</span>}
                 <div className="ml-auto">{tokens(0, 16)}</div>
             </div>
             <div>
