@@ -265,6 +265,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"login_attempts": {
+                  Row: {
+                    "failures": number,"since": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "failures"?: number,"since"?: string,"user_id": string
+                  }
+                  Update: {
+                    "failures"?: number,"since"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "login_attempts_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"player_secrets": {
                   Row: {
                     "created_at": string,"game_id": string,"payload": NonNullable<Json>,"user_id": string
@@ -457,8 +477,16 @@ isOneToOne: true
               "avatar_path": string,"created_at": string,"discriminator": string,"display_name": string,"from_user": string,"id": string,"username": string
             }[]
                            },
+"list_recent_players":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "avatar_path": string,"discriminator": string,"display_name": string,"id": string,"last_played_at": string,"username": string
+            }[]
+                           },
 "log_activity_word":
 { Args: { "p_difficulty": number,"p_limit_ms": number,"p_lobby_code": string,"p_ms": number,"p_open": boolean,"p_outcome": string,"p_type": string,"p_word": string }; Returns: undefined
+                           },
+"login_email":
+{ Args: { "p_discriminator": string,"p_password": string,"p_username": string }; Returns: string
                            },
 "promote_host":
 { Args: { "p_lobby": string,"p_target_user": string }; Returns: undefined
@@ -489,6 +517,9 @@ isOneToOne: true
                            },
 "server_now":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"set_account_email":
+{ Args: { "p_email": string }; Returns: string
                            },
 "set_username":
 { Args: { "p_username": string }; Returns: Json
