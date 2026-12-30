@@ -61,14 +61,14 @@ export default function AuthMenu({ authLogic, onOpenProfile, badgeCount = 0, fri
                             onClick={() => switchView('login')}
                             className={`flex items-center gap-1.5 text-sm font-bold px-3 py-1.5 rounded-lg transition-all ${view === 'login' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-700 hover:text-white'}`}
                         >
-                            <LogIn size={16} /> <span className="hidden sm:inline">Anmelden</span>
+                            <LogIn size={16} /> <span className="sr-only sm:not-sr-only">Anmelden</span>
                         </button>
                         <div className="w-px h-5 bg-slate-600 mx-1"></div>
                         <button
                             onClick={() => switchView('register')}
                             className={`flex items-center gap-1.5 text-sm font-bold px-3 py-1.5 rounded-lg transition-all ${view === 'register' ? 'bg-green-600 text-white' : 'text-slate-300 hover:bg-slate-700 hover:text-white'}`}
                         >
-                            <UserPlus size={16} /> <span className="hidden sm:inline">Registrieren</span>
+                            <UserPlus size={16} /> <span className="sr-only sm:not-sr-only">Registrieren</span>
                         </button>
                     </>
                 ) : (
