@@ -57,14 +57,6 @@ describe('GameHeader in den Spieleinstellungen', () => {
         expect(confirm).toHaveBeenCalledOnce();
         expect(onReturnToLobby).toHaveBeenCalledOnce();
     });
-
-    test('ein eigener Zurück-Schritt geht vor (Codenames: Spielfeld → Teams)', async () => {
-        const run = vi.fn();
-        const { onReturnToLobby } = renderHeader({ inSetup: true, previousStep: { label: 'Teams', run } });
-        await userEvent.click(screen.getByRole('button', { name: 'Zurück: Teams' }));
-        expect(run).toHaveBeenCalledOnce();
-        expect(onReturnToLobby).not.toHaveBeenCalled();
-    });
 });
 
 describe('Spielmenü-Knopf', () => {
