@@ -19,9 +19,14 @@ const CATALOG = CODENAMES_WORDS.map((word) => word.toUpperCase());
 const open = (gameState: object = {}, uid?: string) =>
     renderEngine(CodenamesEngine, { names: ABCD, uid, gameState: { ...createInitialGameState('CODENAMES'), ...gameState } });
 const tap = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
-const generate = () => tap('Spielfeld generieren');
+/** Weiter von den Teams zum Spielfeld und von dort ins Spiel. */
+const NEXT = /^(Spielfeld generieren|Spiel starten|Weiter.*)$/;
+const generate = () => tap(NEXT);
 
-beforeEach(() => { vi.spyOn(Math, 'random').mockReturnValue(0); });
+beforeEach(() => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    window.confirm = () => false;
+});
 
 describe('Teams', () => {
     /** Knopf eines Teams: per Name, solange die Knöpfe ihr Team nicht nennen über die Reihenfolge Rot, Blau. */
@@ -63,7 +68,7 @@ describe('Teams', () => {
 
     test('nur der Host geht weiter zum Spielfeld', async () => {
         open(FULL, 'b');
-        expect(screen.queryByRole('button', { name: 'Spielfeld generieren' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: NEXT })).not.toBeInTheDocument();
         cleanup();
         const game = open(FULL);
         await generate();
@@ -141,9 +146,7 @@ describe('Spielfeld', () => {
         const game = board({ pinnedWords: ['ZEBRAFINK'], customWords: ['ZEBRAFINK'] }, 'b');
         expect(screen.getByText('ZEBRAFINK')).toBeInTheDocument();
         expect(own()).toBeDisabled();
-        await userEvent.click(buttonNear('ZEBRAFINK'));
-        await tap('Abbrechen');
-        await generate();
+        for (const each of screen.getAllByRole('button')) await userEvent.click(each);
         expect(game.patches).toEqual([]);
     });
 });

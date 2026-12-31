@@ -18,7 +18,7 @@ const open = (gameState: object = {}, uid?: string, names = ABCD) =>
     renderEngine(WerBinIchEngine, { names, uid, gameState: { ...createInitialGameState('WER_BIN_ICH'), ...gameState } });
 type View = ReturnType<typeof open>;
 const assignments = (game: View) => game.lobby().gameState.setupAssignments as Record<string, string>;
-const next = () => screen.getByRole('button', { name: /Eingabe/ });
+const next = () => screen.getByRole('button', { name: /Eingabe|starten/ });
 /** Auswahl „X schreibt für …“: per Name, solange die Felder keinen haben über die Reihenfolge der Spieler. */
 const targetOf = (name: string) => {
     const all = screen.getAllByRole('combobox');

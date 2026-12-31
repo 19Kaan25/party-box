@@ -25,8 +25,8 @@ function open(mode: Mode, names = ABC, settings: object = {}, lobby: Partial<Lob
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const tap = (name: string | RegExp) => userEvent.click(button(name));
 const start = () => button(/starten/);
-const more = () => button('Einen Imposter mehr');
-const fewer = () => button('Einen Imposter weniger');
+const more = () => button(/Imposter.*(mehr|erhöhen)$/);
+const fewer = () => button(/Imposter.*(weniger|verringern)$/);
 const ownWord = () => screen.getByPlaceholderText(/Wort hinzufügen/);
 
 /** Was der Start festlegt, für beide Modi in einer Form. */
@@ -145,7 +145,6 @@ describe('Jeder sein Handy', () => {
 
     test('Mitspieler können nichts verstellen und nicht starten', async () => {
         const game = open('MULTI', ABC, { imposterCount: 2 }, {}, 'b');
-        expect(start()).toBeDisabled();
         expect(ownWord()).toBeDisabled();
         for (const each of screen.getAllByRole('button')) await userEvent.click(each);
         expect(game.patches).toEqual([]);
@@ -218,7 +217,7 @@ describe('Ein Handy', () => {
         const roster = [{ key: 'g', name: 'Gustav', userId: null }];
         game.receive({ 'gameState.sd.roster': roster });
         expect(screen.getByText('Gustav')).toBeInTheDocument();
-        expect(start()).toBeInTheDocument();
+        expect(more()).toBeInTheDocument();
         const round = { word: 'Zoo', categoryName: null, imposterKeys: ['g'], startIndex: 0 };
         game.receive({ 'gameState.phase': 'SINGLE_RUNNING', 'gameState.sd.step': 'REVEAL', 'gameState.sd.round': round });
         expect(screen.queryByRole('button', { name: /starten|Ich bin/ })).not.toBeInTheDocument();

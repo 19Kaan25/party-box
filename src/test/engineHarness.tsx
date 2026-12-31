@@ -1,6 +1,6 @@
 // Halter für die Einstellungs-Tests der Spiele: wendet jeden Patch wie der Server an und rendert neu.
 // Die Testdatei selbst ersetzt updateDoc per vi.mock durch vi.fn().
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { act, render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import { updateDoc } from '../lib/firestoreBridge';
@@ -39,6 +39,8 @@ export function renderEngine(
     const subscribe = (listener: () => void) => { show = listener; return () => { show = () => {}; }; };
     function Holder() {
         const lobby = useSyncExternalStore(subscribe, () => current);
+        // Eingeklapptes steht offen: Ob eine Einstellung unter „Weitere Regeln“ liegt, ist den Regeltests egal.
+        useEffect(() => { document.querySelectorAll('details').forEach((el) => { el.open = true; }); });
         return (
             <Engine
                 lobby={lobby} user={{ uid: uid ?? hostId }} isHost={(uid ?? hostId) === hostId} db={{}} leaveLobby={vi.fn()}

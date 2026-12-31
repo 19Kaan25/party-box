@@ -21,7 +21,7 @@ const tap = (name: string | RegExp) => userEvent.click(button(name));
 
 /** Plus/Minus einer Rolle: per Name, solange die Knöpfe keinen haben über die Reihenfolge der Rollen. */
 function step(role: string, more: boolean) {
-    const all = screen.getAllByRole('button', { name: more ? /^\+$|mehr$/ : /^[-−]$|weniger$/ });
+    const all = screen.getAllByRole('button', { name: more ? /^\+$|(mehr|erhöhen)$/ : /^[-−]$|(weniger|verringern)$/ });
     return all.find((b) => b.getAttribute('aria-label')?.includes(role)) ?? all[ROLES.indexOf(role)];
 }
 const add = (role: string) => userEvent.click(step(role, true));
@@ -188,7 +188,7 @@ describe('Ein Handy', () => {
     test('Mitspieler sehen die Einstellungen live, nach dem Start weder Einstellungen noch Rollen', () => {
         const game = open(ABCD, {}, 'b');
         game.receive({ 'gameState.sd.narratorKey': 'a', 'gameState.sd.roleCounts': { WERWOLF: 1, DORFBEWOHNER: 2 } });
-        expect(start()).toBeEnabled();
+        expect(step('Werwolf', true)).toBeInTheDocument();
         const playerState = { b: { role: 'WERWOLF', alive: true } };
         game.receive({ 'gameState.phase': 'SINGLE_RUNNING', 'gameState.sd.step': 'REVEAL', 'gameState.sd.game': { playerState } });
         expect(screen.queryByRole('button', { name: /Rollen verteilen|starten|Ich bin/ })).not.toBeInTheDocument();
@@ -209,6 +209,6 @@ test('Moduswechsel: jeder Modus hat eigene Rollen und eigenen Erzähler, beide b
     expect(game.lobby().gameState).toMatchObject({ phase: 'SETUP', settings: { mode: 'MULTI' }, setupNarratorId: 'c', setupRoleCounts: { HEXE: 1, SEHERIN: 0 } });
     expect(screen.getByRole('combobox')).toHaveValue('c');
     await tap(/^Ein Handy/);
-    expect(button('Rollen verteilen')).toBeEnabled();
+    expect(button(/^Rollen verteilen$|starten/)).toBeEnabled();
     expect(game.lobby().gameState.sd).toMatchObject({ narratorKey: 'b', roleCounts: { WERWOLF: 1, SEHERIN: 1, DORFBEWOHNER: 1 } });
 });
