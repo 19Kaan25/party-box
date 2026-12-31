@@ -6,7 +6,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig([
-  globalIgnores(['dist', 'src/lib/database.types.ts']),
+  globalIgnores(['dist', 'src/lib/database.types.ts', '.claude/worktrees']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

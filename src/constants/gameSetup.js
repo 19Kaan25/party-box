@@ -18,7 +18,6 @@ export function createInitialGameState(gameKey) {
                 phase: 'SETUP',
                 settings: {
                     imposterCount: 1,
-                    timerDuration: 180,
                     selectedCategories: ['orte'],
                     mode: 'MULTI',
                     imposterHint: 'none',
@@ -71,6 +70,8 @@ export function createRestartGameState(gameKey, previousState = {}) {
             phase: 'SETUP',
             restartVersion,
             settings,
+            setupNarratorId: previousState.setupNarratorId,
+            setupRoleCounts: previousState.setupRoleCounts,
             sd: settings.mode === 'SINGLE' ? defined({
                 step: 'SETUP',
                 roster: sd.roster,
@@ -96,6 +97,16 @@ export function createRestartGameState(gameKey, previousState = {}) {
     if (gameKey === 'ACTIVITY' || gameKey === 'TABU' || gameKey === 'JEOPARDY' || gameKey === 'FINTO') {
         // Teams und Einstellungen bleiben, Stapel/Positionen/Versuche nicht.
         return defined({ ...initial, restartVersion, setup: previousState.setup });
+    }
+
+    if (gameKey === 'CODENAMES') {
+        const { teams, spymasters, pinnedWords, customWords } = previousState;
+        return { ...initial, restartVersion, ...defined({ teams, spymasters, pinnedWords, customWords }) };
+    }
+
+    if (gameKey === 'WER_BIN_ICH') {
+        const { setupMode, setupAssignments } = previousState;
+        return defined({ ...initial, restartVersion, setupMode, setupAssignments });
     }
 
     return { ...initial, restartVersion };

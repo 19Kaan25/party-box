@@ -79,6 +79,7 @@ test('Jeopardy am Fernseher: Teams mit eigenem Buzzer-Handy', async ({ browser }
     await host.getByPlaceholder('Name ohne Account...').fill('Oma');
     await host.getByPlaceholder('Name ohne Account...').press('Enter');
     await host.getByRole('button', { name: 'Teams', exact: true }).click();
+    await host.getByText('Weitere Regeln').click();
     await host.getByRole('button', { name: 'Buzzer am Handy' }).click();
 
     // Von Hand: Team wählen, dann die Namen antippen. Rot ist vorausgewählt.

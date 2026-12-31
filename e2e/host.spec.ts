@@ -24,7 +24,7 @@ test('Handy des Hosts fällt im Spiel aus: ein Mitspieler übernimmt die Partyle
     await guest.getByRole('button', { name: 'Beitreten' }).click();
     await expect(host.getByRole('heading', { name: 'Spieler (2)' })).toBeVisible();
     await host.getByRole('heading', { name: 'Imposter', level: 4 }).click();
-    await expect(guest.getByText('Der Host konfiguriert das Spiel...')).toBeVisible();
+    await expect(guest.getByText('Der Host wählt aus und startet.')).toBeVisible();
 
     const claim = guest.getByRole('button', { name: 'Partyleitung übernehmen' });
     await expect(claim).toHaveCount(0);

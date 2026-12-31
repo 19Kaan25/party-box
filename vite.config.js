@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/** Tests ohne DOM. Alles andere unter src/ läuft von selbst mit jsdom. */
+const LOGIC_TESTS = ['src/{games,constants,utils,test}/**/*.test.{js,ts}', 'src/lib/!(clipboard).test.ts']
+
 export default defineConfig({
   plugins: [
     react(),
@@ -45,10 +48,20 @@ export default defineConfig({
     }),
   ],
   test: {
-    // jsdom statt Node: Komponenten-Tests brauchen DOM, window und localStorage.
-    environment: 'jsdom',
-    setupFiles: ['src/test/setup.js'],
-    include: ['src/**/*.test.{js,jsx,ts,tsx}'],
+    // Den simulierten Browser (jsdom) zu starten dauert länger als die Tests selbst, reine Logik kommt ohne aus.
+    projects: [
+      { extends: true, test: { name: 'logik', environment: 'node', include: LOGIC_TESTS } },
+      {
+        extends: true,
+        test: {
+          name: 'ui',
+          environment: 'jsdom',
+          setupFiles: ['src/test/setup.js'],
+          include: ['src/**/*.test.{js,jsx,ts,tsx}'],
+          exclude: LOGIC_TESTS,
+        },
+      },
+    ],
     // Tests sprechen nie mit einer echten Datenbank: ohne diese Werte zoege
     // .env.local die Produktions-URL herein. Netzwerkaufrufe gibt es in Unit-Tests keine.
     env: {

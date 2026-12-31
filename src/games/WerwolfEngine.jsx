@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { doc, updateDoc } from '../lib/firestoreBridge';
-import { Sun, Moon, Skull, Heart, Trophy, Users, Home, Target, Loader2, Smartphone } from 'lucide-react';
+import { Sun, Moon, Skull, Heart, Trophy, Users, Home, Target, Loader2 } from 'lucide-react';
 
 import GameHeader from '../components/GameHeader';
 import WerwolfSingleDevice from './WerwolfSingleDevice';
 import WerwolfNarrator from './WerwolfNarrator';
-import { DEFAULT_RULES, hunterShot, newGame } from './werwolfLogic';
+import WerwolfSetup from './WerwolfSetup';
+import { DEFAULT_RULES, capRoles, hunterShot, newGame, setupBlock } from './werwolfLogic';
 import { WERWOLF_ROLES } from '../constants/gameData';
 import { shuffleArray } from '../utils/helpers';
 
@@ -20,7 +21,7 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
     const narratorId = players.some((player) => player.id === gameState.setupNarratorId)
         ? gameState.setupNarratorId
         : (players[0]?.id || user?.uid || '');
-    const roleCounts = gameState.setupRoleCounts || DEFAULT_SETUP_ROLES;
+    const roleCounts = capRoles(gameState.setupRoleCounts || DEFAULT_SETUP_ROLES);
 
     // PLAYING Hooks
     const [hunterTarget, setHunterTarget] = useState(null);
@@ -34,7 +35,7 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
     if (gameState.settings?.mode === 'SINGLE' || gameState.phase === 'SINGLE_RUNNING') {
         return (
             <WerwolfSingleDevice
-                key={!isHost && gameState.phase === 'SETUP' ? JSON.stringify(gameState.sd || {}) : 'active'}
+                key={!isHost && gameState.phase === 'SETUP' ? 'watching' : 'active'}
                 lobby={lobby}
                 user={user}
                 isHost={isHost}
@@ -49,21 +50,12 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
     // Phase: SETUP
     // ==========================================
     if (gameState.phase === 'SETUP') {
-        const totalSelected = Object.values(roleCounts).reduce((a,b)=>a+b,0);
-        const requiredRoles = Math.max(1, players.length - 1);
-        const isReady = totalSelected === requiredRoles;
+        const blockReason = setupBlock({ people: players.length, hasNarrator: true, roleCounts });
 
-        const updateRoleCount = async (roleId, delta) => {
-            if (!isHost) return;
-            const next = {
-                ...roleCounts,
-                [roleId]: Math.max(0, (roleCounts[roleId] || 0) + delta),
-            };
-            await updateDoc(doc(db, 'lobbies', lobbyCode), { 'gameState.setupRoleCounts': next });
-        };
+        const save = (patch) => isHost && updateDoc(doc(db, 'lobbies', lobbyCode), patch);
 
         const startGame = async () => {
-            if (!isReady) return;
+            if (!isHost || blockReason) return;
 
             const activePlayers = players.filter(p => p.id !== narratorId);
 
@@ -92,87 +84,18 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
         };
 
         return (
-            <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8 flex flex-col relative">
-                <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} absolute={true} />
-
-                {!isHost && <p className="text-center text-sm text-slate-500 mt-14">Live-Ansicht – der Host nimmt die Einstellungen vor.</p>}
-                <div className={`max-w-4xl mx-auto w-full mt-14 ${!isHost ? 'opacity-60 pointer-events-none' : ''}`}>
-                    <div className="text-center mb-8">
-                        <h2 className="text-4xl font-black tracking-widest text-indigo-400 uppercase">Werwolf</h2>
-                        <p className="text-slate-400 mt-2">Wähle einen Erzähler und konfiguriere die Rollen.</p>
-                    </div>
-
-                    {/* Modus-Umschalter: dasselbe Spiel auf einem einzigen Handy */}
-                    <div className="bg-slate-800 rounded-3xl p-4 border border-slate-700 shadow-xl mb-6">
-                        <div className="grid grid-cols-2 gap-3">
-                            <button className="p-3 rounded-xl border-2 border-indigo-500 bg-indigo-500/10 text-white transition-all text-left">
-                                <span className="block font-bold text-sm">Jeder sein Handy</span>
-                                <span className="text-[10px] opacity-60">Alle in der Lobby spielen mit</span>
-                            </button>
-                            <button
-                                disabled={!isHost}
-                                onClick={() => updateDoc(doc(db, 'lobbies', lobbyCode), {
-                                    'gameState.settings.mode': 'SINGLE',
-                                    'gameState.sd.step': 'SETUP',
-                                })}
-                                className="p-3 rounded-xl border-2 border-slate-700 bg-slate-900/50 text-slate-500 hover:border-slate-500 transition-all text-left"
-                            >
-                                <span className="font-bold text-sm flex items-center gap-1.5"><Smartphone size={14} /> Ein Handy</span>
-                                <span className="text-[10px] opacity-60">Rollen reihum aufdecken</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div className="bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl">
-                            <h3 className="text-xl font-bold mb-4 border-b border-slate-700 pb-2">1. Erzähler bestimmen</h3>
-                            <p className="text-sm text-slate-400 mb-4">Der Erzähler leitet das Spiel durch die App und bekommt keine eigene Rolle.</p>
-                            <select
-                                value={narratorId}
-                                disabled={!isHost}
-                                onChange={(e) => updateDoc(doc(db, 'lobbies', lobbyCode), { 'gameState.setupNarratorId': e.target.value })}
-                                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                            >
-                                {players.map(p => (
-                                    <option key={p.id} value={p.id}>{p.name} {p.id === user.uid && '(Du)'}</option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div className="bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl">
-                            <div className="flex justify-between items-center mb-4 border-b border-slate-700 pb-2">
-                                <h3 className="text-xl font-bold">2. Rollen verteilen</h3>
-                                <span className={`px-3 py-1 rounded-full text-sm font-bold ${isReady ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
-                    {totalSelected} / {requiredRoles}
-                 </span>
-                            </div>
-
-                            <div className="space-y-4 max-h-[50vh] overflow-y-auto pr-2">
-                                {Object.values(WERWOLF_ROLES).map(role => (
-                                    <div key={role.id} className={`flex items-center justify-between p-3 rounded-xl border border-slate-700 bg-slate-900/50`}>
-                                        <div>
-                                            <span className={`font-bold ${role.color}`}>{role.name}</span>
-                                        </div>
-                                        <div className="flex items-center bg-slate-800 border border-slate-600 rounded-lg overflow-hidden shrink-0 h-10">
-                                            <button disabled={!isHost} onClick={() => updateRoleCount(role.id, -1)} className="w-10 h-full flex items-center justify-center hover:bg-slate-700 text-slate-300 transition-colors font-bold text-xl">-</button>
-                                            <div className="w-8 font-bold text-white text-center text-sm">{roleCounts[role.id] || 0}</div>
-                                            <button disabled={!isHost} onClick={() => updateRoleCount(role.id, 1)} className="w-10 h-full flex items-center justify-center hover:bg-slate-700 text-slate-300 transition-colors font-bold text-xl">+</button>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    <button
-                        onClick={startGame}
-                        disabled={!isReady}
-                        className={`mt-8 w-full px-8 py-4 rounded-2xl font-bold shadow-lg transition-all text-xl ${isReady ? 'bg-indigo-600 hover:bg-indigo-500 text-white active:scale-95' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}`}
-                    >
-                        {isReady ? 'Spiel starten' : 'Rollenanzahl anpassen!'}
-                    </button>
-                </div>
-            </div>
+            <WerwolfSetup
+                isHost={isHost}
+                people={players.map((p) => ({ key: p.id, name: p.name }))}
+                myKey={user.uid}
+                narratorKey={narratorId}
+                onNarrator={(id) => save({ 'gameState.setupNarratorId': id })}
+                roleCounts={roleCounts}
+                onRoles={(next) => save({ 'gameState.setupRoleCounts': next })}
+                blockReason={blockReason}
+                onSwitchMode={() => save({ 'gameState.settings.mode': 'SINGLE', 'gameState.sd.step': 'SETUP' })}
+                onStart={startGame}
+            />
         );
     }
 

@@ -9,7 +9,7 @@ Stand: 11.12.2026. Kein Router, kein Redux/Context: vier Hooks in `App.jsx`, Pro
 | `src/main.jsx` | rendert `App`; im Dev-Server mit `?devLab=1` stattdessen das Entwicklungslabor |
 | `src/App.jsx` | ruft die Hooks auf, hält Profil-Dialog-Zustand, reicht alles an `GameRouter` |
 | `src/components/GameRouter.jsx` | ohne Lobby → `WelcomeScreen`; Lobby wartet → `LobbyWaitingScreen`; Spiel läuft → `switch (lobby.currentGame)` auf die Engine; Host weg → `GamePausedScreen` |
-| `src/components/GameHeader.jsx` | gemeinsamer Kopf über allen Engines: in den Einstellungen (`SETUP_PHASES` in `GameRouter`) oben links „← Lobby“ bzw. bei Codenames „← Teams“, rechts das Spielmenü (Neustart nur im laufenden Spiel). Beide Knöpfe klappen beim Scrollen auf das Symbol ein |
+| `src/components/GameHeader.jsx` | gemeinsamer Kopf über allen Engines: in den Einstellungen (`SETUP_PHASES` in `GameRouter`) oben links „← Lobby“, rechts das Spielmenü (Neustart nur im laufenden Spiel). Beide Knöpfe klappen beim Scrollen auf das Symbol ein |
 
 ## Hooks (`src/hooks/`, TypeScript)
 
@@ -30,6 +30,7 @@ Stand: 11.12.2026. Kein Router, kein Redux/Context: vier Hooks in `App.jsx`, Pro
 | `lobby/` | `WelcomeScreen` (Nickname, erstellen/beitreten), `LobbyWaitingScreen` (Einladen, Spielerliste, Gesamtpunkte, Kacheln aus `constants/games.ts`), `GamePausedScreen`, `HostOfflineBanner` (Host 30 s offline → „Partyleitung übernehmen“; hängt in `App.jsx`, gilt also in Lobby und allen Spielen) |
 | `auth/` | `AuthMenu` (oben rechts), `AuthSheet` (Anmelden, Registrieren, Passwort), `ProfileModal` (Reiter Profil/Freunde/Einladungen), `CopyName`, `AvatarCropModal` |
 | `friends/` | **`Avatar.jsx` (einzige Stelle, die ein Profilbild rendert)**, `FriendsPanel`, `RequestCards` (Karten für Einladungen und Anfragen), `QrScanner` |
+| `SetupShell.tsx` | Rahmen der Spieleinstellungen: Startknopf mit Sperrgrund immer sichtbar, `SetupSection`, `Choice` (eine oder mehrere, lange Listen mit `grid` in zwei Spalten), `AllOrNone`, `SecondsChoice`, `Stepper`, `MoreRules`. Bereich `everyone` dürfen auch Mitspieler bedienen |
 | `Sheet.tsx`, `PushCard.tsx`, `ui.ts` | Fenster über der App, Frage nach Mitteilungen, gemeinsame Tailwind-Klassen für Felder und Knöpfe |
 | `RosterPanel.jsx` | Mitspielerliste der Ein-Handy-Modi und von Jeopardy am Fernseher (Gäste ohne Account) |
 | `InstallBanner.jsx`, `InstallSteps.tsx` | Hinweis „Zum Startbildschirm hinzufügen“, Schritte für iPhone und Android (auch in `PushCard`) |

@@ -165,3 +165,43 @@ export function placeNewcomers(teams: Teams, ids: string[]): Teams {
     });
     return next;
 }
+
+export const MIN_PLAYERS = 2;
+export const MIN_TEAM_PLAYERS = 4;
+export const MAX_ROUNDS = 26;
+export const MIN_SECONDS = 30;
+export const MAX_SECONDS = 240;
+
+export interface SlfSetup {
+    rounds: number;
+    timer: number;
+    categories: string[];
+    excludedLetters: string[];
+    mode: 'SOLO' | 'TEAMS';
+    referee: Referee;
+    balance: boolean;
+    teamCount: number;
+    teams: Teams;
+}
+
+/** Ganze Zahl in den Grenzen; leer oder unlesbar ergibt den Standard. Ältere Lobbys speichern Text. */
+const within = (value: unknown, min: number, max: number, standard: number) => {
+    const n = parseInt(String(value ?? ''), 10);
+    return Number.isNaN(n) ? standard : Math.max(min, Math.min(max, n));
+};
+
+/** Einstellungen, wie sie angezeigt und gespielt werden. Ohne eigene Auswahl gelten die der letzten Partie. */
+export function slfSetup(gameState: Record<string, unknown>, playerCount: number): SlfSetup {
+    const draft = (gameState.setup ?? {}) as Partial<SlfSetup>;
+    return {
+        rounds: within(draft.rounds ?? gameState.maxRounds, 1, MAX_ROUNDS, 3),
+        timer: within(draft.timer ?? gameState.timerLimit, MIN_SECONDS, MAX_SECONDS, 90),
+        categories: draft.categories ?? (gameState.categories as string[] | undefined) ?? ['Stadt', 'Land', 'Fluss'],
+        excludedLetters: draft.excludedLetters ?? (gameState.excludedLetters as string[] | undefined) ?? [],
+        mode: playerCount >= MIN_TEAM_PLAYERS ? draft.mode ?? 'SOLO' : 'SOLO',
+        referee: draft.referee ?? 'VOTE',
+        balance: draft.balance ?? true,
+        teamCount: draft.teamCount ?? 2,
+        teams: draft.teams ?? {},
+    };
+}

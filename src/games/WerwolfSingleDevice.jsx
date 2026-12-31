@@ -20,7 +20,7 @@
  * ===================================================================== */
 
 import React, { useState } from 'react';
-import { Moon, Skull, Heart, Crown, Trophy, Smartphone, Check, Ghost } from 'lucide-react';
+import { Moon, Skull, Heart, Crown, Trophy, Smartphone, Ghost } from 'lucide-react';
 
 import { doc, updateDoc } from '../lib/firestoreBridge';
 import GameHeader from '../components/GameHeader';
@@ -29,35 +29,12 @@ import { WERWOLF_ROLES } from '../constants/gameData';
 import { shuffleArray } from '../utils/helpers';
 import { seedRoster } from '../utils/roster';
 import WerwolfNarrator from './WerwolfNarrator';
-import { DEFAULT_RULES, newGame } from './werwolfLogic';
+import WerwolfSetup from './WerwolfSetup';
+import { DEFAULT_RULES, capRoles, newGame, setupBlock } from './werwolfLogic';
 
 const EMPTY_COUNTS = {
     WERWOLF: 0, DORFBEWOHNER: 0, SEHERIN: 0, HEXE: 0, AMOR: 0, JAEGER: 0, KLEINES_MAEDCHEN: 0
 };
-
-/** Rollenvorschlag fuer n Mitspieler (ohne Erzaehler). Fuellt auf n auf. */
-function suggestCounts(n) {
-    if (n <= 0) return { ...EMPTY_COUNTS };
-    const counts = { ...EMPTY_COUNTS };
-    counts.WERWOLF = Math.max(1, Math.floor(n / 4));
-    if (n >= 3) counts.SEHERIN = 1;
-    if (n >= 5) counts.HEXE = 1;
-    if (n >= 6) counts.AMOR = 1;
-    if (n >= 7) counts.JAEGER = 1;
-    if (n >= 8) counts.KLEINES_MAEDCHEN = 1;
-
-    const used = Object.values(counts).reduce((a, b) => a + b, 0);
-    if (used > n) {
-        // Zu wenig Leute fuer die Sonderrollen: von hinten wieder abbauen.
-        const order = ['KLEINES_MAEDCHEN', 'JAEGER', 'AMOR', 'HEXE', 'SEHERIN'];
-        let over = used - n;
-        for (const id of order) {
-            while (over > 0 && counts[id] > 0) { counts[id] -= 1; over -= 1; }
-        }
-    }
-    counts.DORFBEWOHNER = Math.max(0, n - Object.values(counts).reduce((a, b) => a + b, 0));
-    return counts;
-}
 
 export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby }) {
     const { gameState, players, id: lobbyCode } = lobby;
@@ -65,14 +42,22 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
     const saved = gameState.sd || {};
 
     // Alle Hooks ganz oben -- die Phasen sind bedingte Returns (Engine-Konvention).
-    const [step, setStep] = useState(saved.step || 'SETUP');
-    const [roster, setRoster] = useState(() => seedRoster(saved.roster, players));
-    const [narratorKey, setNarratorKey] = useState(saved.narratorKey ?? null);
-    const [roleCounts, setRoleCounts] = useState(saved.roleCounts || { ...EMPTY_COUNTS });
-    const [rules, setRules] = useState(saved.rules || DEFAULT_RULES);
+    const [localStep, setStep] = useState(saved.step || 'SETUP');
+    const [localRoster, setRoster] = useState(() => seedRoster(saved.roster, players));
+    const [localNarratorKey, setNarratorKey] = useState(saved.narratorKey ?? null);
+    const [localRoleCounts, setRoleCounts] = useState(() => capRoles(saved.roleCounts || EMPTY_COUNTS));
+    const [localRules, setRules] = useState(saved.rules || DEFAULT_RULES);
     const [revealIndex, setRevealIndex] = useState(saved.revealIndex || 0);
     const [revealStage, setRevealStage] = useState(saved.revealStage || 'HANDOFF');
     const [game, setGame] = useState(saved.game || null);
+
+    // Mitspieler sehen in den Einstellungen immer den gespeicherten Stand, der lokale State gehört dem Host.
+    const watching = !isHost && gameState.phase === 'SETUP';
+    const step = watching ? saved.step || 'SETUP' : localStep;
+    const roster = watching ? seedRoster(saved.roster, players) : localRoster;
+    const narratorKey = watching ? saved.narratorKey ?? null : localNarratorKey;
+    const roleCounts = watching ? capRoles(saved.roleCounts || EMPTY_COUNTS) : localRoleCounts;
+    const rules = watching ? saved.rules || DEFAULT_RULES : localRules;
 
     // ---------------------------------------------------------
     // NICHT-HOST: das Spiel laeuft woanders
@@ -130,8 +115,7 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
     // ABGELEITETE WERTE & PERSISTENZ
     // ---------------------------------------------------------
     const actors = roster.filter((r) => r.key !== narratorKey);
-    const requiredRoles = actors.length;
-    const totalRoles = Object.values(roleCounts).reduce((a, b) => a + b, 0);
+    const blockReason = setupBlock({ people: roster.length, hasNarrator: !!narratorKey, roleCounts });
     const scoringOn = !!lobby.settings?.globalLeaderboard;
 
     const nameOf = (key) => roster.find((r) => r.key === key)?.name || 'Unbekannt';
@@ -144,6 +128,7 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
     };
 
     const applyRoster = (next, save = true) => {
+        if (!isHost) return;
         setRoster(next);
         // Erzaehler mitziehen, falls er gerade entfernt wurde.
         if (narratorKey && !next.some((r) => r.key === narratorKey)) setNarratorKey(null);
@@ -182,8 +167,7 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
     };
 
     const startRound = async () => {
-        if (totalRoles !== requiredRoles || requiredRoles < 3 || !narratorKey) return;
-        if (!roleCounts.WERWOLF) return;
+        if (!isHost || blockReason) return;
 
         const fresh = newGame(buildPlayerState());
 
@@ -211,160 +195,39 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
     // RENDERING: SETUP
     // ---------------------------------------------------------
     if (step === 'SETUP') {
-        const blockReason = roster.length < 4
-            ? 'Mit Erzähler braucht ihr mindestens 4 Personen (1 Erzähler + 3 Mitspieler).'
-            : (!narratorKey
-                ? 'Bestimme einen Erzähler.'
-                : (totalRoles !== requiredRoles
-                    ? `Verteile genau ${requiredRoles} Rollen (aktuell ${totalRoles}).`
-                    : (!roleCounts.WERWOLF ? 'Ohne Werwolf gibt es nichts zu jagen.' : null)));
-
-        const setCounts = (next) => { setRoleCounts(next); persist({ roleCounts: next }); };
-        const bump = (roleId, delta) => setCounts({
-            ...roleCounts, [roleId]: Math.max(0, (roleCounts[roleId] || 0) + delta)
-        });
-        const setRule = (key, value) => {
-            const next = { ...rules, [key]: value };
-            setRules(next);
-            persist({ rules: next });
+        const change = (setLocal, key) => (value) => {
+            if (!isHost) return;
+            setLocal(value);
+            persist({ [key]: value });
         };
 
         return (
-            <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8">
-                <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} />
-
-                {!isHost && <p className="text-center text-sm text-slate-500 mt-14">Live-Ansicht – der Host nimmt die Einstellungen vor.</p>}
-                <div className={`max-w-4xl mx-auto mt-14 ${!isHost ? 'opacity-60 pointer-events-none' : ''}`}>
-                    <div className="text-center mb-8">
-                        <h2 className="text-4xl font-black tracking-widest text-indigo-400 uppercase">Werwolf</h2>
-                        <p className="text-slate-400 mt-2">Ein Handy für alle – der Erzähler führt durch die Nacht</p>
-                    </div>
-
-                    {/* Modus-Umschalter */}
-                    <div className="bg-slate-800 rounded-3xl p-4 border border-slate-700 shadow-xl mb-6">
-                        <div className="grid grid-cols-2 gap-3">
-                            <button
-                                onClick={switchToMultiDevice}
-                                className="p-3 rounded-xl border-2 border-slate-700 bg-slate-900/50 text-slate-500 hover:border-slate-500 transition-all text-left"
-                            >
-                                <span className="block font-bold text-sm">Jeder sein Handy</span>
-                                <span className="text-[10px] opacity-60">Alle in der Lobby spielen mit</span>
-                            </button>
-                            <button className="p-3 rounded-xl border-2 border-indigo-500 bg-indigo-500/10 text-white transition-all text-left">
-                                <span className="font-bold text-sm flex items-center gap-1.5"><Smartphone size={14} /> Ein Handy</span>
-                                <span className="text-[10px] opacity-60">Rollen reihum aufdecken</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="mb-6">
+            <WerwolfSetup
+                isHost={isHost}
+                people={roster}
+                myKey={user.uid}
+                narratorKey={narratorKey}
+                onNarrator={change(setNarratorKey, 'narratorKey')}
+                roleCounts={roleCounts}
+                onRoles={change(setRoleCounts, 'roleCounts')}
+                blockReason={blockReason}
+                onSwitchMode={switchToMultiDevice}
+                onStart={startRound}
+                single={{
+                    roster: (
                         <RosterPanel
                             roster={roster}
                             players={players}
                             myUserId={user.uid}
                             onChange={applyRoster}
-                            hint="In dieser Reihenfolge wird das Handy für die Rollen weitergegeben. Zum Sortieren am Griff ziehen."
+                            hint="In dieser Reihenfolge geht das Handy herum."
                             badgeOf={(item) => (item.key === narratorKey ? 'Erzähler' : null)}
                         />
-                    </div>
-
-                    {/* Erzaehler */}
-                    <div className="bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl mb-6">
-                        <h3 className="text-xl font-bold mb-1 flex items-center gap-2">
-                            <Crown className="text-yellow-500" size={20} /> Erzähler
-                        </h3>
-                        <p className="text-xs text-slate-500 mb-4">
-                            Der Erzähler bekommt keine Rolle, behält das Handy und leitet das Spiel.
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                            {roster.map((r) => (
-                                <button
-                                    key={r.key}
-                                    onClick={() => { setNarratorKey(r.key); persist({ narratorKey: r.key }); }}
-                                    className={`px-3 py-2 rounded-xl border-2 text-sm font-bold transition-all [overflow-wrap:anywhere] ${
-                                        narratorKey === r.key
-                                            ? 'border-yellow-500 bg-yellow-500/10 text-white'
-                                            : 'border-slate-700 bg-slate-900/50 text-slate-400 hover:border-slate-500'
-                                    }`}
-                                >
-                                    {r.name}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* Rollen */}
-                        <div className="bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl">
-                            <div className="flex justify-between items-center mb-4 border-b border-slate-700 pb-3">
-                                <h3 className="text-xl font-bold">Rollen</h3>
-                                <span className={`px-3 py-1 rounded-full text-sm font-bold ${
-                                    totalRoles === requiredRoles ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
-                                }`}>
-                                    {totalRoles} / {requiredRoles}
-                                </span>
-                            </div>
-
-                            <button
-                                onClick={() => setCounts(suggestCounts(requiredRoles))}
-                                className="w-full mb-4 bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-300 text-sm py-2 rounded-xl transition-colors"
-                            >
-                                Vorschlag für {requiredRoles} Mitspieler
-                            </button>
-
-                            <div className="space-y-2">
-                                {Object.values(WERWOLF_ROLES).map((role) => (
-                                    <div key={role.id} className="flex items-center justify-between gap-2 p-2 rounded-xl border border-slate-700 bg-slate-900/50">
-                                        <span className={`font-bold text-sm ${role.color} [overflow-wrap:anywhere]`}>{role.name}</span>
-                                        <div className="flex items-center bg-slate-800 border border-slate-600 rounded-lg overflow-hidden shrink-0 h-9">
-                                            <button onClick={() => bump(role.id, -1)} className="w-9 h-full hover:bg-slate-700 text-slate-300 font-bold text-lg">−</button>
-                                            <div className="w-8 font-bold text-white text-center text-sm">{roleCounts[role.id] || 0}</div>
-                                            <button onClick={() => bump(role.id, 1)} className="w-9 h-full hover:bg-slate-700 text-slate-300 font-bold text-lg">+</button>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* Sonderregeln */}
-                        <div className="bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl h-fit">
-                            <h3 className="text-xl font-bold mb-4 border-b border-slate-700 pb-3">Sonderregeln</h3>
-                            <div className="space-y-4">
-                                {[
-                                    { key: 'witchSelfHeal', label: 'Hexe darf sich selbst heilen', hint: 'Sonst ist der Heiltrank für sie selbst gesperrt.' },
-                                    { key: 'amorFirstNightOnly', label: 'Amor nur in der ersten Nacht', hint: 'Aus: Amor darf jede Nacht neu verkuppeln.' }
-                                ].map((opt) => (
-                                    <button
-                                        key={opt.key}
-                                        onClick={() => setRule(opt.key, !rules[opt.key])}
-                                        className={`w-full text-left p-3 rounded-xl border-2 transition-all ${
-                                            rules[opt.key]
-                                                ? 'border-indigo-500 bg-indigo-500/10 text-white'
-                                                : 'border-slate-700 bg-slate-900/50 text-slate-400 hover:border-slate-500'
-                                        }`}
-                                    >
-                                        <span className="flex items-center justify-between font-bold text-sm">
-                                            {opt.label}
-                                            {rules[opt.key] && <Check size={16} className="text-indigo-400 shrink-0" />}
-                                        </span>
-                                        <span className="text-[10px] opacity-60">{opt.hint}</span>
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    {blockReason && <p className="text-center text-sm text-amber-400 mt-6">{blockReason}</p>}
-
-                    <button
-                        onClick={startRound}
-                        disabled={!!blockReason}
-                        className="w-full mt-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 rounded-2xl shadow-lg transition-all active:scale-95"
-                    >
-                        Rollen verteilen
-                    </button>
-                </div>
-            </div>
+                    ),
+                    rules,
+                    onRules: change(setRules, 'rules'),
+                }}
+            />
         );
     }
 

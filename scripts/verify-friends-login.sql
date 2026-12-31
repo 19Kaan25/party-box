@@ -50,6 +50,16 @@ begin
   perform pg_temp.act_as(4);
   perform public.join_lobby(v_code, 'Gast');
 
+  -- Online-Status: ohne Herzschlag nach 90 Sekunden offline, "zuletzt online" bleibt, "in Lobby" faellt weg.
+  perform pg_temp.act_as(1);
+  perform public.touch_presence(v_lobby);
+  perform pg_temp.act_as(3);
+  update public.user_status set last_seen_at = now() - interval '89 seconds' where user_id = pg_temp.uid(1);
+  assert (select f.online and f.in_lobby from public.list_friends() f where f.id = pg_temp.uid(1)), '00a nach 89 s noch online';
+  update public.user_status set last_seen_at = now() - interval '91 seconds' where user_id = pg_temp.uid(1);
+  assert (select not f.online and not f.in_lobby and f.last_seen_at is not null
+            from public.list_friends() f where f.id = pg_temp.uid(1)), '00b nach 91 s offline';
+
   perform pg_temp.act_as(1);
   perform public.invite_friend_to_lobby(v_lobby, pg_temp.uid(3));
   v_msg := pg_temp.error_of(format('select public.invite_friend_to_lobby(%L, %L)', v_lobby, pg_temp.uid(3)));

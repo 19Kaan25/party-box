@@ -17,6 +17,9 @@ paths:
   [WerwolfSingleDevice.jsx](../../src/games/WerwolfSingleDevice.jsx)).
   Alle anderen Lobby-Mitglieder sehen nur "Spiel läuft…".
 
+Die Einstellungen beider Modi stehen je Spiel in einer Datei: [ImposterSetup.tsx](../../src/games/ImposterSetup.tsx),
+[WerwolfSetup.tsx](../../src/games/WerwolfSetup.tsx).
+
 Beide teilen sich [RosterPanel](../../src/components/RosterPanel.jsx): Lobby-Mitglieder sind
 vorbelegt, Gäste ohne Account ergänzbar, Reihenfolge per Pointer-Drag (kein HTML5-DnD —
 mobile Browser feuern kein `dragstart`). Gäste haben `userId === null` und bekommen

@@ -28,11 +28,10 @@ test('Aus den Einstellungen jedes Spiels führt ein Tipp zurück zur Lobby', asy
         await page.keyboard.press('Escape');
 
         if (game === 'Codenames') {
-            await page.getByRole('button', { name: 'Chef werden' }).first().click();
-            await page.getByRole('button', { name: 'Spielfeld generieren' }).click();
-            await page.getByRole('button', { name: 'Zurück: Teams' }).click();
-            await expect(page.getByText('Hosti (Du)').first()).toBeVisible();
-            await expect(page.getByRole('button', { name: 'Chef werden' })).toHaveCount(1);
+            await page.getByRole('button', { name: 'Chef werden, Team Rot' }).click();
+            await expect(page.getByRole('button', { name: 'Du bist Chef, Team Rot' })).toBeVisible();
+            await expect(page.getByText('Hosti (Du)')).toHaveCount(1);
+            await expect(page.getByRole('button', { name: 'Spiel starten' })).toBeDisabled();
         }
         await back.click();
         await expect(page.getByRole('heading', { name: 'Spieler (1)' })).toBeVisible();

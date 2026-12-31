@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { chooseVictim, correct, currentStep, hunterShot, newGame, nextStep, poison, vote, type Game, type Role, type Rules } from './werwolfLogic';
+import { capRoles, chooseVictim, correct, currentStep, hunterShot, newGame, nextStep, poison, setupBlock, vote, type Game, type Role, type Rules } from './werwolfLogic';
 
 const RULES: Rules = { witchSelfHeal: true, amorFirstNightOnly: true };
 const start = (roles: Record<string, Role>): Game =>
@@ -44,6 +44,21 @@ test('Liebespaar stirbt gemeinsam', () => {
     g.playerState.v1.inLove = true;
     g.playerState.v2.inLove = true;
     expect(vote(g, 'v1').recentDeaths).toEqual([{ key: 'v1', reason: 'Voting' }, { key: 'v2', reason: 'Liebeskummer' }]);
+});
+
+test('Sonderrollen gibt es höchstens einmal, überzählige werden zu Dorfbewohnern', () => {
+    expect(capRoles({ WERWOLF: 3, HEXE: 2, JAEGER: 3, SEHERIN: 1, DORFBEWOHNER: 1 }))
+        .toEqual({ WERWOLF: 3, HEXE: 1, JAEGER: 1, SEHERIN: 1, DORFBEWOHNER: 4 });
+});
+
+test('nur Werwölfe: gesperrt, eine Person im Dorf reicht', () => {
+    const block = (roleCounts: Partial<Record<Role, number>>) => setupBlock({ people: 4, hasNarrator: true, roleCounts });
+    expect(block({ WERWOLF: 3 })).toMatch(/Zu viele Werwölfe/);
+    expect(block({ WERWOLF: 2, DORFBEWOHNER: 1 })).toMatch(/Zu viele Werwölfe/);
+    expect(block({ WERWOLF: 1, KLEINES_MAEDCHEN: 2 })).toBeNull();
+    const withPeople = (roleCounts: Partial<Record<Role, number>>, people: number) => setupBlock({ people, hasNarrator: true, roleCounts });
+    expect(withPeople({ WERWOLF: 2, DORFBEWOHNER: 2 }, 5)).toMatch(/Zu viele Werwölfe/);
+    expect(withPeople({ WERWOLF: 2, DORFBEWOHNER: 3 }, 6)).toBeNull();
 });
 
 describe('Jäger', () => {

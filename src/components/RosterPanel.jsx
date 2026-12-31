@@ -11,8 +11,10 @@
  * ===================================================================== */
 
 import React, { useState, useRef } from 'react';
-import { Users, Plus, X, GripVertical, ChevronUp, ChevronDown } from 'lucide-react';
+import { Plus, X, GripVertical, ChevronUp, ChevronDown } from 'lucide-react';
 
+import { SetupSection } from './SetupShell';
+import { FIELD, ICON, SECONDARY } from './ui';
 import { MAX_ROSTER, NAME_MAX, newGuestKey } from '../utils/roster';
 
 function SortableRows({ items, myUserId, onReorder, onRemove, onCommit, badgeOf }) {
@@ -34,10 +36,12 @@ function SortableRows({ items, myUserId, onReorder, onRemove, onCommit, badgeOf 
     };
 
     const handlePointerDown = (e, index) => {
+        if (e.currentTarget.closest('fieldset')?.disabled) return;   // Mitspieler schauen nur zu, der Griff ist kein Knopf
         dragInfo.current = { startY: e.clientY, index, startIndex: index, rowHeight: measureRowHeight() };
         setDragKey(items[index].key);
         setDragOffset(0);
-        e.currentTarget.setPointerCapture(e.pointerId);
+        // An der Liste festhalten, nicht am Griff: Der wandert beim Umsortieren im DOM und verlöre den Zeiger.
+        listRef.current.setPointerCapture(e.pointerId);
     };
 
     const handlePointerMove = (e) => {
@@ -60,11 +64,8 @@ function SortableRows({ items, myUserId, onReorder, onRemove, onCommit, badgeOf 
         }
     };
 
-    const endDrag = (e) => {
+    const endDrag = () => {
         if (!dragKey) return;
-        if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
-            e.currentTarget.releasePointerCapture(e.pointerId);
-        }
         setDragKey(null);
         setDragOffset(0);
         // Nur sichern, wenn sich tatsaechlich etwas verschoben hat.
@@ -72,7 +73,7 @@ function SortableRows({ items, myUserId, onReorder, onRemove, onCommit, badgeOf 
     };
 
     return (
-        <div ref={listRef} className="space-y-2">
+        <div ref={listRef} onPointerMove={handlePointerMove} onPointerUp={endDrag} onPointerCancel={endDrag} className="select-none space-y-2">
             {items.map((item, index) => {
                 const isDragging = item.key === dragKey;
                 const badge = badgeOf ? badgeOf(item) : null;
@@ -80,70 +81,41 @@ function SortableRows({ items, myUserId, onReorder, onRemove, onCommit, badgeOf 
                     <div
                         key={item.key}
                         style={isDragging ? { transform: `translateY(${dragOffset}px)`, position: 'relative', zIndex: 20 } : undefined}
-                        className={`flex items-center gap-2 p-2 sm:p-3 rounded-xl border transition-colors ${
-                            isDragging
-                                ? 'border-emerald-500 bg-slate-800 shadow-xl shadow-black/40'
-                                : 'border-slate-700 bg-slate-900/60'
-                        }`}
+                        className={`flex items-center rounded-xl ${isDragging ? 'bg-slate-700 shadow-xl shadow-black/40' : 'bg-slate-800'}`}
                     >
                         <span
                             onPointerDown={(e) => handlePointerDown(e, index)}
-                            onPointerMove={handlePointerMove}
-                            onPointerUp={endDrag}
-                            onPointerCancel={endDrag}
                             style={{ touchAction: 'none' }}
                             title="Zum Sortieren ziehen"
-                            className="shrink-0 text-slate-500 hover:text-slate-300 cursor-grab active:cursor-grabbing p-1"
+                            className="flex h-12 w-9 shrink-0 cursor-grab items-center justify-center text-slate-400 active:cursor-grabbing"
                         >
                             <GripVertical size={18} />
                         </span>
 
-                        <span className="shrink-0 w-6 text-center text-xs font-bold text-slate-500">{index + 1}</span>
+                        <span className="w-6 shrink-0 text-sm tabular-nums text-slate-400">{index + 1}</span>
 
-                        <div className="w-8 h-8 shrink-0 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center font-bold text-xs text-white">
-                            {(item.name || '?').charAt(0).toUpperCase()}
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                            <p className="font-bold text-sm text-slate-200 [overflow-wrap:anywhere]">
+                        <div className="min-w-0 flex-1 py-2 leading-tight">
+                            <p className="font-medium [overflow-wrap:anywhere]">
                                 {item.name}
-                                {item.userId === myUserId && <span className="text-slate-400 font-medium"> (Du)</span>}
+                                {item.userId === myUserId && <span className="text-slate-400"> (Du)</span>}
                             </p>
-                            <p className="text-[10px] uppercase tracking-wider text-slate-500">
-                                {badge || (item.userId ? 'Lobby' : 'Gast')}
-                            </p>
+                            {(badge || !item.userId) && <p className="text-sm text-slate-400">{badge || 'Gast'}</p>}
                         </div>
 
-                        <div className="flex items-center shrink-0">
-                            <button
-                                onClick={() => onReorder(index, index - 1)}
-                                disabled={index === 0}
-                                title="Nach oben"
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
-                            >
-                                <ChevronUp size={16} />
-                            </button>
-                            <button
-                                onClick={() => onReorder(index, index + 1)}
-                                disabled={index === items.length - 1}
-                                title="Nach unten"
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
-                            >
-                                <ChevronDown size={16} />
-                            </button>
-                            <button
-                                onClick={() => onRemove(item.key)}
-                                title="Spielt nicht mit"
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-slate-700 transition-colors"
-                            >
-                                <X size={16} />
-                            </button>
-                        </div>
+                        <button type="button" onClick={() => onReorder(index, index - 1)} disabled={index === 0} aria-label={`${item.name} nach oben`} className={ICON}>
+                            <ChevronUp size={18} />
+                        </button>
+                        <button type="button" onClick={() => onReorder(index, index + 1)} disabled={index === items.length - 1} aria-label={`${item.name} nach unten`} className={ICON}>
+                            <ChevronDown size={18} />
+                        </button>
+                        <button type="button" onClick={() => onRemove(item.key)} aria-label={`${item.name} spielt nicht mit`} className={ICON}>
+                            <X size={18} />
+                        </button>
                     </div>
                 );
             })}
             {items.length === 0 && (
-                <p className="text-sm text-slate-500 italic py-4 text-center">Niemand ausgewählt.</p>
+                <p className="text-sm text-slate-400">Niemand ausgewählt.</p>
             )}
         </div>
     );
@@ -155,6 +127,7 @@ function SortableRows({ items, myUserId, onReorder, onRemove, onCommit, badgeOf 
  */
 export default function RosterPanel({ roster, players, myUserId, onChange, hint, badgeOf }) {
     const [guestInput, setGuestInput] = useState('');
+    const full = roster.length >= MAX_ROSTER;
 
     const move = (from, to, save = true) => {
         if (to < 0 || to >= roster.length || from === to) return;
@@ -166,7 +139,7 @@ export default function RosterPanel({ roster, players, myUserId, onChange, hint,
 
     const addGuest = () => {
         const name = guestInput.trim().slice(0, NAME_MAX);
-        if (!name || roster.length >= MAX_ROSTER) return;
+        if (!name || full) return;
         onChange([...roster, { key: newGuestKey(), name, userId: null }], true);
         setGuestInput('');
     };
@@ -174,12 +147,10 @@ export default function RosterPanel({ roster, players, myUserId, onChange, hint,
     const missingMembers = players.filter((p) => !roster.some((r) => r.userId === p.id));
 
     return (
-        <div className="bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl">
-            <h3 className="text-xl font-bold mb-1 flex items-center gap-2">
-                <Users className="text-indigo-400" size={20} /> Mitspieler ({roster.length})
-            </h3>
-            {hint && <p className="text-xs text-slate-500 mb-4">{hint}</p>}
-
+        <SetupSection
+            title={`Mitspieler (${roster.length})`}
+            hint={full ? `Mehr als ${MAX_ROSTER} gehen nicht.` : 'Gäste spielen mit, bekommen aber keine globalen Punkte.'}
+        >
             <SortableRows
                 items={roster}
                 myUserId={myUserId}
@@ -188,52 +159,43 @@ export default function RosterPanel({ roster, players, myUserId, onChange, hint,
                 onRemove={(key) => onChange(roster.filter((r) => r.key !== key), true)}
                 onCommit={(items) => onChange(items, true)}
             />
+            {hint && <p className="mt-2 text-sm text-slate-400">{hint}</p>}
 
             {missingMembers.length > 0 && (
-                <div className="mt-5 pt-4 border-t border-slate-700">
-                    <p className="text-xs uppercase font-bold tracking-widest text-slate-500 mb-2">Nicht dabei</p>
+                <>
+                    <p className="mb-2 mt-4 text-sm text-slate-300">Nicht dabei, zum Aufnehmen antippen</p>
                     <div className="flex flex-wrap gap-2">
                         {missingMembers.map((p) => (
                             <button
                                 key={p.id}
-                                onClick={() => {
-                                    if (roster.length >= MAX_ROSTER) return;
-                                    onChange([...roster, { key: p.id, name: p.name, userId: p.id }], true);
-                                }}
-                                className="flex items-center gap-1.5 bg-slate-900 border border-slate-700 hover:border-emerald-500 px-3 py-1.5 rounded-lg text-xs transition-colors"
+                                type="button"
+                                disabled={full}
+                                onClick={() => onChange([...roster, { key: p.id, name: p.name, userId: p.id }], true)}
+                                className={`${SECONDARY} flex max-w-full items-center gap-1.5`}
                             >
-                                <Plus size={12} className="text-emerald-400" />
-                                <span className="[overflow-wrap:anywhere]">{p.name}</span>
+                                <Plus size={18} className="shrink-0" />
+                                <span className="min-w-0 [overflow-wrap:anywhere]">{p.name}</span>
                             </button>
                         ))}
                     </div>
-                </div>
+                </>
             )}
 
-            <div className="mt-5 pt-4 border-t border-slate-700">
-                <p className="text-xs uppercase font-bold tracking-widest text-slate-500 mb-2">Gast hinzufügen</p>
-                <div className="flex gap-2">
-                    <input
-                        type="text"
-                        value={guestInput}
-                        maxLength={NAME_MAX}
-                        onChange={(e) => setGuestInput(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') addGuest(); }}
-                        placeholder="Name ohne Account..."
-                        className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"
-                    />
-                    <button
-                        onClick={addGuest}
-                        disabled={!guestInput.trim() || roster.length >= MAX_ROSTER}
-                        className="bg-emerald-600 p-2 rounded-lg hover:bg-emerald-500 disabled:opacity-40 transition-colors"
-                    >
-                        <Plus size={20} />
-                    </button>
-                </div>
-                <p className="text-[10px] text-slate-500 mt-2">
-                    Gäste spielen mit, bekommen aber keine globalen Punkte.
-                </p>
+            <div className="mt-4 flex gap-2">
+                <input
+                    type="text"
+                    aria-label="Name des Gasts"
+                    value={guestInput}
+                    maxLength={NAME_MAX}
+                    onChange={(e) => setGuestInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') addGuest(); }}
+                    placeholder="Name ohne Account..."
+                    className={FIELD}
+                />
+                <button type="button" onClick={addGuest} disabled={!guestInput.trim() || full} aria-label="Gast hinzufügen" className={`${ICON} h-12 bg-slate-800`}>
+                    <Plus size={20} />
+                </button>
             </div>
-        </div>
+        </SetupSection>
     );
 }

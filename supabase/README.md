@@ -18,7 +18,7 @@ s. u.).
 | `scripts/verify-phase0b-bridge.sql` (Patch-Formen aller fünf Engines, 11 Prüfungen) | ✅ alle bestanden |
 | `scripts/verify-phase0b.mjs` (zwei echte Clients, 30 Prüfungen) | ✅ alle bestanden |
 | `scripts/verify-phase0c.sql` (Identität, Freunde, Status, Einladungen, 16 Prüfungen) | ✅ alle bestanden |
-| `scripts/verify-phase0c.mjs` (zwei echte Clients, 30 Prüfungen inkl. 90-s-Ablauf) | ✅ alle bestanden |
+| `scripts/verify-phase0c.mjs` (zwei echte Clients, 28 Prüfungen; der 90-s-Ablauf steht in `verify-friends-login.sql`) | ✅ alle bestanden |
 
 Ausführung siehe „Verifizieren" unten.
 
