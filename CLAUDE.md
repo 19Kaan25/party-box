@@ -217,8 +217,8 @@ kein FCM. Alles Weitere (iOS-Einschränkung, Versandweg über Vercel, CORS, tote
 
 Vercel (primär, automatisch bei Push auf `main`) und Firebase Hosting
 (https://party-box-45d2b.web.app, **manuell**). Beide liefern nur `dist/` aus und zeigen auf **dasselbe** Supabase-Projekt.
-Zusätzlich gibt es eine **Netlify-Seite „party-box-by-kaan“** (Herkunft undokumentiert). Automatische Builds sind dort seit 29.12.2026 aus
-(„Stopped builds“, spart Credits), auch Previews; Kaan veröffentlicht dort von Hand.
+Die alte **Netlify-Seite „party-box-by-kaan“** leitet nur noch auf Vercel weiter ([netlify.toml](netlify.toml)). Sie baut nur, wenn sich
+diese Datei ändert, denn jeder Deploy kostet dort Credits.
 GitHub Actions (`.github/workflows/ci.yml`) prüft jeden Push auf jeden Branch; das Repo ist öffentlich, Actions also kostenlos.
 
 **Nach jedem Merge auf `main`, der `dist/`-relevanten Code ändert (alles außer reinen Doku-/Migrations-Commits),
