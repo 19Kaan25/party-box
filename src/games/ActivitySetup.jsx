@@ -99,7 +99,8 @@ function SecondsPicker({ value, onChange }) {
  * Team-Einteilung: mischen oder von Hand (Team wählen, dann Namen antippen).
  * Auch von Tabu, Jeopardy und Stadt Land Fluss genutzt.
  */
-export function TeamSection({ players, layout, isHost, updateSetup, accent = 'bg-orange-600 border-orange-500' }) {
+export function TeamSection({ players, layout, isHost, updateSetup, accent = 'bg-orange-600 border-orange-500', box = Section }) {
+    const Box = box;
     const { ids, maxTeams, teamCount, teamKeys, teams, unassigned } = layout;
     const [picked, setPicked] = useState(null);
     const active = teamKeys.includes(picked) ? picked : teamKeys[0];
@@ -108,7 +109,7 @@ export function TeamSection({ players, layout, isHost, updateSetup, accent = 'bg
     const assign = (list) => isHost && updateSetup('teams', assignTo(teams, list, active));
     const small = 'min-h-11 px-3 rounded-xl border border-slate-600 bg-slate-800 text-sm flex items-center gap-1.5';
     return (
-        <Section title={<span className="flex items-center gap-2"><Users size={16} /> Teams</span>}>
+        <Box title={<span className="flex items-center gap-2"><Users size={16} /> Teams</span>}>
             <div className="flex items-center gap-2 mb-4 flex-wrap">
                 {[2, 3, 4].filter((n) => n <= maxTeams).map((n) => (
                     <button
@@ -168,7 +169,7 @@ export function TeamSection({ players, layout, isHost, updateSetup, accent = 'bg
                     <button onClick={() => updateSetup('teams', Object.fromEntries(teamKeys.map((k) => [k, []])))} className={`ml-auto ${small}`}>Teams leeren</button>
                 )}
             </div>
-        </Section>
+        </Box>
     );
 }
 
