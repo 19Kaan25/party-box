@@ -28,6 +28,15 @@ export interface Game {
 
 export const DEFAULT_RULES: Rules = { witchSelfHeal: true, amorFirstNightOnly: true };
 
+/** Was zum Start noch fehlt, null = es kann losgehen. `people` zählt den Erzähler mit. */
+export function setupBlock({ people, hasNarrator, roleCounts }: { people: number; hasNarrator: boolean; roleCounts: Partial<Record<Role, number>> }): string | null {
+    const total = Object.values(roleCounts).reduce((sum, n) => sum + n, 0);
+    if (people < 4) return 'Mit Erzähler braucht ihr mindestens 4 Personen (1 Erzähler + 3 Mitspieler).';
+    if (!hasNarrator) return 'Bestimme einen Erzähler.';
+    if (total !== people - 1) return `Verteile genau ${people - 1} Rollen (aktuell ${total}).`;
+    return roleCounts.WERWOLF ? null : 'Ohne Werwolf gibt es nichts zu jagen.';
+}
+
 export const newGame = (playerState: Record<string, PlayerState>): Game => ({
     playerState, dayNumber: 1, isDay: false, stepIndex: 0,
     witchState: { healUsed: false, poisonUsed: false },

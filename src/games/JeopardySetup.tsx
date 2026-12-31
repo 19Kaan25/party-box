@@ -67,7 +67,8 @@ export default function JeopardySetup({ players, me, setup: rawSetup, isHost, up
 
     const commitSeconds = () => {
         if (secondsText == null) return;
-        updateSetup('seconds', effectiveSetup({ seconds: Number(secondsText) }, []).seconds);
+        // Leer gelassen: Der alte Wert bleibt.
+        if (secondsText) updateSetup('seconds', effectiveSetup({ seconds: Number(secondsText) }, []).seconds);
         setSecondsText(null);
     };
 

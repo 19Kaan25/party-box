@@ -98,7 +98,6 @@ Install-Skript: pnpm blockiert es, in `pnpm-workspace.yaml` unter `allowBuilds` 
 `pnpm test` (Vitest, einmal) · `pnpm test:watch` · `pnpm test:e2e` (Playwright, mehrere Spieler, gegen das Dev-Projekt, s. u.) · `pnpm check:cards` (Karten-JSON).
 `pnpm db:verify` führt die DB-Prüfskripte (`scripts/verify-*.sql` per psql im Container,
 `verify-phase0b/c.mjs` mit zwei echten Clients) gegen das **lokale** Supabase aus.
-Der erste Lauf direkt nach `db:start` kann an der Realtime-Prüfung scheitern (Kaltstart), dann wiederholen.
 
 **Entwickelt wird gegen das Dev-Projekt „Party-box-test“ (`bncyydrhptuctposjftw`), nie gegen die Produktion.**
 Grund: das lokale Supabase in Docker belegt über 10 GB. Es bleibt möglich (`pnpm db:start`, die CI nutzt es).
@@ -126,7 +125,8 @@ Produktion nur mit ausdrücklichem `--remote=wlgvwpkqtiymlpctgufb`, bewusst und 
 
 ## Vor jedem Commit: `pnpm verify`
 
-Lint, Tests, Kartenprüfung und Build in einem Befehl. Erst grün, dann committen.
+Lint, Typen, Tests, Kartenprüfung und Build gleichzeitig in einem Befehl. Erst grün, dann committen.
+Reine Logiktests laufen ohne jsdom (`LOGIC_TESTS` in `vite.config.js`), alles andere automatisch mit.
 Lint hat 0 Fehler; die 2 Warnungen in `StadtLandFlussEngine.jsx` sind bekannt (fehlende
 Effect-Abhängigkeiten, die Engine wird in der Supabase-Phase 5 neu geschrieben). Neue Fehler sind nicht erlaubt.
 

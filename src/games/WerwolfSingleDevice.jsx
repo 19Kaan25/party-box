@@ -29,7 +29,7 @@ import { WERWOLF_ROLES } from '../constants/gameData';
 import { shuffleArray } from '../utils/helpers';
 import { seedRoster } from '../utils/roster';
 import WerwolfNarrator from './WerwolfNarrator';
-import { DEFAULT_RULES, newGame } from './werwolfLogic';
+import { DEFAULT_RULES, newGame, setupBlock } from './werwolfLogic';
 
 const EMPTY_COUNTS = {
     WERWOLF: 0, DORFBEWOHNER: 0, SEHERIN: 0, HEXE: 0, AMOR: 0, JAEGER: 0, KLEINES_MAEDCHEN: 0
@@ -182,6 +182,7 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
     };
 
     const startRound = async () => {
+        if (!isHost) return;
         if (totalRoles !== requiredRoles || requiredRoles < 3 || !narratorKey) return;
         if (!roleCounts.WERWOLF) return;
 
@@ -211,13 +212,7 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
     // RENDERING: SETUP
     // ---------------------------------------------------------
     if (step === 'SETUP') {
-        const blockReason = roster.length < 4
-            ? 'Mit Erzähler braucht ihr mindestens 4 Personen (1 Erzähler + 3 Mitspieler).'
-            : (!narratorKey
-                ? 'Bestimme einen Erzähler.'
-                : (totalRoles !== requiredRoles
-                    ? `Verteile genau ${requiredRoles} Rollen (aktuell ${totalRoles}).`
-                    : (!roleCounts.WERWOLF ? 'Ohne Werwolf gibt es nichts zu jagen.' : null)));
+        const blockReason = setupBlock({ people: roster.length, hasNarrator: !!narratorKey, roleCounts });
 
         const setCounts = (next) => { setRoleCounts(next); persist({ roleCounts: next }); };
         const bump = (roleId, delta) => setCounts({

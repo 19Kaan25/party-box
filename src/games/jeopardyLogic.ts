@@ -81,7 +81,8 @@ export function effectiveSetup(raw: Partial<Setup> = {}, playerIds: string[], ca
         teamCount: raw.teamCount ?? 2,
         teams: raw.teams ?? {},
         seconds: Math.min(300, Math.max(5, seconds)),
-        moderatorId: raw.moderatorId && playerIds.includes(raw.moderatorId) ? raw.moderatorId : null,
+        // Ohne Fernseher darf auch das frühere Fernseher-Handy moderieren, mit Fernseher nie beides zugleich.
+        moderatorId: raw.moderatorId && playerIds.includes(raw.moderatorId) && !(tv && raw.moderatorId === tvId) ? raw.moderatorId : null,
         dailyDouble: !tv && (raw.dailyDouble ?? true),
         negative: raw.negative ?? true,
         categories: raw.categories ? raw.categories.filter((id) => known.includes(id)) : known,

@@ -20,7 +20,7 @@ Stand: 19.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arb
 | `STADT_LAND_FLUSS` | `StadtLandFlussEngine.jsx`, `slfLogic.ts` | – (Teams ab 4) | synchroner Timer, Abstimmung Kategorie für Kategorie, Teams mit Hochrechnung | [slf](../../.claude/rules/slf.md) |
 | `CODENAMES` | `CodenamesEngine.jsx`, Wörter in `constants/gameData.js` | – | Teams + Spymaster | – |
 | `WERWOLF` | `WerwolfEngine.jsx` (Weiche), `WerwolfSingleDevice.jsx`, `WerwolfNarrator.tsx` (Erzähler, beide Modi) | `werwolfLogic.ts` | Mehrgeräte oder ein Handy | [single-device](../../.claude/rules/single-device.md) |
-| `WER_BIN_ICH` | `WerBinIchEngine.jsx` | – | Wörter schreiben, Rangfolge beim Erraten | – |
+| `WER_BIN_ICH` | `WerBinIchEngine.jsx`, `werBinIchLogic.ts` (Ziel tauschen) | – | Wörter schreiben, Rangfolge beim Erraten | – |
 | `IMPOSTER` | `ImposterEngine.jsx` (Weiche), `ImposterSingleDevice.jsx`, `ImposterSetupPanels.jsx`, `imposterWords.js` | 3 / 2 mit einem Handy | Wortkategorien in `constants/gameData.js` | [single-device](../../.claude/rules/single-device.md) |
 | `FINTO` | `FintoEngine.tsx`, `fintoLogic.ts`, `constants/fintoQuestions.json` | 3 | Bluff-Quiz: Lügen erfinden, Wahrheit finden, Timer | [finto](../../.claude/rules/finto.md) |
 | `ACTIVITY` | `ActivityEngine.jsx`, `ActivityBoard/Canvas/Panels/Setup.jsx`, `ActivityStatus.tsx` (Kopfband, Teamstand, Zeitbalken), `activityGuide.ts` (Texte je Rolle und Schritt), `activityLogic.js`, `activityUi.js`, `constants/activity*.json` | 3 | Zeichnung über Broadcast-Kanal, nicht im gameState | [activity](../../.claude/rules/activity.md) |
@@ -28,6 +28,9 @@ Stand: 19.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arb
 | `JEOPARDY` | `JeopardyEngine.tsx`, `JeopardySetup.tsx`, `JeopardyModerator.tsx`, `JeopardyTv.tsx` (Fernsehansicht), `JeopardyDevices.tsx` (Geräteauswahl), `jeopardyLogic.ts`, `jeopardyCatalog.ts`, `constants/jeopardy/*.json` (eine Datei je Kategorie) | 2 (+ Moderator) | zwei Modi (Der Reihe nach / Buzzer), optionaler Moderator mit eigener Ansicht, „Auf Fernseher spielen“ ab 2 Handys mit Gästen | [jeopardy](../../.claude/rules/jeopardy.md) |
 
 \* „–“: keine Mindestzahl im Code erzwungen.
+
+Die Regeln der Einstellungen (Sperren, Grenzen, was beim Start geschrieben wird) halten `*Setup.test.tsx` und `*Engine.setup.test.tsx` fest;
+Hilfen dafür: `test/renderSetup.tsx`, `test/engineHarness.tsx`.
 
 Kartendecks und den Jeopardy-Katalog (`scripts/validate-jeopardy.mjs`) prüft `pnpm check:cards` (in `pnpm verify` enthalten).
 

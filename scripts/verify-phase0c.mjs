@@ -10,7 +10,7 @@
  *   - Registrierung mit Benutzername (Handle Name#1234)
  *   - Suche nur bei exaktem Handle
  *   - Anfrage -> Annahme, Gegenanfrage wird zur Annahme
- *   - Online-Status über touch_presence, inkl. Ablauf nach 90 Sekunden
+ *   - Online-Status über touch_presence (Ablauf nach 90 Sekunden: verify-friends-login.sql)
  *   - "in einer Lobby" ohne Herausgabe des Lobby-Codes
  *   - Einladung -> Beitritt über den Code aus der Einladung
  *   - Realtime: die Einladung erreicht den Empfänger ohne Nachfragen
@@ -51,7 +51,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Wartet auf Konvergenz statt fest zu schlafen. Feste sleep()-Zeiten waren
  *  in Phase 0b die Fehlerquelle: der Test schlug fehl, obwohl die
  *  Implementierung korrekt war. */
-async function waitFor(predicate, { timeout = 15000, interval = 500 } = {}) {
+async function waitFor(predicate, { timeout = 15000, interval = 100 } = {}) {
     const deadline = Date.now() + timeout;
     for (;;) {
         if (await predicate()) return true;
@@ -174,13 +174,16 @@ async function main() {
 
         // Realtime: die Einladung muss ohne Nachfragen ankommen.
         let pushed = null;
+        let listening = false;
         const channel = B.client
             .channel(`friends:${B.id}`)
             .on('postgres_changes',
                 { event: 'INSERT', schema: 'public', table: 'lobby_invites', filter: `to_user=eq.${B.id}` },
                 (payload) => { pushed = payload.new; })
+            // "joined" kommt zu früh: Erst diese Meldung heißt, dass der Server die Tabelle für uns beobachtet.
+            .on('system', {}, (msg) => { if (msg.extension === 'postgres_changes' && msg.status === 'ok') listening = true; })
             .subscribe();
-        await waitFor(async () => channel.state === 'joined', { timeout: 10000 });
+        check('16a Realtime beobachtet die Einladungen', await waitFor(async () => listening, { timeout: 60000, interval: 100 }));
 
         const { error: invErr } = await A.client.rpc('invite_friend_to_lobby', {
             p_lobby: lobbyId, p_to_user: B.id,
@@ -237,26 +240,6 @@ async function main() {
     }
 
     // -----------------------------------------------------------------
-    // Der Ablauf des Online-Status ist der einzige Punkt, der echte Zeit
-    // braucht: list_friends() zieht die Grenze bei 90 Sekunden, und B hat
-    // seit dem letzten touch_presence keinen Schlag mehr geschickt.
-    console.log('\n-- Ablauf des Online-Status (dauert gut 90 Sekunden)');
-    {
-        const wentOffline = await waitFor(async () => {
-            const { data } = await B.client.rpc('list_friends');
-            return (data || []).find((f) => f.id === A.id)?.online === false;
-        }, { timeout: 150000, interval: 5000 });
-
-        const { data } = await B.client.rpc('list_friends');
-        const row = (data || []).find((f) => f.id === A.id);
-        check('28 A gilt ohne Herzschlag nach 90 s als offline', wentOffline,
-            `online=${row?.online}`);
-        check('29 "zuletzt online" bleibt für die Anzeige erhalten',
-            !!row?.last_seen_at, row?.last_seen_at);
-        check('30 und "in Lobby" fällt mit dem Status weg', row?.in_lobby === false);
-    }
-
-    // -----------------------------------------------------------------
     // Bewusst KEIN Löschen aus dem Skript heraus: dafür bräuchte es den
     // Service-Role-Key in .env.local, und der gehört ausschließlich in die
     // serverseitigen Vercel-Variablen. Stattdessen die fertige Anweisung
@@ -272,4 +255,5 @@ async function main() {
     }
 }
 
-main().catch((err) => { console.error('\nAbbruch:', err.message); process.exit(1); });
+// Ausdrücklich beenden: Die offene Realtime-Verbindung hielte den Prozess sonst noch eine Minute am Leben.
+main().then(() => process.exit(0), (err) => { console.error('\nAbbruch:', err.message); process.exit(1); });

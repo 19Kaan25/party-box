@@ -5,3 +5,6 @@ import { afterEach } from 'vitest';
 
 // Ohne globale Test-APIs räumt Testing Library nicht selbst auf.
 afterEach(() => cleanup());
+
+// jsdom kennt kein Scrollen.
+Element.prototype.scrollIntoView = () => {};

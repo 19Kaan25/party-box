@@ -174,6 +174,7 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
     // RUNDENSTART
     // ---------------------------------------------------------
     const startRound = async () => {
+        if (!isHost) return;
         const count = Math.min(imposterCount, roster.length);
         const everyPlayerIsImposter = count === roster.length;
         if (roster.length < 3 || (!everyPlayerIsImposter && wordPool.length === 0)) return;
