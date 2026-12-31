@@ -29,3 +29,20 @@ test('Jeopardy: Neustart behält Einstellungen und Teams, verwirft Brett und Pun
     expect(next.scores).toBeUndefined();
     expect(next.board).toBeUndefined();
 });
+
+test('Imposter: Neustart behält Einstellungen und bei „Ein Handy“ die Mitspielerliste, verwirft die Runde', () => {
+    const sd = { step: 'VOTE', roster: [{ key: 'g', name: 'Gustav' }], sessionUsed: ['Zoo'], round: { word: 'Zoo' }, summary: {} };
+    const settings = { imposterCount: 2, selectedCategories: ['tiere'], imposterHint: 'category' };
+    const single = createRestartGameState('IMPOSTER', { phase: 'SINGLE_RUNNING', settings: { ...settings, mode: 'SINGLE' }, sd });
+    expect(single).toMatchObject({ phase: 'SETUP', settings: { ...settings, mode: 'SINGLE' } });
+    expect(single.sd).toEqual({ step: 'SETUP', roster: sd.roster, sessionUsed: ['Zoo'] });
+    const multi = createRestartGameState('IMPOSTER', { phase: 'VOTING', settings: { ...settings, mode: 'MULTI' }, word: 'Zoo', imposters: ['a'] });
+    expect(multi).toEqual({ phase: 'SETUP', restartVersion: 1, settings: expect.objectContaining({ ...settings, mode: 'MULTI' }) });
+});
+
+test('Werwolf auf einem Handy: Neustart behält Liste, Erzähler, Rollen und Sonderregeln, verwirft die Partie', () => {
+    const kept = { roster: [{ key: 'g', name: 'Gustav' }], narratorKey: 'g', roleCounts: { WERWOLF: 1 }, rules: { witchSelfHeal: false } };
+    const next = createRestartGameState('WERWOLF', { phase: 'SINGLE_RUNNING', settings: { mode: 'SINGLE' }, sd: { ...kept, step: 'PLAY', game: {} } });
+    expect(next).toMatchObject({ phase: 'SETUP', settings: { mode: 'SINGLE' } });
+    expect(next.sd).toEqual({ step: 'SETUP', ...kept });
+});
