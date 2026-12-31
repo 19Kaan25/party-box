@@ -1,0 +1,12 @@
+# Netlify hostet PartyBox nicht mehr: Alles geht an die Vercel-Seite weiter.
+[build]
+  command = "true"      # nichts bauen, die Weiterleitung unten genügt
+  publish = "public"    # Netlify braucht irgendeinen Ordner
+  # Nur bauen, wenn sich diese Datei ändert (Exit 0 = überspringen): Jeder Deploy kostet 15 Credits.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- netlify.toml"
+
+[[redirects]]
+  from = "/*"
+  to = "https://party-box-mu.vercel.app/"
+  status = 301
+  force = true
