@@ -75,24 +75,24 @@ export default function CodenamesSetup({ players, me, isHost, lineup, pinnedWord
                             value={search} onChange={(e) => setSearch(e.target.value)} className={`${FIELD} pl-10`}
                         />
                     </div>
-                    <div className="flex max-h-72 flex-wrap content-start gap-2 overflow-y-auto">
+                    <div className="grid max-h-72 grid-cols-2 content-start gap-2 overflow-y-auto">
                         {found.map((word) => {
                             const on = pinnedWords.includes(word);
                             return (
-                                <span key={word} className="flex max-w-full">
+                                <span key={word} className="flex min-w-0">
                                     <button
                                         type="button" aria-pressed={on} disabled={!on && full} onClick={() => togglePin(word)}
-                                        className={`${PILL} break-all ${customWords.includes(word) ? 'rounded-r-none' : ''} ${on ? ACCENT : 'bg-slate-800 text-slate-300 enabled:hover:bg-slate-700'}`}
+                                        className={`${PILL} flex-1 break-all ${customWords.includes(word) ? 'rounded-r-none' : ''} ${on ? ACCENT : 'bg-slate-800 text-slate-300 enabled:hover:bg-slate-700'}`}
                                     >
                                         {word}
                                     </button>
                                     {customWords.includes(word) && (
-                                        <button type="button" aria-label={`Wort ${word} löschen`} onClick={() => removeWord(word)} className="ml-px flex size-11 shrink-0 items-center justify-center rounded-r-xl bg-slate-800 text-slate-300 enabled:hover:bg-slate-700"><Trash2 size={18} /></button>
+                                        <button type="button" aria-label={`Wort ${word} löschen`} onClick={() => removeWord(word)} className="ml-px flex min-h-11 w-11 shrink-0 items-center justify-center rounded-r-xl bg-slate-800 text-slate-300 enabled:hover:bg-slate-700"><Trash2 size={18} /></button>
                                     )}
                                 </span>
                             );
                         })}
-                        {found.length === 0 && <p className="text-sm text-slate-400">Keine Wörter gefunden.</p>}
+                        {found.length === 0 && <p className="col-span-2 text-sm text-slate-400">Keine Wörter gefunden.</p>}
                     </div>
                 </SetupSection>
                 {pinnedWords.length > 0 && (
