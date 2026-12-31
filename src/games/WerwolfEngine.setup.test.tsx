@@ -275,6 +275,17 @@ describe.each(['MULTI', 'SINGLE'])('Rollen in beiden Modi: %s', (mode) => {
         }
     });
 
+    test('Leibwächter und Dorfältester sind nur empfohlen: wählbar in jeder Runde, nie von selbst dabei', async () => {
+        const game = open(Array.from({ length: 13 }, (_, i) => `${'abcdefghijklm'[i]}-Person`));
+        const row = (role: string) => screen.getByText(role, { selector: 'span' }).closest('li')!;
+        expect(row('Leibwächter')).toHaveTextContent('Empfohlen ab 9 Mitspielern');
+        expect(row('Dorfältester')).toHaveTextContent('Empfohlen ab 11 Mitspielern');
+        for (const role of ['Leibwächter', 'Dorfältester', 'Dorfdepp', 'Rabe', 'Günstling', 'Gerber']) expect(step(role, false)).toBeDisabled();
+        game.setPlayers(FIVE);
+        await add('Leibwächter');
+        expect(saved(game)).toMatchObject({ LEIBWAECHTER: 1 });
+    });
+
     test('Sonderregeln werden im eigenen Modus gespeichert', async () => {
         const game = open(FIVE);
         await tap(/^Hexe darf sich selbst heilen/);

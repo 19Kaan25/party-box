@@ -5,7 +5,7 @@ import { useWakeLock } from '../hooks/useWakeLock';
 import { HoldRoleCard } from './WerwolfRoleCard';
 import WerwolfTimer from './WerwolfTimer';
 import {
-    REASONS, WINNERS, announced, buildNightSteps, chooseLovers, chooseVictim, correct, currentStep, heal, hunterShot, nextStep, poison, vote,
+    REASONS, WINNERS, announced, attacked, buildNightSteps, chooseLovers, chooseVictim, correct, currentStep, guard, heal, hunterShot, markByRaven, nextStep, poison, vote,
     type Death, type Game, type Role, type Rules, type Step,
 } from './werwolfLogic';
 
@@ -30,7 +30,14 @@ const ROLES = WERWOLF_ROLES as Record<Role, { name: string; color: string; short
 /** Was am Tisch laut gesagt wird. Ob nachts Wolf oder Hexe schuld war, bleibt geheim. */
 const DEATHS: Record<string, string> = { Voting: 'wird gehängt', Jäger: 'wird erschossen', Liebeskummer: 'stirbt aus Liebeskummer' };
 /** Schließt den vorigen Schritt ab. Die Seherin schläft schon auf ihrem eigenen Ergebnis-Bildschirm ein. */
-const CLOSING: Partial<Record<Step, string>> = { WERWOLF: 'Werwölfe, schlaft ein.', HEXE: 'Hexe, schlaf ein.' };
+const CLOSING: Partial<Record<Step, string>> = {
+    AMOR: 'Amor, schlaf ein.', GUENSTLING: 'Hände runter. Günstling, schlaf ein.', LEIBWAECHTER: 'Leibwächter, schlaf ein.',
+    WERWOLF: 'Werwölfe, schlaft ein.', HEXE: 'Hexe, schlaf ein.', RABE: 'Rabe, schlaf ein.',
+};
+/** Warum nachts niemand gestorben ist, nur für den Erzähler. */
+const SAVED: Record<NonNullable<Game['saved']>['by'], string> = {
+    LEIBWAECHTER: 'wurde vom Leibwächter beschützt', HEXE: 'wurde von der Hexe gerettet', DORFAELTESTER: 'hat als Dorfältester den ersten Angriff überlebt',
+};
 const HISTORY_MAX = 30;
 const joinNames = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names.at(-1)}`);
 
@@ -100,6 +107,8 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
     const roleName = (key: string) => ROLES[game.playerState[key]?.role]?.name;
     const sayDeath = ({ key, reason }: Death) => `${nameOf(key)} ${DEATHS[reason] ?? 'ist gestorben'}. Rolle: ${roleName(key)}.`;
     const closing = (previous: Step | null) => (previous && CLOSING[previous] ? [CLOSING[previous]] : []);
+    /** Wer im vorigen Schritt wach war, schläft jetzt ein. */
+    const before = closing(nightSteps[game.stepIndex - 1] ?? null);
     const finish = (): Pick<View, 'main'> & { lines: string[] } => {
         const { title, sub } = WINNERS[game.winner!];
         return { lines: [title, sub], main: { label: 'Ergebnis zeigen', run: () => apply({ ...game, news: false, over: true }) } };
@@ -111,14 +120,23 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
         // Nach dem Jäger-Schuss steht der Tag noch auf Morgen, geweckt sind aber schon alle.
         const morning = game.isDay && game.stepIndex === 0 && !deaths.some((d) => d.reason === 'Jäger');
         const end = game.winner && !game.pendingHunter ? finish() : null;
-        const secret = deaths.filter((d) => d.reason in REASONS);
+        const secret = [
+            ...deaths.filter((d) => d.reason in REASONS).map((d) => `${nameOf(d.key)} ${REASONS[d.reason]}`),
+            ...(game.saved ? [`${nameOf(game.saved.key)} ${SAVED[game.saved.by]}`] : []),
+        ];
+        if (game.spared) {
+            return {
+                say: [`${nameOf(game.spared)} wird nicht gehängt. Rolle: ${roleName(game.spared)}.`, 'Lebt weiter, stimmt aber nicht mehr ab.'],
+                main: { label: 'Weiter', run: () => apply(announced(game)) },
+            };
+        }
         return {
             say: [
                 ...(morning ? [...closing(game.lastStep), 'Es wird Tag. Alle wachen auf.'] : []),
                 ...(deaths.length ? deaths.map(sayDeath) : ['Niemand ist gestorben.']),
                 ...(end?.lines ?? []),
             ],
-            hint: morning && secret.length > 0 ? `Nur für dich: ${joinNames(secret.map((d) => `${nameOf(d.key)} ${REASONS[d.reason]}`))}.` : undefined,
+            hint: morning && secret.length > 0 ? `Nur für dich: ${secret.join(', ')}.` : undefined,
             main: end?.main ?? {
                 label: game.isDay && game.stepIndex === 0 && !game.pendingHunter ? 'Zur Abstimmung' : 'Weiter',
                 run: () => apply(announced(game)),
@@ -128,7 +146,7 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
 
     const witchView = (): View => {
         const { healUsed, poisonUsed } = game.witchState;
-        const victim = game.wolfVictim;
+        const victim = attacked(game);
         const canHeal = !!victim && !healUsed && (rules.witchSelfHeal || game.playerState[victim]?.role !== 'HEXE');
         if (poisoning) {
             return {
@@ -140,7 +158,7 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
         }
         return {
             // Immer derselbe Text: Fehlt ein Satz, weiß der ganze Tisch, welcher Trank leer ist.
-            say: ['Werwölfe, schlaft ein.', 'Hexe, wach auf.', 'Willst du das Opfer retten?', 'Willst du jemanden vergiften?'],
+            say: [...before, 'Hexe, wach auf.', 'Willst du das Opfer retten?', 'Willst du jemanden vergiften?'],
             hint: [
                 `${awake('HEXE')}.`,
                 healUsed && !game.healed && 'Der Heiltrank ist leer, zeig kein Opfer.',
@@ -149,7 +167,7 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
             ].filter(Boolean).join(' '),
             info: (
                 <div className="rounded-2xl bg-slate-900/80 border border-slate-700 p-4 text-lg space-y-1">
-                    <p>{victim ? <>Opfer: <b className="text-red-400">{nameOf(victim)}</b>{canHeal && ' (zeig der Hexe, wer es ist)'}</> : 'Kein Opfer in dieser Nacht'}</p>
+                    <p>{victim ? <>Opfer: <b className="text-red-400">{nameOf(victim)}</b>{canHeal && ' (zeig der Hexe, wer es ist)'}</> : `Kein Opfer in dieser Nacht${game.wolfVictim ? `: Der Leibwächter beschützt ${nameOf(game.wolfVictim)}` : ''}`}</p>
                     {game.healed && <p className="font-bold text-green-400">{nameOf(victim)} wird gerettet.</p>}
                     {game.poisonVictim && <p className="font-bold text-pink-400">{nameOf(game.poisonVictim)} wird vergiftet.</p>}
                 </div>
@@ -166,7 +184,7 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
         const seen = game.seerTarget;
         if (!seen) {
             return {
-                say: ['Seherin, wach auf.', 'Zeig auf eine Person.'],
+                say: [...before, 'Seherin, wach auf.', 'Zeig auf eine Person.'],
                 hint: `${awake('SEHERIN')}. Tippe an, auf wen sie zeigt.`,
                 choices: living.filter((k) => game.playerState[k].role !== 'SEHERIN'),
                 onTap: (key) => apply({ ...game, seerTarget: key }),
@@ -214,6 +232,10 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
         };
     };
 
+    const ravenLine = game.raven && game.playerState[game.raven]?.alive ? [`Der Rabe gibt ${nameOf(game.raven)} zwei zusätzliche Stimmen.`] : [];
+    const muted = living.filter((k) => game.playerState[k].noVote);
+    const noVote = muted.length > 0 ? `Ohne Stimme: ${joinNames(muted.map(nameOf))}. ` : '';
+
     const stepView = (): View => {
         if (game.news || (step === 'DAY_DEATHS' && !game.pendingHunter && !game.winner)) return newsView();
         if (game.pendingHunter) {
@@ -244,13 +266,32 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
                 main: picked.length === 2 ? { label: `${joinNames(picked.map(nameOf))} verlieben`, run: () => apply(chooseLovers(game, picked, rules)) } : null,
             };
             case 'LOVERS_MEET': return {
-                say: ['Amor, schlaf ein.', 'Liebespaar, wacht auf und seht euch an.', 'Schlaft wieder ein.'],
+                say: [...before, 'Liebespaar, wacht auf und seht euch an.', 'Stirbt eine Person, stirbt auch die andere. Ihr gewinnt zusammen, wenn nur ihr übrig seid.', 'Schlaft wieder ein.'],
                 hint: `Tippe ${joinNames(living.filter((k) => game.playerState[k].inLove).map(nameOf))} vorher leise an der Schulter an.`,
                 main: next,
             };
+            case 'GUENSTLING': return {
+                say: [...before, 'Günstling, wach auf.', 'Werwölfe, hebt eine Hand, aber lasst die Augen zu.'],
+                hint: `${awake('GUENSTLING')}. Hand oben: ${joinNames(withRole('WERWOLF').map(nameOf))}.`,
+                main: next,
+            };
+            case 'LEIBWAECHTER': return {
+                say: [...before, 'Leibwächter, wach auf.', 'Zeig auf eine Person, die du beschützt.'],
+                hint: `${awake('LEIBWAECHTER')}.${game.lastGuarded ? ` ${nameOf(game.lastGuarded)} war letzte Nacht dran und steht nicht zur Wahl.` : ''}`,
+                choices: living.filter((k) => k !== game.lastGuarded),
+                main: act((n) => `${n} beschützen`, (k) => guard(game, k, rules)),
+                extra: [{ label: 'Niemanden', run: () => apply(guard(game, null, rules)) }],
+            };
+            case 'RABE': return {
+                say: [...before, 'Rabe, wach auf.', 'Zeig auf eine Person, die zwei zusätzliche Stimmen bekommt.'],
+                hint: `${awake('RABE')}.`,
+                choices: living,
+                main: act((n) => `${n} markieren`, (k) => markByRaven(game, k, rules)),
+                extra: [{ label: 'Niemanden', run: () => apply(markByRaven(game, null, rules)) }],
+            };
             case 'SEHERIN': return seerView();
             case 'WERWOLF': return {
-                say: ['Werwölfe, wacht auf.', 'Einigt euch auf ein Opfer.'],
+                say: [...before, 'Werwölfe, wacht auf.', 'Einigt euch auf ein Opfer.'],
                 hint: `${awake('WERWOLF')}.${withRole('KLEINES_MAEDCHEN').length ? ' Das kleine Mädchen darf blinzeln.' : ''}`,
                 choices: living,
                 main: act((n) => `${n} ist das Opfer`, (k) => chooseVictim(game, k, rules)),
@@ -258,8 +299,8 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
             };
             case 'HEXE': return witchView();
             case 'DAY_VOTE': return {
-                say: ['Beratet euch: Wen wollt ihr hängen?', 'Auf drei zeigen alle gleichzeitig auf eine Person.'],
-                hint: 'Gleichstand: noch einmal nur zwischen den beiden abstimmen. Bleibt es dabei, hängt niemand.',
+                say: [...ravenLine, 'Beratet euch: Wen wollt ihr hängen?', 'Auf drei zeigen alle gleichzeitig auf eine Person.'],
+                hint: `${noVote}Gleichstand: noch einmal nur zwischen den beiden abstimmen. Bleibt es dabei, hängt niemand.`,
                 info: <WerwolfTimer />,
                 choices: living,
                 main: act((n) => `${n} hängen`, (k) => vote(game, k)),

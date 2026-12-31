@@ -8,7 +8,7 @@ import { roleMax, totalRoles, type Role, type RoleCounts, type Rules } from './w
 const ACCENT = 'bg-indigo-600 text-white';
 const MODE_OPTIONS = [['MULTI', 'Jeder sein Handy'], ['SINGLE', 'Ein Handy']] as const;
 const RULE_OPTIONS = [['witchSelfHeal', 'Hexe darf sich selbst heilen'], ['amorFirstNightOnly', 'Amor nur in der ersten Nacht']] as const;
-const ROLES = Object.values(WERWOLF_ROLES) as { id: Role; name: string; color: string; short: string }[];
+const ROLES = Object.values(WERWOLF_ROLES) as { id: Role; name: string; color: string; short: string; from?: number }[];
 
 /** Einstellungen beider Werwolf-Modi. Mit `single` ist es „Ein Handy“, nur dort gibt es eine Mitspielerliste. */
 export default function WerwolfSetup({ isHost, people, myKey, narratorKey, onNarrator, roleCounts, autoRoles, onRoles, blockReason, rules, onRules, onSwitchMode, onStart, single }: {
@@ -69,6 +69,7 @@ export default function WerwolfSetup({ isHost, people, myKey, narratorKey, onNar
                                     <Info size={18} aria-hidden className="shrink-0 text-slate-400" />
                                 </summary>
                                 <p className="pb-2 text-slate-300">{role.short}</p>
+                                {role.from && <p className="pb-2 text-sm text-slate-400">Empfohlen ab {role.from} Mitspielern</p>}
                             </details>
                             <Stepper
                                 label={role.name}

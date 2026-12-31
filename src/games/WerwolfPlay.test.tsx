@@ -1,6 +1,6 @@
 // Was die Handys während und nach einer Partie zeigen, in beiden Modi. Kein Netzwerk.
 import { expect, test, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderEngine } from '../test/engineHarness';
 import WerwolfEngine from './WerwolfEngine';
@@ -131,4 +131,16 @@ test('Sonderregeln gelten auch bei „Jeder sein Handy“', () => {
     const witch = { ...start({ b: 'WERWOLF', c: 'HEXE', d: 'DORFBEWOHNER', e: 'DORFBEWOHNER', f: 'DORFBEWOHNER' }), stepIndex: 1, wolfVictim: 'c' };
     play('a', witch, { setupRules: { witchSelfHeal: false, amorFirstNightOnly: true } });
     expect(screen.queryByRole('button', { name: 'Cem retten' })).not.toBeInTheDocument();
+});
+
+test('der Günstling sieht auf der Karte die Werwölfe, sie ihn aber nicht', () => {
+    const game = start({ b: 'WERWOLF', c: 'GUENSTLING', d: 'DORFBEWOHNER', e: 'DORFBEWOHNER', f: 'DORFBEWOHNER' });
+    play('c', game);
+    fireEvent.pointerDown(card());
+    expect(screen.getByText('Die Werwölfe: Ben')).toBeInTheDocument();
+    cleanup();
+    play('b', game);
+    const el = card();
+    fireEvent.pointerDown(el);
+    expect(el).not.toHaveTextContent('Cem');
 });

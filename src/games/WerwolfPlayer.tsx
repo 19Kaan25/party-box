@@ -63,7 +63,8 @@ export default function WerwolfPlayer({ me, people, game, onGame }: {
 
     const names = (list: typeof people) => list.map((p) => p.name).join(', ');
     const dead = visibleDead(game, me);
-    const wolves = mine.role === 'WERWOLF' ? others.filter((p) => game.playerState[p.key].role === 'WERWOLF') : [];
+    // Der Günstling kennt die Werwölfe, sie ihn nicht.
+    const wolves = mine.role === 'WERWOLF' || mine.role === 'GUENSTLING' ? others.filter((p) => game.playerState[p.key].role === 'WERWOLF') : [];
     const lovers = mine.inLove ? others.filter((p) => game.playerState[p.key].inLove) : [];
 
     return (
@@ -83,7 +84,7 @@ export default function WerwolfPlayer({ me, people, game, onGame }: {
                 </div>
             ) : (
                 <HoldRoleCard label="Deine Rolle" role={mine.role}>
-                    {wolves.length > 0 && <p className="text-lg font-bold">Weitere Werwölfe: {names(wolves)}</p>}
+                    {wolves.length > 0 && <p className="text-lg font-bold">{mine.role === 'WERWOLF' ? 'Weitere Werwölfe' : 'Die Werwölfe'}: {names(wolves)}</p>}
                     {lovers.length > 0 && (
                         <div>
                             <p className="text-lg font-bold"><Heart size={18} className="mr-1 inline" />Verliebt in {names(lovers)}</p>
@@ -92,6 +93,8 @@ export default function WerwolfPlayer({ me, people, game, onGame }: {
                     )}
                 </HoldRoleCard>
             )}
+
+            {!dead && mine.noVote && !game.news && <p className="text-center text-lg font-bold text-amber-300">Du darfst nicht mehr abstimmen.</p>}
 
             <section>
                 <h3 className="mb-2 font-bold">Das Dorf</h3>

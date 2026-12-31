@@ -220,3 +220,47 @@ describe('Timer zur Orientierung', () => {
         expect(left()).toBe('1:35');
     });
 });
+
+describe('neue Rollen beim Erzählen', () => {
+    test('Günstling, Leibwächter und Rabe: Schutz wirkt, die Hexe sieht kein Opfer, die Stimmen werden angesagt', async () => {
+        render(<Holder roles={{ Wolf: 'WERWOLF', Gina: 'GUENSTLING', Leo: 'LEIBWAECHTER', Hexe: 'HEXE', Rita: 'RABE', Vera: 'DORFBEWOHNER', Theo: 'DORFBEWOHNER' }} />);
+        await sleep();
+        expect(screen.getByText('Günstling, wach auf.')).toBeInTheDocument();
+        expect(screen.getByText(/Werwölfe, hebt eine Hand/)).toBeInTheDocument();
+        await tap('Weiter');
+        expect(screen.getByText('Hände runter. Günstling, schlaf ein.')).toBeInTheDocument();
+        await tap('Vera'); await tap('Vera beschützen');
+        expect(screen.getByText('Leibwächter, schlaf ein.')).toBeInTheDocument();
+        await tap('Vera'); await tap('Vera ist das Opfer');
+        expect(screen.getByText(/Kein Opfer/)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Vera retten' })).not.toBeInTheDocument();
+        await tap('Weiter');
+        expect(screen.getByText('Hexe, schlaf ein.')).toBeInTheDocument();
+        await tap('Theo'); await tap('Theo markieren');
+        expect(screen.getByText('Niemand ist gestorben.')).toBeInTheDocument();
+        expect(screen.getByText(/Nur für dich: Vera/)).toHaveTextContent('Leibwächter');
+        await tap('Zur Abstimmung');
+        expect(screen.getByText('Der Rabe gibt Theo zwei zusätzliche Stimmen.')).toBeInTheDocument();
+        await tap('Niemand wird gehängt');
+        await tap('Alle schlafen');
+        expect(screen.queryByRole('button', { name: 'Vera' })).not.toBeInTheDocument();   // nicht zweimal nacheinander
+        expect(screen.getByRole('button', { name: 'Theo' })).toBeInTheDocument();
+    });
+
+    test('Dorfdepp: bleibt am Leben, der Erzähler wird bei der nächsten Abstimmung erinnert', async () => {
+        render(<Holder roles={{ Wolf: 'WERWOLF', Doro: 'DORFDEPP', Vera: 'DORFBEWOHNER', Theo: 'DORFBEWOHNER', Uwe: 'DORFBEWOHNER' }} from={DAY} />);
+        await tap('Doro'); await tap('Doro hängen');
+        expect(screen.getByText('Doro wird nicht gehängt. Rolle: Dorfdepp.')).toBeInTheDocument();
+        await tap('Weiter'); await tap('Alle schlafen');
+        await tap('Kein Opfer'); await tap('Zur Abstimmung');
+        expect(screen.getByText(/Ohne Stimme: Doro/)).toBeInTheDocument();
+    });
+
+    test('Gerber: gehängt, und das Spiel ist vorbei', async () => {
+        render(<Holder roles={{ Wolf: 'WERWOLF', Gerd: 'GERBER', Vera: 'DORFBEWOHNER', Theo: 'DORFBEWOHNER' }} from={DAY} />);
+        await tap('Gerd'); await tap('Gerd hängen');
+        expect(screen.getByText('Der Gerber gewinnt!')).toBeInTheDocument();
+        await tap('Ergebnis zeigen');
+        expect(screen.getByText('Sieger: GERBER')).toBeInTheDocument();
+    });
+});

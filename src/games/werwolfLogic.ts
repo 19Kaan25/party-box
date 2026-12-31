@@ -5,11 +5,15 @@
  *
  * Tag: 0 = Morgen, 1 = Abstimmung, 2 = nach der Abstimmung.
  */
-export type Role = 'WERWOLF' | 'DORFBEWOHNER' | 'SEHERIN' | 'HEXE' | 'AMOR' | 'JAEGER' | 'KLEINES_MAEDCHEN';
-export type Winner = 'DORF' | 'WERWOLFE' | 'LIEBESPAAR' | 'UNENTSCHIEDEN';
-export type Step = 'AMOR' | 'LOVERS_MEET' | 'SEHERIN' | 'WERWOLF' | 'HEXE' | 'DAWN' | 'DAY_DEATHS' | 'DAY_VOTE';
+export type Role = 'WERWOLF' | 'DORFBEWOHNER' | 'SEHERIN' | 'HEXE' | 'AMOR' | 'JAEGER' | 'KLEINES_MAEDCHEN'
+    | 'LEIBWAECHTER' | 'DORFAELTESTER' | 'DORFDEPP' | 'RABE' | 'GUENSTLING' | 'GERBER';
+export type Winner = 'DORF' | 'WERWOLFE' | 'LIEBESPAAR' | 'GERBER' | 'UNENTSCHIEDEN';
+export type Step = 'AMOR' | 'LOVERS_MEET' | 'GUENSTLING' | 'LEIBWAECHTER' | 'SEHERIN' | 'WERWOLF' | 'HEXE' | 'RABE' | 'DAWN' | 'DAY_DEATHS' | 'DAY_VOTE';
 
-export interface PlayerState { role: Role; alive: boolean; inLove: boolean; deathReason: string | null }
+export interface PlayerState { role: Role; alive: boolean; inLove: boolean; deathReason: string | null;
+    /** Aufgedeckter Dorfdepp: lebt, stimmt aber nicht mehr ab. */
+    noVote?: boolean;
+}
 export interface Death { key: string; reason: string }
 export interface Rules { witchSelfHeal: boolean; amorFirstNightOnly: boolean }
 export interface Game {
@@ -22,6 +26,17 @@ export interface Game {
     poisonVictim: string | null;
     healed: boolean;
     seerTarget: string | null;
+    /** Schutz des Leibwächters in dieser und in der letzten Nacht. */
+    guarded: string | null;
+    lastGuarded: string | null;
+    /** Vom Raben markiert, gilt für die nächste Abstimmung. */
+    raven: string | null;
+    /** Der Dorfälteste hat den ersten Angriff schon überlebt. */
+    elderHit: boolean;
+    /** Wer heute Nacht nur knapp überlebt hat und warum. Weiß nur der Erzähler. */
+    saved: { key: string; by: 'LEIBWAECHTER' | 'DORFAELTESTER' | 'HEXE' } | null;
+    /** Dorfdepp, der gerade gehängt werden sollte. */
+    spared: string | null;
     /** Die Toten der letzten Ansage. */
     recentDeaths: Death[];
     /** Es ist etwas passiert, das der Erzähler noch nicht angesagt hat. Solange wissen die Handys nichts davon. */
@@ -41,6 +56,7 @@ export const WINNERS: Record<Winner, { title: string; sub: string; color: string
     DORF: { title: 'Das Dorf gewinnt!', sub: 'Alle Werwölfe sind tot.', color: 'text-blue-400' },
     WERWOLFE: { title: 'Die Werwölfe gewinnen!', sub: 'Sie sind so viele wie der Rest des Dorfes.', color: 'text-red-400' },
     LIEBESPAAR: { title: 'Das Liebespaar gewinnt!', sub: 'Nur die beiden sind übrig.', color: 'text-rose-400' },
+    GERBER: { title: 'Der Gerber gewinnt!', sub: 'Vom Dorf gehängt zu werden, war genau der Plan.', color: 'text-orange-300' },
     UNENTSCHIEDEN: { title: 'Niemand gewinnt', sub: 'Es sind alle tot.', color: 'text-slate-300' },
 };
 
@@ -90,6 +106,7 @@ export const newGame = (playerState: Record<string, PlayerState>): Game => ({
     playerState, dayNumber: 1, isDay: false, stepIndex: 0,
     witchState: { healUsed: false, poisonUsed: false },
     wolfVictim: null, poisonVictim: null, healed: false, seerTarget: null,
+    guarded: null, lastGuarded: null, raven: null, elderHit: false, saved: null, spared: null,
     recentDeaths: [], news: false, lastStep: null, pendingHunter: null, firstVictimKey: null, winner: null, over: false,
 });
 
@@ -122,12 +139,14 @@ export function checkWinner(playerState: Game['playerState']): Winner | null {
     return null;
 }
 
-/** Punkte in beiden Modi: Sieger 5, Liebespaar 8. Der Erzähler bekommt immer NARRATOR_POINTS. */
+/** Punkte in beiden Modi: Sieger 5, Liebespaar und Gerber 8. Der Erzähler bekommt immer NARRATOR_POINTS. */
 export function pointsFor(state: PlayerState | undefined, winner: Winner | null): number {
     if (!state) return 0;
     if (winner === 'LIEBESPAAR') return state.inLove ? 8 : 0;
-    if (winner === 'WERWOLFE') return state.role === 'WERWOLF' ? 5 : 0;
-    return winner === 'DORF' && state.role !== 'WERWOLF' ? 5 : 0;
+    if (winner === 'GERBER') return state.role === 'GERBER' ? 8 : 0;
+    const withWolves = state.role === 'WERWOLF' || state.role === 'GUENSTLING';
+    if (winner === 'WERWOLFE') return withWolves ? 5 : 0;
+    return winner === 'DORF' && !withWolves && state.role !== 'GERBER' ? 5 : 0;
 }
 export const NARRATOR_POINTS = 2;
 
@@ -149,7 +168,7 @@ function kill(game: Game, kills: Death[]): Game {
 function proceed(game: Game): Game {
     if (game.pendingHunter || game.winner || !game.isDay) return game;
     if (game.stepIndex === 0) return { ...game, stepIndex: 1 };
-    return game.stepIndex === 1 ? game : { ...game, isDay: false, dayNumber: game.dayNumber + 1, stepIndex: 0, lastStep: null };
+    return game.stepIndex === 1 ? game : { ...game, isDay: false, dayNumber: game.dayNumber + 1, stepIndex: 0, lastStep: null, raven: null, saved: null, spared: null };
 }
 
 /** Der Erzähler hat die Neuigkeiten vorgelesen. */
@@ -164,9 +183,12 @@ export function buildNightSteps(game: Game, rules: Rules): Step[] {
     const alive = new Set(Object.values(game.playerState).filter((s) => s.alive).map((s) => s.role));
     const steps: Step[] = [];
     if (alive.has('AMOR') && (game.dayNumber === 1 || !rules.amorFirstNightOnly)) steps.push('AMOR', 'LOVERS_MEET');
+    if (alive.has('GUENSTLING') && game.dayNumber === 1) steps.push('GUENSTLING');
+    if (alive.has('LEIBWAECHTER')) steps.push('LEIBWAECHTER');
     if (alive.has('SEHERIN')) steps.push('SEHERIN');
     if (alive.has('WERWOLF')) steps.push('WERWOLF');
     if (alive.has('HEXE')) steps.push('HEXE');
+    if (alive.has('RABE')) steps.push('RABE');
     return steps;
 }
 
@@ -175,15 +197,28 @@ export const currentStep = (game: Game, rules: Rules): Step => (game.isDay
     ? (game.stepIndex === 0 ? 'DAY_DEATHS' : 'DAY_VOTE')
     : buildNightSteps(game, rules)[game.stepIndex] ?? 'DAWN');
 
+/** Opfer der Wölfe, wenn der Leibwächter es nicht schützt. */
+export const attacked = (game: Game): string | null => (game.wolfVictim === game.guarded ? null : game.wolfVictim);
+
+function savedVictim(game: Game): Game['saved'] {
+    const key = game.wolfVictim;
+    if (!key) return null;
+    if (!attacked(game)) return { key, by: 'LEIBWAECHTER' };
+    if (game.healed) return { key, by: 'HEXE' };
+    return game.playerState[key]?.role === 'DORFAELTESTER' && !game.elderHit ? { key, by: 'DORFAELTESTER' } : null;
+}
+
 /** Weiter; nach dem letzten Schritt der Nacht wird es Morgen, und erst dann sterben die Opfer. */
 export function nextStep(game: Game, rules: Rules): Game {
     if (game.stepIndex + 1 < buildNightSteps(game, rules).length) return { ...game, stepIndex: game.stepIndex + 1 };
     const kills: Death[] = [];
-    if (game.wolfVictim && !game.healed) kills.push({ key: game.wolfVictim, reason: 'Wolf' });
+    const saved = savedVictim(game);
+    if (game.wolfVictim && !saved) kills.push({ key: game.wolfVictim, reason: 'Wolf' });
     if (game.poisonVictim) kills.push({ key: game.poisonVictim, reason: 'Hexe' });
     return kill({
         ...game, isDay: true, stepIndex: 0, lastStep: currentStep(game, rules),
         wolfVictim: null, poisonVictim: null, healed: false, seerTarget: null,
+        guarded: null, lastGuarded: game.guarded, saved, elderHit: game.elderHit || saved?.by === 'DORFAELTESTER',
     }, kills);
 }
 
@@ -194,6 +229,10 @@ export const chooseLovers = (game: Game, lovers: string[], rules: Rules): Game =
 
 export const chooseVictim = (game: Game, key: string | null, rules: Rules): Game => nextStep({ ...game, wolfVictim: key }, rules);
 
+export const guard = (game: Game, key: string | null, rules: Rules): Game => nextStep({ ...game, guarded: key }, rules);
+
+export const markByRaven = (game: Game, key: string | null, rules: Rules): Game => nextStep({ ...game, raven: key }, rules);
+
 export const heal = (game: Game): Game => ({ ...game, healed: true, witchState: { ...game.witchState, healUsed: true } });
 
 export const poison = (game: Game, key: string): Game => ({ ...game, poisonVictim: key, witchState: { ...game.witchState, poisonUsed: true } });
@@ -201,7 +240,13 @@ export const poison = (game: Game, key: string): Game => ({ ...game, poisonVicti
 /** null = das Dorf konnte sich nicht einigen, dann gibt es nichts anzusagen und es wird gleich Nacht. */
 export const vote = (game: Game, key: string | null): Game => {
     const voted = { ...game, stepIndex: 2 };
-    return key ? kill(voted, [{ key, reason: 'Voting' }]) : proceed(voted);
+    if (!key) return proceed(voted);
+    const player = game.playerState[key];
+    if (player.role === 'DORFDEPP' && !player.noVote) {
+        return { ...voted, news: true, recentDeaths: [], spared: key, playerState: { ...game.playerState, [key]: { ...player, noVote: true } } };
+    }
+    const hanged = kill(voted, [{ key, reason: 'Voting' }]);
+    return player.role === 'GERBER' ? { ...hanged, winner: 'GERBER', pendingHunter: null } : hanged;
 };
 
 export const hunterShot = (game: Game, key: string | null): Game => {
