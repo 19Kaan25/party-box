@@ -1,8 +1,8 @@
 import webpush from 'web-push';
 
 /**
- * Vercel Serverless Function — verschickt eine Web-Push-Benachrichtigung
- * fuer eine Lobby-Einladung an einen Freund, der gerade nicht online ist.
+ * Vercel Serverless Function — verschickt eine Web-Push-Mitteilung zu einer
+ * Lobby-Einladung, Freundschaftsanfrage oder Beitrittsanfrage (KINDS unten).
  *
  * Laeuft ausschliesslich serverseitig, genau wie api/keep-alive.js. Der
  * Service-Role-Key und der private VAPID-Schluessel stehen als
@@ -18,9 +18,9 @@ import webpush from 'web-push';
  * Sicherheit: NICHT die Origin entscheidet, ob gesendet wird (CORS ist nur
  * eine Browser-Bremse, kein Schutz gegen direkte Aufrufe). Massgeblich ist,
  * dass (a) der Access-Token echt ist -- geprueft ueber /auth/v1/user -- und
- * (b) fuer genau dieses Aufrufer/Ziel-Paar eine lobby_invites-Zeile
- * existiert. Wer keine Einladung ausgesprochen hat, kann so niemandem eine
- * Push-Nachricht unterschieben.
+ * (b) fuer genau dieses Aufrufer/Ziel-Paar eine hoechstens zwei Minuten alte
+ * Zeile existiert. Den Text baut der Server. So kann niemand einem anderen
+ * eine beliebige Nachricht unterschieben.
  *
  * Benoetigte Environment-Variablen (Vercel, Scope "Production"):
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   wie keep-alive.js
@@ -45,7 +45,27 @@ function isAllowedOrigin(origin) {
   }
 }
 
-const MAX_MESSAGE_LENGTH = 140;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const FRESH_MS = 2 * 60 * 1000;
+
+/** Je Anlass: die Zeile, die ihn belegt, und der Text der Mitteilung. */
+const KINDS = {
+  invite: {
+    query: (from, to) => `lobby_invites?from_user=eq.${from}&to_user=eq.${to}&select=lobbies(code)`,
+    text: (name, row) => ({ title: `${name} lädt dich ein`, body: `Tippe, um der Lobby ${row.lobbies.code} beizutreten.` }),
+  },
+  friend_request: {
+    query: (from, to) => {
+      const [low, high] = [from, to].sort();
+      return `friendships?user_low=eq.${low}&user_high=eq.${high}&requested_by=eq.${from}&status=eq.pending&select=created_at`;
+    },
+    text: (name) => ({ title: 'Freundschaftsanfrage', body: `${name} möchte dich als Freund hinzufügen.` }),
+  },
+  join_request: {
+    query: (from, to) => `lobby_join_requests?from_user=eq.${from}&to_user=eq.${to}&select=id`,
+    text: (name) => ({ title: 'Beitrittsanfrage', body: `${name} möchte in deine Lobby.` }),
+  },
+};
 
 export default async function handler(req, res) {
   const origin = req.headers.origin;
@@ -80,9 +100,9 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'unauthorized', detail: 'Kein Access-Token.' });
   }
 
-  const { toUserId, lobbyCode, message } = req.body || {};
-  if (!toUserId || !lobbyCode) {
-    return res.status(400).json({ error: 'bad_request', detail: 'toUserId und lobbyCode sind Pflicht.' });
+  const { kind, toUserId } = req.body || {};
+  if (!Object.hasOwn(KINDS, kind ?? '') || !UUID.test(toUserId)) {
+    return res.status(400).json({ error: 'bad_request', detail: 'kind und toUserId (UUID) sind Pflicht.' });
   }
 
   // 1. Token verifizieren, echte Nutzer-ID des Aufrufers ermitteln --
@@ -95,16 +115,21 @@ export default async function handler(req, res) {
   }
   const { id: fromUserId } = await userResp.json();
 
-  // 2. Es muss tatsaechlich eine offene Einladung von genau diesem Aufrufer
-  //    an genau dieses Ziel geben -- die eigentliche Autorisierung.
-  const inviteResp = await fetch(
-    `${supabaseUrl}/rest/v1/lobby_invites?from_user=eq.${fromUserId}&to_user=eq.${toUserId}&select=id&limit=1`,
-    { headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` } }
-  );
-  const invites = inviteResp.ok ? await inviteResp.json() : [];
-  if (invites.length === 0) {
-    return res.status(403).json({ error: 'no_pending_invite' });
+  const readRows = async (path) => {
+    const resp = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
+      headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` },
+    });
+    return resp.ok ? resp.json() : [];
+  };
+
+  // 2. Es muss eine frische Zeile von genau diesem Aufrufer an genau dieses
+  //    Ziel geben -- die eigentliche Autorisierung.
+  const since = new Date(Date.now() - FRESH_MS).toISOString();
+  const [row] = await readRows(`${KINDS[kind].query(fromUserId, toUserId)}&created_at=gte.${since}&limit=1`);
+  if (!row) {
+    return res.status(403).json({ error: 'nothing_pending' });
   }
+  const [profile] = await readRows(`profiles?id=eq.${fromUserId}&select=username`);
 
   // 3. Push-Abos des Ziel-Nutzers holen.
   const subsResp = await fetch(
@@ -116,20 +141,21 @@ export default async function handler(req, res) {
   }
   const subscriptions = await subsResp.json();
   if (subscriptions.length === 0) {
-    return res.status(200).json({ sent: 0, removed: 0, detail: 'no_subscription' });
+    return res.status(200).json({ sent: 0, failed: 0, removed: 0 });
   }
 
   webpush.setVapidDetails('mailto:kaan.koeten@gmx.de', vapidPublicKey, vapidPrivateKey);
 
-  const body = (message || '').trim().slice(0, MAX_MESSAGE_LENGTH)
-    || `Du wurdest in eine Lobby eingeladen (${lobbyCode}).`;
   const payload = JSON.stringify({
-    title: 'PartyBox — Neue Einladung',
-    body,
-    url: '/',
+    ...KINDS[kind].text(profile?.username || 'Jemand', row),
+    // Gleicher Absender, gleicher Anlass: die neue Mitteilung ersetzt die alte.
+    tag: `${kind}:${fromUserId}`,
   });
+  // high: sonst wartet Android im Ruhezustand. Nach einer Stunde ist der Anlass meist vorbei.
+  const options = { urgency: 'high', TTL: 3600 };
 
   let sent = 0;
+  let failed = 0;
   let removed = 0;
   const deadEndpoints = [];
 
@@ -137,7 +163,8 @@ export default async function handler(req, res) {
     try {
       await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-        payload
+        payload,
+        options
       );
       sent += 1;
     } catch (err) {
@@ -146,6 +173,10 @@ export default async function handler(req, res) {
       // jeder weiteren Einladung erneut zu scheitern.
       if (err?.statusCode === 404 || err?.statusCode === 410) {
         deadEndpoints.push(sub.endpoint);
+      } else {
+        failed += 1;
+        // Ohne den Endpunkt: er ist die geheime Adresse des Geraets.
+        console.error('Push abgelehnt:', err?.statusCode, err?.body || err?.message);
       }
     }
   }));
@@ -158,5 +189,5 @@ export default async function handler(req, res) {
     removed = deadEndpoints.length;
   }
 
-  return res.status(200).json({ sent, removed });
+  return res.status(200).json({ sent, failed, removed });
 }

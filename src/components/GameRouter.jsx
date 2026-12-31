@@ -36,7 +36,7 @@ export default function GameRouter({ authLogic, lobbyLogic, friendsLogic, uiProp
         promotePlayer
     } = lobbyLogic;
 
-    const { openProfile, badgeCount, friendRequestCount, inviteCount, copied, handleCopy } = uiProps;
+    const { openProfile, openAuth, openFriends, badgeCount, friendRequestCount, inviteCount, copied, handleCopy } = uiProps;
 
     // Jeder neue Bildschirm beginnt oben, sonst öffnen die Einstellungen dort, wo die Lobby gescrollt war.
     // Phasenwechsel im laufenden Spiel zählen nicht dazu.
@@ -52,6 +52,7 @@ export default function GameRouter({ authLogic, lobbyLogic, friendsLogic, uiProp
             <WelcomeScreen
                 authLogic={authLogic}
                 onOpenProfile={openProfile}
+                onOpenAuth={openAuth}
                 badgeCount={badgeCount}
                 friendRequestCount={friendRequestCount}
                 inviteCount={inviteCount}
@@ -69,10 +70,12 @@ export default function GameRouter({ authLogic, lobbyLogic, friendsLogic, uiProp
             <LobbyWaitingScreen
                 authLogic={authLogic}
                 onOpenProfile={openProfile}
+                onOpenAuth={openAuth}
                 badgeCount={badgeCount}
                 friendRequestCount={friendRequestCount}
                 inviteCount={inviteCount}
                 friendsLogic={friendsLogic}
+                onOpenFriends={openFriends}
                 currentLobby={currentLobby}
                 onlineIds={lobbyLogic.onlineIds}
                 copied={copied}

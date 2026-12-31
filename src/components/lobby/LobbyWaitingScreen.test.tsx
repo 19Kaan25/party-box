@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import LobbyWaitingScreen from './LobbyWaitingScreen';
@@ -16,12 +16,10 @@ const lobby = {
 
 function renderScreen(props = {}) {
     const handlers = { updateLobbyStatus: vi.fn(), promotePlayer: vi.fn(), kickPlayer: vi.fn(), leaveLobby: vi.fn(), copyToClipboard: vi.fn() };
-    render(<LobbyWaitingScreen authLogic={{ userData: {} }} onOpenProfile={vi.fn()} badgeCount={0} friendRequestCount={0} inviteCount={0}
+    render(<LobbyWaitingScreen authLogic={{ userData: {} }} onOpenProfile={vi.fn()} onOpenAuth={vi.fn()} onOpenFriends={vi.fn()} badgeCount={0} friendRequestCount={0} inviteCount={0}
         friendsLogic={{}} currentLobby={lobby} onlineIds={new Set(['host', 'me'])} copied={false} user={{ uid: 'host' }} isHost {...handlers} {...props} />);
     return handlers;
 }
-
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 test('der Host öffnet ein Spiel per Knopf in dessen Einstellungen', async () => {
     const { updateLobbyStatus } = renderScreen();
@@ -49,10 +47,33 @@ test('Gesamtpunkte sind ein Schalter', async () => {
     expect(updateLobbyStatus).toHaveBeenCalledWith(null, null, { settings: { globalLeaderboard: true } });
 });
 
-test('Einladen teilt den Link mit dem Code', async () => {
-    const share = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { share }));
-    renderScreen();
+test('Einladen öffnet die Freundesliste', async () => {
+    const onOpenFriends = vi.fn();
+    renderScreen({ onOpenFriends });
     await userEvent.click(screen.getByRole('button', { name: 'Einladen' }));
-    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: `${window.location.origin}/?lobby=K7RM` }));
+    expect(onOpenFriends).toHaveBeenCalled();
+});
+
+const withAccount = { ...lobby, players: [lobby.players[0], { ...lobby.players[1], username: 'Bart', discriminator: '1234' }] };
+const friendsLogic = { friends: [], incoming: [], outgoing: [], sendRequest: vi.fn() };
+
+test('Mitspieler mit Account lassen sich als Freund hinzufügen', async () => {
+    renderScreen({ currentLobby: withAccount, friendsLogic, user: { uid: 'host', isAnonymous: false } });
+    await userEvent.click(screen.getByRole('button', { name: 'Freund hinzufügen' }));
+    expect(friendsLogic.sendRequest).toHaveBeenCalledWith('Bart#1234');
+});
+
+test('ohne eigenen Account führt „Freund hinzufügen“ zur Registrierung', async () => {
+    const onOpenFriends = vi.fn();
+    friendsLogic.sendRequest.mockClear();
+    renderScreen({ currentLobby: withAccount, friendsLogic, onOpenFriends, user: { uid: 'host', isAnonymous: true } });
+    await userEvent.click(screen.getByRole('button', { name: 'Freund hinzufügen' }));
+    expect(onOpenFriends).toHaveBeenCalled();
+    expect(friendsLogic.sendRequest).not.toHaveBeenCalled();
+});
+
+test('nach der Anfrage steht dort „Angefragt“', () => {
+    renderScreen({ currentLobby: withAccount, friendsLogic: { ...friendsLogic, outgoing: [{ id: 'me' }] }, user: { uid: 'host', isAnonymous: false } });
+    expect(screen.getByText('Angefragt')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Freund hinzufügen' })).not.toBeInTheDocument();
 });

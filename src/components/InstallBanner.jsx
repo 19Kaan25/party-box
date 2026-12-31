@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Download, Share, SquarePlus, MoreVertical, X } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 
 import useInstallPrompt from '../hooks/useInstallPrompt';
+import InstallSteps from './InstallSteps';
 
 const DISMISS_KEY = 'install-banner-dismissed';
 
@@ -20,8 +21,7 @@ function readDismissed() {
  *
  * Drei Faelle, weil die Browser drei verschiedene Dinge koennen:
  *   1. Chromium hat `beforeinstallprompt` -- ein Knopf, fertig.
- *   2. Safari auf iOS kann das nicht, dort bleibt nur die Anleitung
- *      "Teilen -> Zum Home-Bildschirm".
+ *   2. Safari auf iOS kann das nicht, dort bleibt nur die Anleitung (InstallSteps).
  *   3. Alles andere (Firefox, In-App-Browser von Instagram/WhatsApp)
  *      bekommt den Menue-Hinweis als Notnagel.
  *
@@ -64,12 +64,7 @@ export default function InstallBanner() {
                         alt=""
                         className="w-10 h-10 rounded-xl shrink-0"
                     />
-                    <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-white">PartyBox installieren</p>
-                        <p className="text-xs text-slate-400 mt-0.5">
-                            Als App auf dem Startbildschirm — ohne Browser-Leiste.
-                        </p>
-                    </div>
+                    <p className="min-w-0 flex-1 self-center font-bold text-white">PartyBox installieren</p>
                     <button
                         onClick={dismiss}
                         className="text-slate-500 hover:text-slate-300 transition-colors shrink-0 -mt-1 -mr-1 p-1"
@@ -89,39 +84,7 @@ export default function InstallBanner() {
                     </button>
                 )}
 
-                {!canPrompt && isIOS && (
-                    <ol className="mt-3 space-y-2 text-xs text-slate-300">
-                        <li className="flex items-center gap-2">
-                            <span className="w-5 h-5 rounded-full bg-slate-700 text-slate-300 text-[10px] font-bold flex items-center justify-center shrink-0">
-                                1
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                                Unten in der Browser-Leiste auf
-                                <Share size={15} className="text-sky-400 shrink-0" />
-                                tippen
-                            </span>
-                        </li>
-                        <li className="flex items-center gap-2">
-                            <span className="w-5 h-5 rounded-full bg-slate-700 text-slate-300 text-[10px] font-bold flex items-center justify-center shrink-0">
-                                2
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                                <SquarePlus size={15} className="text-sky-400 shrink-0" />
-                                „Zum Home-Bildschirm“ wählen
-                            </span>
-                        </li>
-                    </ol>
-                )}
-
-                {!canPrompt && !isIOS && (
-                    <p className="mt-3 text-xs text-slate-300 flex items-start gap-1.5">
-                        <MoreVertical size={15} className="text-sky-400 shrink-0 mt-px" />
-                        <span>
-                            Browser-Menü öffnen und „App installieren“ bzw.
-                            „Zum Startbildschirm hinzufügen“ wählen.
-                        </span>
-                    </p>
-                )}
+                {!canPrompt && <div className="mt-3"><InstallSteps ios={isIOS} /></div>}
             </div>
         </div>
     );

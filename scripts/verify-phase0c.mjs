@@ -68,7 +68,7 @@ const stamp = Date.now();
 const created = [];   // user-ids fuer das Aufraeumen
 
 /** Anonym anmelden, dann per updateUser auf einen echten Account heben --
- *  exakt der Weg, den useAuth.registerWithEmail geht. */
+ *  exakt der Weg, den useAuth.register geht. */
 async function register(label, username) {
     const c = newClient();
     const { data: anon, error: anonErr } = await c.auth.signInAnonymously();

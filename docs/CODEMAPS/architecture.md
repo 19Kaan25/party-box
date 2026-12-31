@@ -18,7 +18,7 @@ Browser (PWA, React 19 SPA)
 Supabase (ein Projekt, Produktion; lokal in Docker)
   Auth (anonym + E-Mail) · Postgres (RPCs, RLS) · Realtime · Storage (avatars) · pg_cron
                          ▲
-Vercel Functions (api/): keep-alive (Cron), send-invite-push (Web Push)
+Vercel Functions (api/): keep-alive (Cron), send-push (Web Push)
 ```
 
 Ausgeliefert wird nur `dist/`, von **Vercel** (automatisch bei Push auf `main`) und

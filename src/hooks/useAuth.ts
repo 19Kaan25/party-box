@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { parseHandle } from '../lib/handle';
+import { removeSubscription } from './usePushNotifications';
 
 /** Supabase-User plus die Firebase-Aliase, die Komponenten und Engines lesen. */
 export type AppUser = User & { uid: string; isAnonymous: boolean };
@@ -22,9 +24,21 @@ export type ErrorLike = { code?: string; message?: string } | null | undefined;
 
 const AVATAR_BUCKET = 'avatars';
 
+/** Supabase braucht zu jedem Passwort eine E-Mail. Accounts ohne eigene bekommen diese unsichtbare. */
+const HIDDEN_DOMAIN = '@konto.partybox.local';
+/** Die selbst hinterlegte E-Mail, sonst null. */
+export const ownEmail = (user: { email?: string } | null) =>
+    user?.email && !user.email.endsWith(HIDDEN_DOMAIN) ? user.email : null;
+
+/** Wie in public.set_account_email(). */
+export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const EMAIL_WRONG = 'Bitte gib eine gültige E-Mail-Adresse ein.';
+
 /** Muss mit der Pruefung in public.set_username() uebereinstimmen. */
 export const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 export const MAX_DISPLAY_NAME = 20;
+
+const LOGIN_WRONG = 'Name, E-Mail oder Passwort stimmt nicht.';
 
 /**
  * Supabase-Auth-Fehler -> deutsche Meldung.
@@ -49,7 +63,7 @@ function mapAuthError(err: ErrorLike, kontext: string): string {
             return `Passwort zu schwach: ${msg}`;
         case 'email_address_invalid':
         case 'validation_failed':
-            return 'Bitte gib eine gültige E-Mail-Adresse ein.';
+            return EMAIL_WRONG;
         case 'over_email_send_rate_limit':
             return 'Zu viele E-Mails in kurzer Zeit. Bitte warte eine Stunde und versuche es erneut.';
         case 'over_request_rate_limit':
@@ -57,7 +71,7 @@ function mapAuthError(err: ErrorLike, kontext: string): string {
         case 'same_password':
             return 'Das ist bereits dein aktuelles Passwort.';
         case 'invalid_credentials':
-            return 'E-Mail oder Passwort falsch.';
+            return LOGIN_WRONG;
         case 'user_not_found':
             // Der lokal gespeicherte JWT zeigt auf einen Nutzer, den es
             // serverseitig nicht mehr gibt (z. B. nach einem Aufraeumen der
@@ -88,6 +102,8 @@ function mapRpcError(err: ErrorLike, fallback: string): string {
     if (msg.includes('PROFILE_NOT_FOUND')) {
         return 'Dein Profil wurde nicht gefunden. Bitte lade die Seite neu.';
     }
+    if (msg.includes('EMAIL_INVALID')) return EMAIL_WRONG;
+    if (msg.includes('EMAIL_TAKEN')) return 'Diese E-Mail-Adresse wird bereits verwendet.';
     return fallback;
 }
 
@@ -258,53 +274,55 @@ export default function useAuth() {
     }, [loadProfile, ensureAnonymous]);
 
     // -----------------------------------------------------------------
-    // Anonym -> echter Account. updateUser() haengt die E-Mail-Identitaet
-    // an DIESELBE auth.uid() -- Mitgliedschaften und Punkte bleiben also
-    // erhalten. Der Fake-E-Mail-Hack (<name>@partybox.local) entfaellt
-    // ersatzlos, damit gibt es echtes Passwort-Reset.
+    // Anonym -> echter Account. updateUser() haengt Passwort und E-Mail an DIESELBE auth.uid():
+    // Platz in der Lobby und Punkte bleiben erhalten. Der Benutzername steht vorher schon
+    // (setUsername), damit der Schluesselbund den fertigen Name#1234 mitspeichert.
     // -----------------------------------------------------------------
-    const registerWithEmail = async (email: string, password: string, username: string) => {
+    const register = async (password: string, email: string): Promise<boolean> => {
+        if (!user) return false;
+        if (email.trim() && !EMAIL_RE.test(email.trim())) { setError(EMAIL_WRONG); return false; }
         setAuthActionLoading(true);
         setError(null);
         try {
-            // Format zuerst pruefen, noch bevor der Account entsteht. Sonst
-            // gaebe es bei einem Tippfehler im Namen einen fertigen Account
-            // ohne Benutzernamen -- ein Zustand, den man nur noch ueber das
-            // Profil auflöst.
-            if (!USERNAME_RE.test((username || '').trim())) {
-                setError('Benutzername: 3–20 Zeichen, erlaubt sind Buchstaben, Ziffern und _.');
-                return;
-            }
-
-            const { error: err } = await supabase.auth.updateUser({ email, password });
+            const { error: err } = await supabase.auth.updateUser({ email: email.trim() || user.id + HIDDEN_DOMAIN, password });
             if (err) throw err;
-
-            const { error: nameErr } = await supabase.rpc('set_username', {
-                p_username: username.trim(),
-            });
-            if (nameErr) {
-                // Der Account steht bereits — das darf die Meldung nicht
-                // verschweigen, sonst versucht man die Registrierung erneut
-                // und laeuft in "E-Mail bereits vergeben".
-                setError('Dein Konto wurde angelegt, der Benutzername aber nicht gesetzt: '
-                    + mapRpcError(nameErr, nameErr.message)
-                    + ' Du kannst ihn im Profil nachtragen.');
-            }
-            if (user) await loadProfile(user.id);
+            return true;
         } catch (err) {
             setError(mapAuthError(err as ErrorLike, 'Registrierung'));
             // Verwaiste Sitzung: sofort eine frische anonyme holen, damit der
             // naechste Versuch durchgeht statt erneut zu scheitern.
             if (isStaleSession(err as ErrorLike)) await ensureAnonymous();
+            return false;
         } finally {
             setAuthActionLoading(false);
         }
     };
 
-    const loginWithEmail = async (email: string, password: string) => {
+    /** Mit Name#1234 oder E-Mail. */
+    const login = async (nameOrEmail: string, password: string): Promise<boolean> => {
         setAuthActionLoading(true);
         setError(null);
         try {
+            const handle = parseHandle(nameOrEmail);
+            let email: string | null = nameOrEmail.trim();
+            if (handle) {
+                const { data, error: err } = await supabase.rpc('login_email', {
+                    p_username: handle.username, p_discriminator: handle.discriminator, p_password: password,
+                });
+                if (err) {
+                    setError(err.message.includes('TOO_MANY_ATTEMPTS')
+                        ? 'Zu viele Versuche. Bitte warte 15 Minuten.'
+                        : mapRpcError(err, 'Anmelden hat nicht geklappt. Bitte versuche es erneut.'));
+                    if (isStaleSession(err)) await ensureAnonymous();
+                    return false;
+                }
+                email = data;
+            } else if (!email.includes('@')) {
+                setError('Zum Namen gehört der Code dahinter, zum Beispiel Kaan#1234.');
+                return false;
+            }
+            if (!email) { setError(LOGIN_WRONG); return false; }
+
             if (user?.isAnonymous) {
                 const { data, error: err } = await supabase.rpc('begin_lobby_handoff');
                 // Kein Grund, die Anmeldung abzubrechen: ohne Token geht nur der Platz verloren.
@@ -313,16 +331,33 @@ export default function useAuth() {
             }
             const { error: err } = await supabase.auth.signInWithPassword({ email, password });
             if (err) throw err;
+            return true;
         } catch (err) {
             handoffToken.current = null;
             setError(mapAuthError(err as ErrorLike, 'Anmeldung'));
             if (isStaleSession(err as ErrorLike)) await ensureAnonymous();
+            return false;
+        } finally {
+            setAuthActionLoading(false);
+        }
+    };
+
+    /** E-Mail nachtragen oder aendern, leer = entfernen. */
+    const setEmail = async (email: string): Promise<boolean> => {
+        setAuthActionLoading(true);
+        setError(null);
+        try {
+            const { error: err } = await supabase.rpc('set_account_email', { p_email: email });
+            if (err) { setError(mapRpcError(err, 'E-Mail konnte nicht gespeichert werden.')); return false; }
+            await supabase.auth.refreshSession();   // die Sitzung kennt noch die alte Adresse
+            return true;
         } finally {
             setAuthActionLoading(false);
         }
     };
 
     const requestPasswordReset = async (email: string): Promise<boolean> => {
+        if (!EMAIL_RE.test(email)) { setError(EMAIL_WRONG); return false; }
         setAuthActionLoading(true);
         setError(null);
         try {
@@ -429,6 +464,7 @@ export default function useAuth() {
 
     const logOutUser = async () => {
         setAuthActionLoading(true);
+        await removeSubscription();
         await supabase.auth.signOut();
         setAuthActionLoading(false);
     };
@@ -440,8 +476,9 @@ export default function useAuth() {
         authActionLoading,
         error,
         recoveryMode,
-        registerWithEmail,
-        loginWithEmail,
+        register,
+        login,
+        setEmail,
         requestPasswordReset,
         setNewPassword,
         logOutUser,

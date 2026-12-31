@@ -191,7 +191,7 @@ immer das alte (falsche) Symbol und starten weiter mit Safari-Leiste.
 
 1. Altes PartyBox-Symbol vom Startbildschirm löschen.
 2. Die Seite in Safari öffnen und neu laden (Manifest und Icons kommen frisch).
-3. Teilen → „Zum Home-Bildschirm“ → hinzufügen.
+3. Menü neben der Adresse → Teilen → „Mehr anzeigen“ → „Zum Home-Bildschirm“ → hinzufügen.
 
 Android/Chrome verhält sich in der Praxis genauso: das installierte Symbol
 wird zwar gelegentlich nachgezogen, verlässlich ist auch dort nur

@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import WelcomeScreen from './WelcomeScreen';
@@ -11,11 +11,9 @@ function renderScreen(props = {}) {
         handleCreateLobby: vi.fn(),
         handleJoinLobby: vi.fn((e?: Event) => { e?.preventDefault(); return Promise.resolve(true); }),
     };
-    render(<WelcomeScreen authLogic={{}} onOpenProfile={vi.fn()} badgeCount={0} friendRequestCount={0} inviteCount={0} errorMsg="" playerName="Ben" {...handlers} {...props} />);
+    render(<WelcomeScreen authLogic={{}} onOpenProfile={vi.fn()} onOpenAuth={vi.fn()} badgeCount={0} friendRequestCount={0} inviteCount={0} errorMsg="" playerName="Ben" {...handlers} {...props} />);
     return handlers;
 }
-
-afterEach(() => window.history.replaceState(null, '', '/'));
 
 test('tritt mit dem eingetippten Code bei', async () => {
     const { handleJoinLobby } = renderScreen();
@@ -24,19 +22,11 @@ test('tritt mit dem eingetippten Code bei', async () => {
     expect(handleJoinLobby).toHaveBeenCalledWith(expect.anything(), 'K7RM');
 });
 
-test('ein Einladungslink füllt den Code aus und verschwindet nach dem Beitritt aus der Adresse', async () => {
-    window.history.replaceState(null, '', '/?lobby=k7rm&x=1');
-    renderScreen();
-    expect(screen.getByLabelText('Lobby-Code')).toHaveValue('K7RM');
-    await userEvent.click(screen.getByRole('button', { name: 'Beitreten' }));
-    expect(window.location.search).toBe('?x=1');
-});
-
-test('nach einem fehlgeschlagenen Beitritt bleibt der Link stehen', async () => {
+test('ein alter Einladungslink öffnet einfach den Startbildschirm', () => {
     window.history.replaceState(null, '', '/?lobby=K7RM');
-    renderScreen({ handleJoinLobby: vi.fn((e: Event) => { e.preventDefault(); return Promise.resolve(false); }) });
-    await userEvent.click(screen.getByRole('button', { name: 'Beitreten' }));
-    expect(window.location.search).toBe('?lobby=K7RM');
+    renderScreen();
+    expect(screen.getByLabelText('Lobby-Code')).toHaveValue('');
+    window.history.replaceState(null, '', '/');
 });
 
 test('meldet Fehler hörbar', () => {

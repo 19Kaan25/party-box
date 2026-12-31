@@ -34,6 +34,8 @@ function initialDevPlayerName(): string | null {
     return name ? name.slice(0, MAX_DISPLAY_NAME) : null;
 }
 
+const NAME_TAKEN = 'Dieser Name ist bereits in der Lobby vergeben.';
+
 /** RPC-Fehler-Tokens -> die bestehenden deutschen Meldungen. */
 function mapRpcError(err: ErrorLike): string {
     const msg = err?.message || '';
@@ -44,7 +46,7 @@ function mapRpcError(err: ErrorLike): string {
         return 'Deine Sitzung war ungültig. Bitte lade die Seite neu.';
     }
     if (err?.code === '23505' || /duplicate key|lobby_members_name_unique/.test(msg)) {
-        return 'Dieser Name ist bereits in der Lobby vergeben.';
+        return NAME_TAKEN;
     }
     if (msg.includes('LOBBY_NOT_FOUND')) return 'Lobby nicht gefunden.';
     if (msg.includes('GAME_IN_PROGRESS')) return 'Spiel läuft bereits.';
@@ -96,6 +98,9 @@ interface PendingPatch {
 /** create_lobby/join_lobby liefern {lobby_id, code} als JSON. */
 const lobbyIdOf = (data: Json): string | null =>
     (data as { lobby_id?: string } | null)?.lobby_id ?? null;
+
+/** Warum ein Beitritt scheitert. needsName: mit einem anderen Nickname klappt es. */
+export interface JoinError { message: string; needsName: boolean }
 
 /** legacy_state ist freies JSON; die Engines legen dort nur Wortlisten ab. */
 type LegacyState = { usedImposterWords?: unknown[]; customImposterWords?: unknown[] };
@@ -381,9 +386,17 @@ export default function useLobby(
 
     const handleJoinLobby = async (e: FormEvent | null | undefined, joinCode: string): Promise<boolean> => {
         e?.preventDefault?.();
-        const name = playerName.trim();
+        const failed = await joinLobby(joinCode);
+        setErrorMsg(failed?.message ?? '');
+        return !failed;
+    };
+
+    /** Beitritt mit Grund als Ergebnis, fuer Einladungen: errorMsg sieht man nur auf dem Startbildschirm. */
+    const joinLobby = async (joinCode: string, nickname = playerName): Promise<JoinError | null> => {
+        const name = nickname.trim();
         const code = (joinCode || '').toUpperCase().trim();
-        if (!user || !name || !code) { setErrorMsg('Bitte fülle alle Felder aus.'); return false; }
+        if (!user || !code) return { message: 'Bitte gib den Lobby-Code ein.', needsName: false };
+        if (!name) return { message: 'Bitte gib einen Nickname ein.', needsName: true };
 
         // Beim direkten Lobby-Wechsel erzeugt der Austritt aus der alten Lobby
         // Realtime-Events. Solange die atomare join_lobby-RPC laeuft, darf der
@@ -395,16 +408,17 @@ export default function useLobby(
         });
         if (error) {
             leavingRef.current = false;
-            setErrorMsg(mapRpcError(error));
-            return false;
+            const message = mapRpcError(error);
+            return { message, needsName: message === NAME_TAKEN };
         }
 
         try {
+            setPlayerName(name);
             if (name !== userData?.name) await updateUserProfile(name, null);
             setErrorMsg('');
             await fetchLobbyState(lobbyIdOf(data));
             measureClockOffset();
-            return true;
+            return null;
         } finally {
             if (switchingLobby) leavingRef.current = false;
         }
@@ -484,6 +498,7 @@ export default function useLobby(
         mySecret,
         handleCreateLobby,
         handleJoinLobby,
+        joinLobby,
         leaveLobby,
         updateLobbyStatus,
         kickPlayer,

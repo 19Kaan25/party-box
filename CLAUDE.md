@@ -36,7 +36,7 @@ Häufigste Verwechslung beim Arbeiten an diesem Code.
 
 | Begriff | Spalte | Wo sichtbar | Verhalten |
 |---|---|---|---|
-| **Benutzername** `Kaan#1234` | `profiles.username` + `profiles.discriminator` | oben rechts, Profil, Freundesliste | dauerhaft, nur mit Account, damit fügt man sich hinzu |
+| **Benutzername** `Kaan#1234` | `profiles.username` + `profiles.discriminator` | oben rechts, Profil, Freundesliste | dauerhaft, nur mit Account, damit fügt man sich hinzu und meldet sich an (E-Mail ist freiwillig) |
 | **Anzeigename / Nickname** | `lobby_members.display_name` | Spielerliste, alle Spiele | frei getippt vor dem Erstellen/Beitreten |
 
 `profiles.display_name` ist **kein dritter Name**, nur der zuletzt benutzte Nickname als
@@ -59,7 +59,7 @@ Wichtigste Regel: `components/friends/Avatar.jsx` ist die **einzige** Stelle, di
 - `enable_confirmations = false` — bei `true` verschickt `updateUser({email})` eine Bestätigungsmail
   (`email_sent = 2`/Stunde) und der Account wird **nicht** angelegt.
 
-`additional_redirect_urls` muss die Origin des Passwort-Resets enthalten (aktuell nur localhost, Vercel-URL fehlt).
+`additional_redirect_urls` muss die Origin des Passwort-Resets enthalten (localhost, Vercel, Firebase).
 
 ## Stack
 
@@ -230,7 +230,7 @@ source ~/.nvm/nvm.sh && nvm use && git switch main && git pull --ff-only && pnpm
   && ~/.nvm/versions/node/v24.14.1/bin/firebase deploy --only hosting --project party-box-45d2b
 ```
 
-Firebase-CLI ist eingeloggt und nur unter Node 24 installiert (`.nvmrc` steht auf 22), daher der volle Pfad. Der lokale Build nimmt `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` aus `.env.local` —
+Firebase-CLI ist eingeloggt und nur unter Node 24 installiert (`.nvmrc` steht auf 22), daher der volle Pfad. Der lokale Build nimmt Push-Schlüssel und Vercel-Adresse aus `.env.production.local`, `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` aus `.env.local` —
 muss dieselben Werte haben wie Vercel, sonst spielen die beiden Deployments nicht mehr zusammen.
 
 ## Fallen
@@ -243,4 +243,4 @@ muss dieselben Werte haben wie Vercel, sonst spielen die beiden Deployments nich
   (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`; nur `api/*`, nie im Client). VAPID-Public-Key
   existiert zweimal (`VITE_VAPID_PUBLIC_KEY` und `VAPID_PUBLIC_KEY`, gleicher Wert). Siehe [.env.example](.env.example).
 - **Realtime holt verpasste Events nach einem Verbindungsabriss nicht nach.** `useLobby.ts` refetcht deshalb bei jedem
-  `SUBSCRIBED`; `useFriends.ts` hat diese Absicherung **noch nicht**.
+  `SUBSCRIBED`, `useFriends.ts` zusätzlich beim Zurückkommen in die App.

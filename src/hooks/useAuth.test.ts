@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { avatarUrl, formatHandle, isStaleSession, USERNAME_RE } from './useAuth';
+import { avatarUrl, EMAIL_RE, formatHandle, isStaleSession, USERNAME_RE } from './useAuth';
 
 describe('formatHandle', () => {
     test('Name und Code ergeben Kaan#1234', () => {
@@ -27,6 +27,9 @@ test('USERNAME_RE: 3–20 Zeichen, Buchstaben, Ziffern und _', () => {
     expect(USERNAME_RE.test('a'.repeat(21))).toBe(false);
     expect(USERNAME_RE.test('Kä an')).toBe(false);
 });
+
+test.each([['kaan@example.org', true], ['kaan@example', false], ['kaan', false], ['ka an@example.org', false], ['', false]])(
+    'EMAIL_RE: %j → %s', (email, ok) => expect(EMAIL_RE.test(email)).toBe(ok));
 
 describe('avatarUrl', () => {
     test('ohne Pfad null, damit die Initialen erscheinen', () => {
