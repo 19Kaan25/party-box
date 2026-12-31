@@ -26,15 +26,18 @@ test('Werwolf, jeder sein Handy: Der Erzähler wird durch Nacht und Tag geführt
     }
     await expect(host.getByRole('heading', { name: 'Spieler (5)' })).toBeVisible();
 
-    // Voreingestellt sind Werwolf, Dorfbewohner, Seherin; für vier Mitspieler ein Dorfbewohner mehr.
+    // Der Vorschlag für vier Mitspieler passt schon: Werwolf, Seherin, zwei Dorfbewohner.
     await host.getByRole('heading', { name: 'Werwolf', level: 4 }).click();
-    await host.getByRole('button', { name: 'Dorfbewohner erhöhen' }).click();
     await host.getByRole('button', { name: 'Spiel starten' }).click();
 
     // Jedes Handy kennt seine Rolle.
     const roles = await Promise.all(guests.map(async (guest) => {
-        await expect(guest.getByText('Deine geheime Rolle')).toBeVisible();
-        return (await guest.getByRole('heading', { level: 3 }).first().textContent())!.trim();
+        const card = guest.getByRole('button', { name: /^Deine Rolle/ });
+        await card.focus();
+        await guest.keyboard.down('Space');   // gedrückt halten
+        const role = (await card.getByRole('heading', { level: 3 }).textContent())!.trim();
+        await guest.keyboard.up('Space');
+        return role;
     }));
     const wolf = names[roles.indexOf('Werwolf')];
     const villager = names[roles.indexOf('Dorfbewohner')];
@@ -47,12 +50,17 @@ test('Werwolf, jeder sein Handy: Der Erzähler wird durch Nacht und Tag geführt
     await host.getByRole('button', { name: 'Weiter' }).click();
     await host.getByRole('button', { name: villager, exact: true }).click();
     await host.getByRole('button', { name: `${villager} ist das Opfer` }).click();
-    await expect(host.getByText(`Gestorben ist: ${villager}.`)).toBeVisible();
-    await expect(guests[names.indexOf(villager)].getByText('Du bist tot.')).toBeVisible();
+    await expect(host.getByText(`${villager} ist gestorben. Rolle: Dorfbewohner.`)).toBeVisible();
+    const victim = guests[names.indexOf(villager)];
+    await expect(victim.getByText('Es ist Tag')).toBeVisible();
+    await expect(victim.getByText('Du bist tot.')).toBeHidden();
 
     // Tag: Das Dorf hängt den Werwolf und gewinnt, auf allen Handys.
     await host.getByRole('button', { name: 'Zur Abstimmung' }).click();
+    await expect(victim.getByText('Du bist tot.')).toBeVisible();
     await host.getByRole('button', { name: wolf, exact: true }).click();
     await host.getByRole('button', { name: `${wolf} hängen` }).click();
+    await expect(host.getByText(`${wolf} wird gehängt. Rolle: Werwolf.`)).toBeVisible();
+    await host.getByRole('button', { name: 'Ergebnis zeigen' }).click();
     for (const page of [host, ...guests]) await expect(page.getByText('Das Dorf gewinnt!')).toBeVisible();
 });

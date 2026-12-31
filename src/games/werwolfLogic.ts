@@ -1,6 +1,9 @@
 /**
  * Werwolf — Ablauf von Nacht und Tag, ohne React. Beide Modi (ein Handy, jeder sein Handy) nutzen
- * dieselben Funktionen: Zustand rein, neuer Zustand raus. `winner` ist gesetzt, sobald jemand gewonnen hat.
+ * dieselben Funktionen: Zustand rein, neuer Zustand raus. `winner` ist gesetzt, sobald jemand gewonnen hat,
+ * das Ergebnis erscheint aber erst mit `over`: Vorher sagt der Erzähler die letzten Toten an und kann noch zurück.
+ *
+ * Tag: 0 = Morgen, 1 = Abstimmung, 2 = nach der Abstimmung.
  */
 export type Role = 'WERWOLF' | 'DORFBEWOHNER' | 'SEHERIN' | 'HEXE' | 'AMOR' | 'JAEGER' | 'KLEINES_MAEDCHEN';
 export type Winner = 'DORF' | 'WERWOLFE' | 'LIEBESPAAR' | 'UNENTSCHIEDEN';
@@ -19,19 +22,38 @@ export interface Game {
     poisonVictim: string | null;
     healed: boolean;
     seerTarget: string | null;
+    /** Die Toten der letzten Ansage. */
     recentDeaths: Death[];
+    /** Es ist etwas passiert, das der Erzähler noch nicht angesagt hat. Solange wissen die Handys nichts davon. */
+    news: boolean;
+    /** Letzter Schritt der Nacht: Wer dort wach war, schläft erst am Morgen ein. */
+    lastStep: Step | null;
     /** Toter Jäger, dessen Schuss noch aussteht: blockiert alles Weitere, auch die Siegprüfung. */
     pendingHunter: string | null;
     firstVictimKey: string | null;
     winner: Winner | null;
+    over: boolean;
 }
 
 export const DEFAULT_RULES: Rules = { witchSelfHeal: true, amorFirstNightOnly: true };
 
+export const WINNERS: Record<Winner, { title: string; sub: string; color: string }> = {
+    DORF: { title: 'Das Dorf gewinnt!', sub: 'Alle Werwölfe sind tot.', color: 'text-blue-400' },
+    WERWOLFE: { title: 'Die Werwölfe gewinnen!', sub: 'Sie sind so viele wie der Rest des Dorfes.', color: 'text-red-400' },
+    LIEBESPAAR: { title: 'Das Liebespaar gewinnt!', sub: 'Nur die beiden sind übrig.', color: 'text-rose-400' },
+    UNENTSCHIEDEN: { title: 'Niemand gewinnt', sub: 'Es sind alle tot.', color: 'text-slate-300' },
+};
+
+/** Todesursachen in Worten, passend hinter einen Namen. */
+export const REASONS: Record<string, string> = {
+    Wolf: 'von den Werwölfen gefressen', Hexe: 'von der Hexe vergiftet', Voting: 'vom Dorf gehängt',
+    Liebeskummer: 'vom Liebeskummer dahingerafft', Jäger: 'vom Jäger erschossen',
+};
+
 export type RoleCounts = Partial<Record<Role, number>>;
 
-/** Erzähler und drei Mitspieler. */
-export const MIN_PEOPLE = 4;
+/** Erzähler und vier Mitspieler: zu dritt gewinnt ein Wolf schon mit dem ersten Opfer. */
+export const MIN_PEOPLE = 5;
 
 export const totalRoles = (counts: RoleCounts) => Object.values(counts).reduce((sum, n) => sum + n, 0);
 
@@ -44,31 +66,31 @@ export function capRoles(counts: RoleCounts): RoleCounts {
     return { ...capped, DORFBEWOHNER: (counts.DORFBEWOHNER ?? 0) + totalRoles(counts) - totalRoles(capped) };
 }
 
-/** Rollenvorschlag für n Mitspieler ohne Erzähler, ab 3. */
+/** Rollenvorschlag für n Mitspieler ohne Erzähler. */
 export function suggestRoles(n: number): RoleCounts {
     const special = {
         WERWOLF: Math.max(1, Math.floor(n / 4)),
         SEHERIN: 1, HEXE: n >= 5 ? 1 : 0, AMOR: n >= 6 ? 1 : 0, JAEGER: n >= 7 ? 1 : 0, KLEINES_MAEDCHEN: n >= 8 ? 1 : 0,
     };
-    return { ...special, DORFBEWOHNER: n - totalRoles(special) };
+    return { ...special, DORFBEWOHNER: Math.max(0, n - totalRoles(special)) };
 }
 
 /** Was zum Start noch fehlt, null = es kann losgehen. `people` zählt den Erzähler mit. */
 export function setupBlock({ people, hasNarrator, roleCounts }: { people: number; hasNarrator: boolean; roleCounts: RoleCounts }): string | null {
     const total = totalRoles(roleCounts);
-    if (people < MIN_PEOPLE) return 'Mit Erzähler braucht ihr mindestens 4 Personen (1 Erzähler + 3 Mitspieler).';
+    if (people < MIN_PEOPLE) return 'Mit Erzähler braucht ihr mindestens 5 Personen (1 Erzähler + 4 Mitspieler).';
     if (!hasNarrator) return 'Bestimme einen Erzähler.';
     if (total !== people - 1) return `Verteile genau ${people - 1} Rollen (aktuell ${total}).`;
     if (!roleCounts.WERWOLF) return 'Ohne Werwolf gibt es nichts zu jagen.';
-    // Gleichstand reicht den Wölfen schon zum Sieg (checkWinner).
-    return roleCounts.WERWOLF >= total - roleCounts.WERWOLF ? 'Zu viele Werwölfe: Es müssen weniger sein als alle anderen zusammen.' : null;
+    // Nach dem ersten Opfer reicht den Wölfen Gleichstand zum Sieg (checkWinner).
+    return roleCounts.WERWOLF * 2 >= total - 1 ? 'Zu viele Werwölfe: Nach dem ersten Opfer hätten sie schon gewonnen.' : null;
 }
 
 export const newGame = (playerState: Record<string, PlayerState>): Game => ({
     playerState, dayNumber: 1, isDay: false, stepIndex: 0,
     witchState: { healUsed: false, poisonUsed: false },
     wolfVictim: null, poisonVictim: null, healed: false, seerTarget: null,
-    recentDeaths: [], pendingHunter: null, firstVictimKey: null, winner: null,
+    recentDeaths: [], news: false, lastStep: null, pendingHunter: null, firstVictimKey: null, winner: null, over: false,
 });
 
 /** Tötet Spieler und zieht das Liebespaar automatisch mit. */
@@ -100,18 +122,42 @@ export function checkWinner(playerState: Game['playerState']): Winner | null {
     return null;
 }
 
+/** Punkte in beiden Modi: Sieger 5, Liebespaar 8. Der Erzähler bekommt immer NARRATOR_POINTS. */
+export function pointsFor(state: PlayerState | undefined, winner: Winner | null): number {
+    if (!state) return 0;
+    if (winner === 'LIEBESPAAR') return state.inLove ? 8 : 0;
+    if (winner === 'WERWOLFE') return state.role === 'WERWOLF' ? 5 : 0;
+    return winner === 'DORF' && state.role !== 'WERWOLF' ? 5 : 0;
+}
+export const NARRATOR_POINTS = 2;
+
 const settle = (game: Game): Game => (game.pendingHunter ? game : { ...game, winner: checkWinner(game.playerState) });
 
-function kill(game: Game, kills: Death[], earlier: Death[] = []): Game {
+function kill(game: Game, kills: Death[]): Game {
     const { playerState, dead } = killPlayers(game.playerState, kills);
     return settle({
         ...game,
         playerState,
-        recentDeaths: [...earlier, ...dead],
+        recentDeaths: dead,
+        news: true,
         firstVictimKey: game.firstVictimKey || (dead[0]?.key ?? null),
         pendingHunter: dead.find((d) => playerState[d.key].role === 'JAEGER')?.key ?? null,
     });
 }
+
+/** Nach Ansage und Jäger-Schuss: vom Morgen zur Abstimmung, von dort in die nächste Nacht. */
+function proceed(game: Game): Game {
+    if (game.pendingHunter || game.winner || !game.isDay) return game;
+    if (game.stepIndex === 0) return { ...game, stepIndex: 1 };
+    return game.stepIndex === 1 ? game : { ...game, isDay: false, dayNumber: game.dayNumber + 1, stepIndex: 0, lastStep: null };
+}
+
+/** Der Erzähler hat die Neuigkeiten vorgelesen. */
+export const announced = (game: Game): Game => proceed({ ...game, news: false });
+
+/** Tot und schon angesagt: Nur das dürfen die Handys zeigen. */
+export const visibleDead = (game: Game, key: string): boolean =>
+    !game.playerState[key]?.alive && !(game.news && game.recentDeaths.some((d) => d.key === key));
 
 /** Schrittfolge der aktuellen Nacht. Tote Rollen fallen automatisch raus. */
 export function buildNightSteps(game: Game, rules: Rules): Step[] {
@@ -131,11 +177,14 @@ export const currentStep = (game: Game, rules: Rules): Step => (game.isDay
 
 /** Weiter; nach dem letzten Schritt der Nacht wird es Morgen, und erst dann sterben die Opfer. */
 export function nextStep(game: Game, rules: Rules): Game {
-    if (game.isDay || game.stepIndex + 1 < buildNightSteps(game, rules).length) return { ...game, stepIndex: game.stepIndex + 1 };
+    if (game.stepIndex + 1 < buildNightSteps(game, rules).length) return { ...game, stepIndex: game.stepIndex + 1 };
     const kills: Death[] = [];
     if (game.wolfVictim && !game.healed) kills.push({ key: game.wolfVictim, reason: 'Wolf' });
     if (game.poisonVictim) kills.push({ key: game.poisonVictim, reason: 'Hexe' });
-    return kill({ ...game, isDay: true, stepIndex: 0, wolfVictim: null, poisonVictim: null, healed: false, seerTarget: null }, kills);
+    return kill({
+        ...game, isDay: true, stepIndex: 0, lastStep: currentStep(game, rules),
+        wolfVictim: null, poisonVictim: null, healed: false, seerTarget: null,
+    }, kills);
 }
 
 export const chooseLovers = (game: Game, lovers: string[], rules: Rules): Game => nextStep({
@@ -149,15 +198,16 @@ export const heal = (game: Game): Game => ({ ...game, healed: true, witchState: 
 
 export const poison = (game: Game, key: string): Game => ({ ...game, poisonVictim: key, witchState: { ...game.witchState, poisonUsed: true } });
 
-/** null = das Dorf konnte sich nicht einigen. Danach beginnt die nächste Nacht. */
-export const vote = (game: Game, key: string | null): Game => kill(
-    { ...game, isDay: false, dayNumber: game.dayNumber + 1, stepIndex: 0 },
-    key ? [{ key, reason: 'Voting' }] : [],
-);
+/** null = das Dorf konnte sich nicht einigen, dann gibt es nichts anzusagen und es wird gleich Nacht. */
+export const vote = (game: Game, key: string | null): Game => {
+    const voted = { ...game, stepIndex: 2 };
+    return key ? kill(voted, [{ key, reason: 'Voting' }]) : proceed(voted);
+};
 
-export const hunterShot = (game: Game, key: string | null): Game => kill(
-    { ...game, pendingHunter: null }, key ? [{ key, reason: 'Jäger' }] : [], game.recentDeaths,
-);
+export const hunterShot = (game: Game, key: string | null): Game => {
+    const shot = { ...game, pendingHunter: null };
+    return key ? kill(shot, [{ key, reason: 'Jäger' }]) : proceed(settle(shot));
+};
 
 /** Für Verklicker: Zustand direkt setzen. Löst bewusst weder Jäger noch Liebeskummer aus. */
 export const correct = (game: Game, key: string, change: Partial<Pick<PlayerState, 'alive' | 'inLove'>>): Game => {

@@ -1,0 +1,108 @@
+import { useState } from 'react';
+import { Heart, Loader2, Moon, Skull, Sun, Target } from 'lucide-react';
+import { HoldRoleCard } from './WerwolfRoleCard';
+import { REASONS, hunterShot, visibleDead, type Game } from './werwolfLogic';
+
+/** „Jeder sein Handy“: was Mitspieler ohne Erzähler-Rolle sehen. Neuigkeiten erst, wenn der Erzähler sie angesagt hat. */
+export default function WerwolfPlayer({ me, people, game, onGame }: {
+    me: string;
+    /** Alle mit Rolle, die noch in der Lobby sind. */
+    people: { key: string; name: string }[];
+    game: Game;
+    onGame: (next: Game) => Promise<void>;
+}) {
+    const [target, setTarget] = useState<string | null>(null);
+    const [shooting, setShooting] = useState(false);
+
+    const mine = game.playerState[me];
+    if (!mine) return <p className="pt-24 text-center">Lade Rolle...</p>;
+
+    const others = people.filter((p) => p.key !== me);
+
+    if (game.pendingHunter === me && !game.news) {
+        const living = others.filter((p) => game.playerState[p.key].alive);
+        const shoot = async () => {
+            if (shooting) return;
+            setShooting(true);
+            try {
+                await onGame(hunterShot(game, target));
+                setTarget(null);
+            } catch (err) {
+                console.error('Fehler beim Schuss:', err);
+            } finally {
+                setShooting(false);
+            }
+        };
+        return (
+            <div className="mx-auto w-full max-w-md px-4 pb-8 pt-20 text-center">
+                <Target size={48} className="mx-auto mb-3 text-amber-400" />
+                <h2 className="font-display text-4xl font-extrabold">Letzter Schuss</h2>
+                <p className="mb-6 mt-2 text-lg text-slate-300">Du bist tot. Wen nimmst du mit?</p>
+                <div className="mb-6 space-y-3">
+                    {living.map((p) => (
+                        <button
+                            key={p.key}
+                            onClick={() => setTarget(p.key)}
+                            aria-pressed={target === p.key}
+                            className={`min-h-14 w-full rounded-2xl border-2 px-3 text-lg font-bold [overflow-wrap:anywhere] ${target === p.key ? 'border-amber-300 bg-amber-700' : 'border-slate-600 bg-slate-800'}`}
+                        >
+                            {p.name}
+                        </button>
+                    ))}
+                </div>
+                <button
+                    onClick={shoot}
+                    disabled={(living.length > 0 && !target) || shooting}
+                    className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-red-600 text-xl font-bold disabled:bg-slate-800 disabled:text-slate-400"
+                >
+                    {shooting ? <Loader2 className="animate-spin" /> : living.length > 0 ? 'Abschießen' : 'Weiter'}
+                </button>
+            </div>
+        );
+    }
+
+    const names = (list: typeof people) => list.map((p) => p.name).join(', ');
+    const dead = visibleDead(game, me);
+    const wolves = mine.role === 'WERWOLF' ? others.filter((p) => game.playerState[p.key].role === 'WERWOLF') : [];
+    const lovers = mine.inLove ? others.filter((p) => game.playerState[p.key].inLove) : [];
+
+    return (
+        <div className="mx-auto w-full max-w-md space-y-5 px-4 pb-8 pt-20">
+            <div className="text-center">
+                {game.isDay ? <Sun size={44} className="mx-auto mb-2 text-yellow-400" /> : <Moon size={44} className="mx-auto mb-2 text-indigo-300" />}
+                <h2 className="font-display text-4xl font-extrabold">{game.isDay ? 'Es ist Tag' : 'Es ist Nacht'}</h2>
+                {!game.isDay && <p className="mt-1 text-lg text-slate-300">Handy verdeckt hinlegen, Augen zu.</p>}
+            </div>
+
+            {dead ? (
+                <div className="rounded-3xl border-2 border-red-900 bg-red-950/40 p-6 text-center">
+                    <Skull size={40} className="mx-auto mb-2 text-red-400" />
+                    <h3 className="font-display text-3xl font-extrabold">Du bist tot.</h3>
+                    {mine.deathReason && REASONS[mine.deathReason] && <p className="mt-1 text-lg">Du wurdest {REASONS[mine.deathReason]}.</p>}
+                    <p className="mt-3 text-slate-300">Verrate nichts und stimme nicht mehr ab. Nachts bleiben die Augen zu.</p>
+                </div>
+            ) : (
+                <HoldRoleCard label="Deine Rolle" role={mine.role}>
+                    {wolves.length > 0 && <p className="text-lg font-bold">Weitere Werwölfe: {names(wolves)}</p>}
+                    {lovers.length > 0 && (
+                        <div>
+                            <p className="text-lg font-bold"><Heart size={18} className="mr-1 inline" />Verliebt in {names(lovers)}</p>
+                            <p className="text-slate-200">Stirbt eine Person, stirbt auch die andere. Ihr gewinnt zusammen, wenn nur ihr übrig seid.</p>
+                        </div>
+                    )}
+                </HoldRoleCard>
+            )}
+
+            <section>
+                <h3 className="mb-2 font-bold">Das Dorf</h3>
+                <ul className="flex flex-wrap gap-2">
+                    {people.map((p) => (
+                        <li key={p.key} className={`rounded-xl border px-3 py-1.5 [overflow-wrap:anywhere] ${visibleDead(game, p.key) ? 'border-slate-800 text-slate-400 line-through' : 'border-slate-600 bg-slate-800'}`}>
+                            {p.name}{p.key === me && ' (Du)'}
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        </div>
+    );
+}
