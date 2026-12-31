@@ -20,7 +20,7 @@ vi.mock('./jeopardyCatalog', () => ({
 
 const open = (options: Parameters<typeof renderSetup>[1]) => renderSetup(JeopardyEngine, options);
 const TWO = { red: ['a', 'b'], blue: ['c', 'd'] };
-const seconds = () => screen.getByRole('spinbutton', { name: /Antwortzeit/, hidden: true });
+const seconds = () => field(/Eigene Zeit/);
 const inGroup = (group: string, name: string) => within(screen.getByRole('group', { name: group })).getByRole('button', { name });
 const membersOf = (state: Record<string, unknown> | null) => Object.values(state!.members as Record<string, string[]>).flat().sort();
 
@@ -223,6 +223,30 @@ describe('Auf Fernseher spielen', () => {
         expect((await game.start())!.cfg).toMatchObject({ tv: { steal: 'SHOUT' } });
     });
 
+    test('wer nach der ersten Änderung an der Liste dazukommt, spielt mit, wer herausgenommen wurde, nicht', async () => {
+        const game = open({ players: 4, setup: TV });
+        await userEvent.click(buttons('Spielt nicht mit')[1]); // Cem
+        game.setPlayers(5);
+        expect((await game.start())!.order).toEqual(['a', 'd', 'e']);
+    });
+
+    test('wer die Lobby verlässt, spielt nicht weiter mit, Gäste schon', async () => {
+        const game = open({ players: 4, setup: TV });
+        await fill(field(/^Name/), 'Oma{Enter}');
+        game.setPlayers(3);
+        const { order } = (await game.start())! as unknown as { order: string[] };
+        expect(order).toEqual(['a', 'c', expect.stringMatching(/^guest-/)]);
+    });
+
+    test('zu zweit mit wanderndem Handy gibt es kein Abstauben: keine Auswahl ohne Wirkung, keine Sperre', async () => {
+        const game = open({ players: 2, setup: { ...TV, handOver: true, steal: 'BUZZ' } });
+        expect(buttons('Reinrufen')).toHaveLength(0);
+        expect(document.body).toHaveTextContent(/Zu zweit.*kein Abstauben/);
+        expect(await game.start()).not.toBeNull();
+        game.setPlayers(3);
+        expect(buttons('Reinrufen')).toHaveLength(1);
+    });
+
     test('ohne Fernseher spielen die Gäste nicht mit', async () => {
         const game = open({ players: 3, setup: { ...TV, roster: [member('a', 'Anna'), ...guests(2)] } });
         await userEvent.click(inGroup('Auf Fernseher spielen', 'Aus'));
@@ -246,9 +270,9 @@ test('Fernseher- und Moderator-Handy können nicht dasselbe sein', async () => {
 
 test('Antwortzeit geleert und verlassen: der alte Wert bleibt', async () => {
     const game = open({ players: 2, setup: { seconds: 45 } });
-    const input = screen.getByRole('spinbutton', { hidden: true });
+    const input = seconds();
     await userEvent.clear(input);
     await userEvent.tab();
     expect(game.saved().seconds).toBe(45);
-    expect(input).toHaveValue(45);
+    expect(input).toHaveValue('45');
 });

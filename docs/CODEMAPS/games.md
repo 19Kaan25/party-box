@@ -17,7 +17,7 @@ Stand: 19.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arb
 
 | `currentGame` | Dateien | Min.* | Besonderheit | Regel-Datei |
 |---|---|---|---|---|
-| `STADT_LAND_FLUSS` | `StadtLandFlussEngine.jsx`, `slfLogic.ts` | – (Teams ab 4) | synchroner Timer, Abstimmung Kategorie für Kategorie, Teams mit Hochrechnung | [slf](../../.claude/rules/slf.md) |
+| `STADT_LAND_FLUSS` | `StadtLandFlussEngine.jsx`, `SlfSetup.tsx`, `slfLogic.ts` | – (Teams ab 4) | synchroner Timer, Abstimmung Kategorie für Kategorie, Teams mit Hochrechnung | [slf](../../.claude/rules/slf.md) |
 | `CODENAMES` | `CodenamesEngine.jsx`, Wörter in `constants/gameData.js` | – | Teams + Spymaster | – |
 | `WERWOLF` | `WerwolfEngine.jsx` (Weiche), `WerwolfSingleDevice.jsx`, `WerwolfNarrator.tsx` (Erzähler, beide Modi) | `werwolfLogic.ts` | Mehrgeräte oder ein Handy | [single-device](../../.claude/rules/single-device.md) |
 | `WER_BIN_ICH` | `WerBinIchEngine.jsx`, `werBinIchLogic.ts` (Ziel tauschen) | – | Wörter schreiben, Rangfolge beim Erraten | – |

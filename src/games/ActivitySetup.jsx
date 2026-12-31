@@ -36,34 +36,6 @@ const SECOND_OPTIONS = [30, 45, 60, 90];
 const MIN_SECONDS = 10;
 const MAX_SECONDS = 600; // mehr nimmt auch die Wort-Statistik nicht an (activity_word_events.limit_ms)
 
-export function Chips({ options, value, onChange, active = 'bg-orange-600 border-orange-500' }) {
-    return (
-        <div className="flex flex-wrap gap-2">
-            {options.map(([key, label]) => (
-                <button
-                    key={String(key)}
-                    onClick={() => onChange(key)}
-                    className={`px-4 py-2 rounded-xl border text-sm transition-all ${value === key
-                        ? `${active} text-white shadow-lg`
-                        : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'}`}
-                >
-                    {label}
-                </button>
-            ))}
-        </div>
-    );
-}
-
-export function Section({ title, hint, children }) {
-    return (
-        <div className="bg-slate-900/50 p-4 rounded-xl border border-slate-700 mb-4">
-            <label className="block text-sm font-medium text-slate-300 mb-2">{title}</label>
-            {children}
-            {hint && <p className="text-xs text-slate-500 mt-2">{hint}</p>}
-        </div>
-    );
-}
-
 /**
  * Team-Einteilung: mischen oder von Hand (Team wählen, dann Namen antippen).
  * Auch von Tabu, Jeopardy und Stadt Land Fluss genutzt.

@@ -27,23 +27,6 @@ const STEAL_OPTIONS = [
     [true, 'Klauen', 'Das nächste Team darf die offene Karte einmal raten und bekommt dafür einen Punkt.'],
 ];
 
-/** Nur noch für Jeopardy, bis dessen Einstellungen auch auf SetupShell umziehen. */
-export function MultiChips({ options, values, onChange, active }) {
-    return (
-        <div className="flex flex-wrap gap-2">
-            {options.map(([key, label]) => (
-                <button
-                    key={key}
-                    onClick={() => onChange(values.includes(key) ? values.filter((v) => v !== key) : [...values, key])}
-                    className={`px-4 py-2 rounded-xl border text-sm ${values.includes(key) ? `${active} text-white` : 'bg-slate-900 border-slate-700 text-slate-300'}`}
-                >
-                    {label}
-                </button>
-            ))}
-        </div>
-    );
-}
-
 export default function TabuSetup({ players, setup: rawSetup, isHost, updateSetup, onStart }) {
     const setup = effectiveSetup(rawSetup, players.length);
     const solo = setup.mode === 'SOLO';
