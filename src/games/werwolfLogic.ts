@@ -28,13 +28,40 @@ export interface Game {
 
 export const DEFAULT_RULES: Rules = { witchSelfHeal: true, amorFirstNightOnly: true };
 
+export type RoleCounts = Partial<Record<Role, number>>;
+
+/** Erzähler und drei Mitspieler. */
+export const MIN_PEOPLE = 4;
+
+export const totalRoles = (counts: RoleCounts) => Object.values(counts).reduce((sum, n) => sum + n, 0);
+
+/** Sonderrollen gibt es nur einmal: Tränke, Seherinnen-Blick und Jäger-Schuss kennt der Spielstand je nur einfach. */
+export const roleMax = (role: Role) => (role === 'WERWOLF' || role === 'DORFBEWOHNER' ? Infinity : 1);
+
+/** Früher gespeicherte doppelte Sonderrollen werden zu Dorfbewohnern, die Gesamtzahl bleibt. */
+export function capRoles(counts: RoleCounts): RoleCounts {
+    const capped = Object.fromEntries(Object.entries(counts).map(([role, n]) => [role, Math.min(n, roleMax(role as Role))])) as RoleCounts;
+    return { ...capped, DORFBEWOHNER: (counts.DORFBEWOHNER ?? 0) + totalRoles(counts) - totalRoles(capped) };
+}
+
+/** Rollenvorschlag für n Mitspieler ohne Erzähler, ab 3. */
+export function suggestRoles(n: number): RoleCounts {
+    const special = {
+        WERWOLF: Math.max(1, Math.floor(n / 4)),
+        SEHERIN: 1, HEXE: n >= 5 ? 1 : 0, AMOR: n >= 6 ? 1 : 0, JAEGER: n >= 7 ? 1 : 0, KLEINES_MAEDCHEN: n >= 8 ? 1 : 0,
+    };
+    return { ...special, DORFBEWOHNER: n - totalRoles(special) };
+}
+
 /** Was zum Start noch fehlt, null = es kann losgehen. `people` zählt den Erzähler mit. */
-export function setupBlock({ people, hasNarrator, roleCounts }: { people: number; hasNarrator: boolean; roleCounts: Partial<Record<Role, number>> }): string | null {
-    const total = Object.values(roleCounts).reduce((sum, n) => sum + n, 0);
-    if (people < 4) return 'Mit Erzähler braucht ihr mindestens 4 Personen (1 Erzähler + 3 Mitspieler).';
+export function setupBlock({ people, hasNarrator, roleCounts }: { people: number; hasNarrator: boolean; roleCounts: RoleCounts }): string | null {
+    const total = totalRoles(roleCounts);
+    if (people < MIN_PEOPLE) return 'Mit Erzähler braucht ihr mindestens 4 Personen (1 Erzähler + 3 Mitspieler).';
     if (!hasNarrator) return 'Bestimme einen Erzähler.';
     if (total !== people - 1) return `Verteile genau ${people - 1} Rollen (aktuell ${total}).`;
-    return roleCounts.WERWOLF ? null : 'Ohne Werwolf gibt es nichts zu jagen.';
+    if (!roleCounts.WERWOLF) return 'Ohne Werwolf gibt es nichts zu jagen.';
+    // Gleichstand reicht den Wölfen schon zum Sieg (checkWinner).
+    return roleCounts.WERWOLF >= total - roleCounts.WERWOLF ? 'Zu viele Werwölfe: Es müssen weniger sein als alle anderen zusammen.' : null;
 }
 
 export const newGame = (playerState: Record<string, PlayerState>): Game => ({

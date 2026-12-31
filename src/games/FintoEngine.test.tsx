@@ -100,10 +100,17 @@ describe('Einstellungen', () => {
         expect((await game.start())!.questionIds).toHaveLength(8);
     });
 
-    test.each([['999', 300], ['2', 5], ['4x5', 45], ['', 60]])('eigene Dauer „%s“ ergibt %i Sekunden', async (typed, seconds) => {
+    test.each([['999', 300], ['2', 5], ['4x5', 45], ['', 60]])('eigene Zeit „%s“ ergibt %i Sekunden', async (typed, seconds) => {
         const game = open({ players: 3 });
-        await fill(field(/Dauer/), typed);
+        await fill(field(/Eigene Zeit/), typed);
         expect((await game.start())!.seconds).toBe(seconds);
+    });
+
+    test('zu lange Zeit wird beim Verlassen so angezeigt, wie sie gespielt wird', async () => {
+        open({ players: 3 });
+        await fill(field(/Eigene Zeit/), '999');
+        await userEvent.tab();
+        expect(field(/Eigene Zeit/)).toHaveValue('300');
     });
 
     test('Mitspieler können nichts ändern und nicht starten', async () => {

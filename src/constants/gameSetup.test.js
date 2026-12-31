@@ -40,9 +40,33 @@ test('Imposter: Neustart behält Einstellungen und bei „Ein Handy“ die Mitsp
     expect(multi).toEqual({ phase: 'SETUP', restartVersion: 1, settings: expect.objectContaining({ ...settings, mode: 'MULTI' }) });
 });
 
+test('Werwolf, jeder sein Handy: Neustart behält Erzähler und Rollen, verwirft die Partie', () => {
+    const kept = { setupNarratorId: 'c', setupRoleCounts: { WERWOLF: 1, DORFBEWOHNER: 2 } };
+    const next = createRestartGameState('WERWOLF', { phase: 'PLAYING', settings: { mode: 'MULTI' }, ...kept, narrator: 'c', game: {} });
+    expect(next).toEqual({ phase: 'SETUP', restartVersion: 1, settings: { mode: 'MULTI' }, ...kept });
+});
+
 test('Werwolf auf einem Handy: Neustart behält Liste, Erzähler, Rollen und Sonderregeln, verwirft die Partie', () => {
     const kept = { roster: [{ key: 'g', name: 'Gustav' }], narratorKey: 'g', roleCounts: { WERWOLF: 1 }, rules: { witchSelfHeal: false } };
     const next = createRestartGameState('WERWOLF', { phase: 'SINGLE_RUNNING', settings: { mode: 'SINGLE' }, sd: { ...kept, step: 'PLAY', game: {} } });
     expect(next).toMatchObject({ phase: 'SETUP', settings: { mode: 'SINGLE' } });
     expect(next.sd).toEqual({ step: 'SETUP', ...kept });
+});
+
+test('Codenames: Neustart behält Teams, Chefs und Wörter, verwirft das Spielfeld', () => {
+    const kept = {
+        teams: { red: ['a', 'b'], blue: ['c', 'd'] }, spymasters: { red: 'a', blue: 'c' },
+        pinnedWords: ['ZEBRAFINK'], customWords: ['ZEBRAFINK', 'YODA'],
+    };
+    const next = createRestartGameState('CODENAMES', { ...kept, phase: 'PLAYING', board: [{}], turn: 'RED_SPYMASTER', startingTeam: 'red', winner: null });
+    expect(next).toEqual({ ...kept, phase: 'TEAM_SETUP', restartVersion: 1 });
+    expect(createRestartGameState('CODENAMES')).toEqual({
+        phase: 'TEAM_SETUP', restartVersion: 1, teams: { red: [], blue: [] }, spymasters: { red: null, blue: null },
+    });
+});
+
+test('Wer bin ich?: Neustart behält Modus und Zuweisung, verwirft Begriffe und Stand', () => {
+    const kept = { setupMode: 'TARGETED', setupAssignments: { a: 'b', b: 'a' } };
+    const next = createRestartGameState('WER_BIN_ICH', { ...kept, phase: 'PLAYING', mode: 'TARGETED', inputArray: [{ userId: 'a', words: ['Yoda'] }], playerState: {} });
+    expect(next).toEqual({ ...kept, phase: 'SETUP', restartVersion: 1 });
 });

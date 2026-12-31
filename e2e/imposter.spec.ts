@@ -34,7 +34,7 @@ test('Host und zwei Spieler: Lobby, Beitritt per Code, Imposter verteilt die Rol
 
     await host.getByRole('heading', { name: 'Imposter', level: 4 }).click();
     for (const guest of guests) {
-        await expect(guest.getByText('Der Host konfiguriert das Spiel...')).toBeVisible();
+        await expect(guest.getByText('Der Host wählt aus und startet.')).toBeVisible();
     }
     await host.getByRole('button', { name: 'Spiel starten' }).click();
 

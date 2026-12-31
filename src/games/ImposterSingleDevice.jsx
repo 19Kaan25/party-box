@@ -26,16 +26,13 @@
  * ===================================================================== */
 
 import React, { useState } from 'react';
-import {
-    VenetianMask, Ghost, Shield, Settings, Plus, Minus, Crown, Trophy, Check, Smartphone
-} from 'lucide-react';
+import { VenetianMask, Ghost, Shield, Crown, Trophy, Check, Smartphone } from 'lucide-react';
 
 import { doc, updateDoc, arrayUnion } from '../lib/firestoreBridge';
 import GameHeader from '../components/GameHeader';
 import RosterPanel from '../components/RosterPanel';
-import { CategoryPicker, CustomWordManager } from './ImposterSetupPanels';
-import { buildWordPool, calculateImposterPoints, categoryNameOfWord } from './imposterWords';
-import { shuffleArray } from '../utils/helpers';
+import ImposterSetup from './ImposterSetup';
+import { buildWordPool, calculateImposterPoints, drawRound } from './imposterWords';
 import { seedRoster } from '../utils/roster';
 
 export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby }) {
@@ -46,14 +43,19 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
     const saved = gameState.sd || {};
 
     // Alle Hooks ganz oben -- die Phasen sind bedingte Returns (Engine-Konvention).
-    const [step, setStep] = useState(saved.step || 'SETUP');
-    const [roster, setRoster] = useState(() => seedRoster(saved.roster, players));
+    const [localStep, setStep] = useState(saved.step || 'SETUP');
+    const [localRoster, setRoster] = useState(() => seedRoster(saved.roster, players));
     const [round, setRound] = useState(saved.round || null);
     const [revealIndex, setRevealIndex] = useState(saved.revealIndex || 0);
     const [revealStage, setRevealStage] = useState(saved.revealStage || 'HANDOFF');
     const [votedOutKey, setVotedOutKey] = useState(saved.votedOutKey || null);
     const [sessionUsed, setSessionUsed] = useState(saved.sessionUsed || []);
     const [summary, setSummary] = useState(saved.summary || null);
+
+    // Mitspieler sehen in den Einstellungen immer den gespeicherten Stand, der lokale State gehört dem Host.
+    const watching = !isHost && gameState.phase === 'SETUP';
+    const step = watching ? saved.step || 'SETUP' : localStep;
+    const roster = watching ? seedRoster(saved.roster, players) : localRoster;
 
     // ---------------------------------------------------------
     // NICHT-HOST: das Spiel laeuft woanders
@@ -112,11 +114,7 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
     // ---------------------------------------------------------
     // ABGELEITETE WERTE
     // ---------------------------------------------------------
-    const selectedCategories = settings.selectedCategories || [];
-    const wordPool = buildWordPool(selectedCategories, customImposterWords);
-    // Auch reine Imposter-Runden sind fuer Sonderregeln und Tests erlaubt.
-    const maxImposters = Math.max(1, roster.length);
-    const imposterCount = Math.min(settings.imposterCount || 1, maxImposters);
+    const wordPool = buildWordPool(settings.selectedCategories, customImposterWords);
     const scoringOn = !!lobby.settings?.globalLeaderboard;
     const isLobbyMember = (userId) => !!userId && players.some(p => p.id === userId);
     const nameOf = (key) => roster.find(r => r.key === key)?.name || 'Unbekannt';
@@ -134,24 +132,6 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
         await updateDoc(doc(db, 'lobbies', lobbyCode), patch);
     };
 
-    // ---------------------------------------------------------
-    // EINSTELLUNGEN (Server) -- nur waehrend SETUP
-    // ---------------------------------------------------------
-    const updateSetupSettings = async (newSettings) => {
-        const patch = {};
-        Object.entries(newSettings).forEach(([key, value]) => {
-            patch[`gameState.settings.${key}`] = value;
-        });
-        await updateDoc(doc(db, 'lobbies', lobbyCode), patch);
-    };
-
-    const toggleCategory = (catId) => {
-        const next = selectedCategories.includes(catId)
-            ? selectedCategories.filter(id => id !== catId)
-            : [...selectedCategories, catId];
-        updateSetupSettings({ selectedCategories: next });
-    };
-
     // Zurueck auf Mehrgeraete. Die Phase muss mit zurueckgesetzt werden: nach
     // einem Reload waehrend der Runde steht dort noch 'SINGLE_RUNNING', und
     // darauf greift auch die Weiche in ImposterEngine.jsx.
@@ -166,6 +146,7 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
     // MITSPIELERLISTE
     // ---------------------------------------------------------
     const applyRoster = (next, save = true) => {
+        if (!isHost) return;
         setRoster(next);
         if (save) persist({ roster: next });
     };
@@ -175,26 +156,18 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
     // ---------------------------------------------------------
     const startRound = async () => {
         if (!isHost) return;
-        const count = Math.min(imposterCount, roster.length);
-        const everyPlayerIsImposter = count === roster.length;
-        if (roster.length < 3 || (!everyPlayerIsImposter && wordPool.length === 0)) return;
+        if (roster.length < 3 || wordPool.length === 0) return;
 
-        // Bereits gespielte Woerter meiden -- lobbyweit und innerhalb dieser Sitzung.
-        const blocked = [...usedImposterWords, ...sessionUsed];
-        const fresh = wordPool.filter(w => !blocked.includes(w));
-        const poolToUse = fresh.length > 0 ? fresh : wordPool;
-        const word = everyPlayerIsImposter
-            ? null
-            : poolToUse[Math.floor(Math.random() * poolToUse.length)];
-
-        const imposterKeys = shuffleArray(roster.map(r => r.key)).slice(0, count);
         const nextRound = {
-            word,
-            categoryName: word ? categoryNameOfWord(word, selectedCategories) : null,
-            imposterKeys,
+            ...drawRound({
+                playerKeys: roster.map((r) => r.key),
+                settings,
+                pool: wordPool,
+                used: [...usedImposterWords, ...sessionUsed],   // lobbyweit und in dieser Sitzung
+            }),
             startIndex: Math.floor(Math.random() * roster.length)   // wer anfaengt, ist jede Runde neu ausgewuerfelt
         };
-        const nextUsed = word ? [...sessionUsed, word] : sessionUsed;
+        const nextUsed = nextRound.word ? [...sessionUsed, nextRound.word] : sessionUsed;
 
         setRound(nextRound);
         setSessionUsed(nextUsed);
@@ -290,164 +263,23 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
     // RENDERING: SETUP
     // ---------------------------------------------------------
     if (step === 'SETUP') {
-        const noWordNeeded = roster.length > 0 && imposterCount === roster.length;
-        const blockReason = roster.length < 3
-            ? 'Mindestens 3 Mitspieler nötig.'
-            : (!noWordNeeded && wordPool.length === 0
-                ? 'Keine Wörter im Pool – wähle eine Kategorie oder lege eigene Wörter an.'
-                : null);
-
         return (
-            <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8">
-                <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} />
-
-                {!isHost && <p className="text-center text-sm text-slate-500 mt-14">Live-Ansicht – der Host nimmt die Einstellungen vor.</p>}
-                <div className={`max-w-4xl mx-auto mt-14 ${!isHost ? 'opacity-60 pointer-events-none' : ''}`}>
-                    <div className="text-center mb-8">
-                        <h2 className="text-3xl font-bold text-emerald-400 flex items-center justify-center gap-2">
-                            <VenetianMask size={32} /> Imposter Setup
-                        </h2>
-                        <p className="text-slate-400 mt-2">Ein Handy für alle – wird reihum weitergegeben</p>
-                    </div>
-
-                    {/* Modus-Umschalter */}
-                    <div className="bg-slate-800 rounded-3xl p-4 border border-slate-700 shadow-xl mb-6">
-                        <div className="grid grid-cols-2 gap-3">
-                            <button
-                                onClick={switchToMultiDevice}
-                                className="p-3 rounded-xl border-2 border-slate-700 bg-slate-900/50 text-slate-500 hover:border-slate-500 transition-all"
-                            >
-                                <span className="block font-bold text-sm">Jeder sein Handy</span>
-                                <span className="text-[10px] opacity-60">Alle in der Lobby spielen mit</span>
-                            </button>
-                            <button
-                                className="p-3 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-white transition-all"
-                            >
-                                <span className="font-bold text-sm flex items-center gap-1.5"><Smartphone size={14} /> Ein Handy</span>
-                                <span className="text-[10px] opacity-60">Karten reihum aufdecken</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="mb-6">
-                        <RosterPanel
-                            roster={roster}
-                            players={players}
-                            myUserId={user.uid}
-                            onChange={applyRoster}
-                            hint="In dieser Reihenfolge wird das Handy weitergegeben. Zum Sortieren am Griff ziehen."
-                        />
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* Kategorien */}
-                        <div className="bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl">
-                            <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
-                                <Shield className="text-blue-400" size={20} /> Kategorien
-                            </h3>
-                            <CategoryPicker
-                                selected={selectedCategories}
-                                onToggle={toggleCategory}
-                                customWordCount={customImposterWords.length}
-                            />
-                        </div>
-
-                        <div className="space-y-6">
-                            {/* Regeln */}
-                            <div className="bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl">
-                                <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
-                                    <Settings className="text-orange-400" size={20} /> Spielregeln
-                                </h3>
-                                <div className="space-y-5">
-                                    <div>
-                                        <label className="text-sm text-slate-400 flex justify-between">
-                                            <span>Anzahl Imposter</span>
-                                            <span className="font-bold text-white">{imposterCount}</span>
-                                        </label>
-                                        <div className="flex items-center gap-3 mt-2">
-                                            <button
-                                                type="button"
-                                                aria-label="Einen Imposter weniger"
-                                                disabled={imposterCount <= 1}
-                                                onClick={() => updateSetupSettings({ imposterCount: imposterCount - 1 })}
-                                                className="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 disabled:opacity-30"
-                                            >
-                                                <Minus size={18} />
-                                            </button>
-                                            <input
-                                                type="range" min="1" max={maxImposters} step="1"
-                                                value={imposterCount}
-                                                onChange={(e) => updateSetupSettings({ imposterCount: parseInt(e.target.value) })}
-                                                className="flex-1 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                                            />
-                                            <button
-                                                type="button"
-                                                aria-label="Einen Imposter mehr"
-                                                disabled={imposterCount >= maxImposters}
-                                                onClick={() => updateSetupSettings({ imposterCount: imposterCount + 1 })}
-                                                className="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 disabled:opacity-30"
-                                            >
-                                                <Plus size={18} />
-                                            </button>
-                                        </div>
-                                        <p className="text-[10px] text-slate-500 mt-1">Höchstens {maxImposters} bei {roster.length} Mitspielern.</p>
-                                        {noWordNeeded && (
-                                            <p className="text-xs text-amber-300 mt-2">Wenn jeder Imposter ist, gibt es kein Geheimwort.</p>
-                                        )}
-                                    </div>
-
-                                    <div>
-                                        <p className="text-sm text-slate-400 mb-2">Der Imposter sieht...</p>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            {[
-                                                { id: 'none', label: 'Nichts', hint: 'Nur "Imposter"' },
-                                                { id: 'category', label: 'Kategorie', hint: 'Leichter zu bluffen' }
-                                            ].map(opt => {
-                                                const active = (settings.imposterHint || 'none') === opt.id;
-                                                return (
-                                                    <button
-                                                        key={opt.id}
-                                                        disabled={noWordNeeded}
-                                                        onClick={() => updateSetupSettings({ imposterHint: opt.id })}
-                                                        className={`p-3 rounded-xl border-2 transition-all text-left ${
-                                                            active
-                                                                ? 'border-emerald-500 bg-emerald-500/10 text-white'
-                                                                : 'border-slate-700 bg-slate-900/50 text-slate-500 hover:border-slate-500'
-                                                        } ${noWordNeeded ? 'cursor-default opacity-50' : ''}`}
-                                                    >
-                                                        <span className="block font-bold text-sm">{opt.label}</span>
-                                                        <span className="text-[10px] opacity-60">{opt.hint}</span>
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Eigene Woerter */}
-                            <div className="bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl">
-                                <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
-                                    <Plus className="text-purple-400" size={20} /> Eigene Wörter
-                                </h3>
-                                <CustomWordManager lobbyCode={lobbyCode} words={customImposterWords} isHost={isHost} />
-                            </div>
-                        </div>
-                    </div>
-
-                    {blockReason && (
-                        <p className="text-center text-sm text-amber-400 mt-6">{blockReason}</p>
-                    )}
-
-                    <button
-                        onClick={startRound}
-                        disabled={!!blockReason}
-                        className="w-full mt-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 rounded-2xl shadow-lg transition-all transform hover:scale-[1.01] active:scale-95"
-                    >
-                        Runde starten
-                    </button>
-                </div>
-            </div>
+            <ImposterSetup
+                lobby={lobby}
+                isHost={isHost}
+                people={roster.length}
+                onSwitchMode={switchToMultiDevice}
+                onStart={startRound}
+                roster={(
+                    <RosterPanel
+                        roster={roster}
+                        players={players}
+                        myUserId={user.uid}
+                        onChange={applyRoster}
+                        hint="In dieser Reihenfolge geht das Handy herum."
+                    />
+                )}
+            />
         );
     }
 
@@ -535,11 +367,7 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
                                     <>
                                         <VenetianMask size={72} className="text-red-500 mb-3 mx-auto" />
                                         <h3 className="text-4xl font-black text-red-500 uppercase tracking-tighter">IMPOSTER</h3>
-                                        {!round.word ? (
-                                            <p className="text-slate-300 mt-4 px-2 text-sm font-medium">
-                                                In dieser Runde gibt es kein Geheimwort.
-                                            </p>
-                                        ) : (settings.imposterHint || 'none') === 'category' ? (
+                                        {(settings.imposterHint || 'none') === 'category' ? (
                                             <>
                                                 <p className="text-slate-400 text-sm mt-4">Kategorie:</p>
                                                 <div className="text-xl font-black text-white mt-1 bg-slate-900 px-4 py-2 rounded-xl border border-red-500/30">

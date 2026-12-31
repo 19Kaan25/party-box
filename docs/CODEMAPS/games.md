@@ -17,11 +17,11 @@ Stand: 19.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arb
 
 | `currentGame` | Dateien | Min.* | Besonderheit | Regel-Datei |
 |---|---|---|---|---|
-| `STADT_LAND_FLUSS` | `StadtLandFlussEngine.jsx`, `slfLogic.ts` | – (Teams ab 4) | synchroner Timer, Abstimmung Kategorie für Kategorie, Teams mit Hochrechnung | [slf](../../.claude/rules/slf.md) |
-| `CODENAMES` | `CodenamesEngine.jsx`, Wörter in `constants/gameData.js` | – | Teams + Spymaster | – |
-| `WERWOLF` | `WerwolfEngine.jsx` (Weiche), `WerwolfSingleDevice.jsx`, `WerwolfNarrator.tsx` (Erzähler, beide Modi) | `werwolfLogic.ts` | Mehrgeräte oder ein Handy | [single-device](../../.claude/rules/single-device.md) |
-| `WER_BIN_ICH` | `WerBinIchEngine.jsx`, `werBinIchLogic.ts` (Ziel tauschen) | – | Wörter schreiben, Rangfolge beim Erraten | – |
-| `IMPOSTER` | `ImposterEngine.jsx` (Weiche), `ImposterSingleDevice.jsx`, `ImposterSetupPanels.jsx`, `imposterWords.js` | 3 / 2 mit einem Handy | Wortkategorien in `constants/gameData.js` | [single-device](../../.claude/rules/single-device.md) |
+| `STADT_LAND_FLUSS` | `StadtLandFlussEngine.jsx`, `SlfSetup.tsx`, `slfLogic.ts` | – (Teams ab 4) | synchroner Timer, Abstimmung Kategorie für Kategorie, Teams mit Hochrechnung | [slf](../../.claude/rules/slf.md) |
+| `CODENAMES` | `CodenamesEngine.jsx`, `CodenamesSetup.tsx`, `codenamesLogic.ts` (Einteilung, Startsperre), Wörter in `constants/gameData.js` | 4 | Teams + Spymaster | – |
+| `WERWOLF` | `WerwolfEngine.jsx` (Weiche), `WerwolfSingleDevice.jsx`, `WerwolfSetup.tsx` (Einstellungen, beide Modi), `WerwolfNarrator.tsx` (Erzähler, beide Modi) | `werwolfLogic.ts` | Mehrgeräte oder ein Handy | [single-device](../../.claude/rules/single-device.md) |
+| `WER_BIN_ICH` | `WerBinIchEngine.jsx`, `WerBinIchSetup.tsx`, `werBinIchLogic.ts` (Ziel tauschen, Pool verteilen) | 2 | Wörter schreiben, Rangfolge beim Erraten | – |
+| `IMPOSTER` | `ImposterEngine.jsx` (Weiche), `ImposterSingleDevice.jsx`, `ImposterSetup.tsx` (Einstellungen, beide Modi), `imposterWords.js` | 3 / 2 mit einem Handy | Wortkategorien in `constants/gameData.js` | [single-device](../../.claude/rules/single-device.md) |
 | `FINTO` | `FintoEngine.tsx`, `fintoLogic.ts`, `constants/fintoQuestions.json` | 3 | Bluff-Quiz: Lügen erfinden, Wahrheit finden, Timer | [finto](../../.claude/rules/finto.md) |
 | `ACTIVITY` | `ActivityEngine.jsx`, `ActivityBoard/Canvas/Panels/Setup.jsx`, `ActivityStatus.tsx` (Kopfband, Teamstand, Zeitbalken), `activityGuide.ts` (Texte je Rolle und Schritt), `activityLogic.js`, `activityUi.js`, `constants/activity*.json` | 3 | Zeichnung über Broadcast-Kanal, nicht im gameState | [activity](../../.claude/rules/activity.md) |
 | `TABU` | `TabuEngine.jsx`, `TabuSetup.jsx`, `tabuLogic.js`, `tabuUi.js`, `constants/tabuCards.json` + Activity-Tabu-Karten | 3 | Buzzern der Aufpasser | [tabu](../../.claude/rules/tabu.md) |
@@ -59,14 +59,17 @@ gameScores: { [uid]: number }   teamScores: { [team]: number }  (hochgerechnet, 
 Wertung in `slfLogic.ts` (`scoreRound`, `teamRound`), Regeln in [slf](../../.claude/rules/slf.md).
 
 **Codenames** (`CodenamesEngine.jsx`)
-Phasen: `TEAM_SETUP → BOARD_SETUP → PLAYING → REVIEW`
+Phasen: `TEAM_SETUP → PLAYING → REVIEW` (`BOARD_SETUP` schreibt nur noch eine ältere App-Version, zeigt denselben Bildschirm)
 ```
+picks: { [uid]: { team, chief } }       (nur Einstellungen: jeder schreibt nur seinen Eintrag, geht `teams` vor)
 teams: { red: uid[], blue: uid[] }      spymasters: { red: uid|null, blue: uid|null }
 board: [{ id, word, color: 'red'|'blue'|'neutral'|'black', isRevealed }] (25 Karten)
 turn: 'RED_SPYMASTER' | 'RED_OPERATIVE' | 'BLUE_...'
 currentClue: { word, count, guessesLeft } | null
 startingTeam, winner, customWords, pinnedWords
 ```
+In den Einstellungen leitet `currentTeams` die Einteilung aus `picks` ab, der Start schreibt sie als `teams`/`spymasters`.
+Chef ist, wer in `spymasters.<team>` steht und selbst `chief` gewählt hat: ein Platz je Team, der letzte Schreiber gewinnt.
 
 **Werwolf** (`WerwolfEngine.jsx`)
 Zwei Modi über `settings.mode`, `WerwolfEngine.jsx` ist die Weiche.
@@ -74,6 +77,7 @@ Zwei Modi über `settings.mode`, `WerwolfEngine.jsx` ist die Weiche.
 *Mehrgeräte (`'MULTI'`)* — Phasen `SETUP → PLAYING → FINAL_RESULTS`
 ```
 narrator: uid   game: Game (derselbe Typ wie `sd.game` unten, Schlüssel = uid)
+setupNarratorId: uid   setupRoleCounts: { [Rolle]: Anzahl }   (Einstellungen, überleben „Spiel neu starten“)
 ```
 `WerwolfNarrator.tsx` zeigt in beiden Modi dem Erzähler einen Schritt pro Bildschirm, die Regeln dazu
 stehen in `werwolfLogic.ts`. Der Jäger (`game.pendingHunter`) kann auch auf seinem eigenen Handy schießen.
@@ -92,11 +96,13 @@ Der Erzähler steht im `roster`, bekommt aber keinen `playerState`-Eintrag. Nach
 letzten Rollenkarte verdeckt `NARRATOR_HANDOFF` das Dashboard, bis das Handy wieder beim
 Erzähler ist. Nachtschritte
 werden aus den lebenden Rollen berechnet (`buildNightSteps`), Liebespaar- und Jäger-Ketten
-löst `kill` auf (beides in `werwolfLogic.ts`).
+löst `kill` auf (beides in `werwolfLogic.ts`). Sonderrollen gibt es höchstens einmal (`roleMax`), alte höhere Werte macht
+`capRoles` zu Dorfbewohnern.
 
 **Wer bin ich?** (`WerBinIchEngine.jsx`)
 Phasen: `SETUP → INPUT → PLAYING → FINAL_RESULTS`
 ```
+setupMode, setupAssignments  (vor dem Start, bleiben beim Neustart)
 mode: 'POOL' | 'TARGETED'    assignments: { [schreiberUid]: zielUid } | null
 inputArray: [{ userId, words: string[] }]     (per arrayUnion befüllt)
 playerState: { [uid]: { word, guessed, rank } }
@@ -111,7 +117,7 @@ Weiche; `'SINGLE'` rendert `ImposterSingleDevice.jsx`.
 *Mehrgeräte (`mode: 'MULTI'`, Voreinstellung)* — Phasen
 `SETUP → ROLE_REVEAL → DISCUSSION → VOTING → GUESS? → RESULT`
 ```
-settings: { imposterCount: 1–Spielerzahl, timerDuration: 180, selectedCategories: string[],
+settings: { imposterCount: 1–Spielerzahl minus 1, allImposterChance?: 0–95 (Prozent), selectedCategories: string[],
             mode: 'MULTI' | 'SINGLE', imposterHint: 'none' | 'category' }
 word: string | null          imposters: uid[]        votes: { [uid]: uid }
 starterId: uid               votedOutId: uid         summary: object
@@ -130,8 +136,8 @@ Der Host führt lokal (kein Roundtrip pro Kartendreher) und spiegelt jeden Schri
 fort. Nicht-Hosts rendern anhand von `phase === 'SINGLE_RUNNING'` einen "Spiel läuft…"-Schirm
 mit Statuszeile aus `sd.step`. Details im Kopfkommentar von `ImposterSingleDevice.jsx`.
 
-`settings.timerDuration` wird gesetzt, aber nirgends ausgewertet — es gibt in Imposter
-keinen laufenden Timer.
+`drawRound` (`imposterWords.js`) lost Wort und Imposter beider Modi aus. Mit `allImposterChance` Prozent sind alle Imposter:
+`word` ist `null`, `categoryName` trotzdem gesetzt, damit die Karte nichts verrät. Aufgelöst wird das erst im Ergebnis.
 
 **Activity** (`ActivityEngine.jsx`, nachgetragen 17.11.2026)
 Phasen: `SETUP → PLAYING → RESULTS`; ein Versuch liegt in `turn` mit eigenen Stufen

@@ -10,7 +10,7 @@
  * Daily Double (beide Modi): nur das wählende Team, ±Einsatz, kein Abstauben.
  */
 import { CATEGORIES } from './jeopardyCatalog';
-import { seedRoster, type RosterEntry } from '../utils/roster';
+import { MAX_ROSTER, seedRoster, type RosterEntry } from '../utils/roster';
 
 export const POINTS = [100, 200, 300, 400, 500];
 export const BOARD_SIZE = 5;
@@ -67,6 +67,8 @@ export interface Setup {
     steal: Steal;
     /** Mitspieler auf dem Fernseher, auch Gäste ohne Handy; null = alle in der Lobby. */
     roster: RosterEntry[] | null;
+    /** Wen der Host aus der Liste genommen hat; alle anderen, die später dazukommen, spielen mit. null = alte Lobby. */
+    out: string[] | null;
 }
 
 /** Gespeicherte Rohwerte plus Standardwerte; ein Moderator, der weg ist, fällt raus. */
@@ -91,6 +93,7 @@ export function effectiveSetup(raw: Partial<Setup> = {}, playerIds: string[], ca
         handOver: raw.handOver ?? false,
         steal: raw.steal ?? 'SHOUT',
         roster: raw.roster ?? null,
+        out: raw.out ?? null,
     };
 }
 
@@ -103,9 +106,16 @@ export function assignDevice(now: Devices, role: 'tv' | 'moderator', id: string)
         : { moderatorId: id, tvId: now.tvId === id ? now.moderatorId : now.tvId };
 }
 
+/** Mitspielerliste am Fernseher: die gespeicherte ohne Gegangene, dahinter alle, die seitdem dazugekommen sind. */
+export function rosterOf({ roster, out }: Pick<Setup, 'roster' | 'out'>, players: { id: string; name: string }[]): RosterEntry[] {
+    const seated = seedRoster(roster, players).filter((r) => !r.userId || players.some((p) => p.id === r.userId));
+    const joined = out ? players.filter((p) => !out.includes(p.id) && !seated.some((r) => r.userId === p.id)) : [];
+    return [...seated, ...joined.map((p) => ({ key: p.id, name: p.name, userId: p.id }))].slice(0, MAX_ROSTER + 1); // + fester Moderator
+}
+
 /** Wer mitspielt. Auf dem Fernseher auch Gäste (id = `key`, bei Lobby-Mitgliedern deren uid). */
-export function contestantsOf(setup: Pick<Setup, 'tv' | 'handOver' | 'roster' | 'moderatorId'>, players: { id: string; name: string }[]): { id: string; name: string }[] {
-    const all = setup.tv ? seedRoster(setup.roster, players).map((r) => ({ id: r.key, name: r.name })) : players;
+export function contestantsOf(setup: Pick<Setup, 'tv' | 'handOver' | 'roster' | 'out' | 'moderatorId'>, players: { id: string; name: string }[]): { id: string; name: string }[] {
+    const all = setup.tv ? rosterOf(setup, players).map((r) => ({ id: r.key, name: r.name })) : players;
     return setup.tv && setup.handOver ? all : all.filter((p) => p.id !== setup.moderatorId);
 }
 

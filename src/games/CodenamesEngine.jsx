@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { doc, updateDoc } from '../lib/firestoreBridge';
-import { Settings, Search, Plus, Pin, PinOff } from 'lucide-react';
 
 import GameHeader from '../components/GameHeader';
 import { CODENAMES_WORDS } from '../constants/gameData';
 import { shuffleArray } from '../utils/helpers';
+import CodenamesSetup from './CodenamesSetup';
+import { currentTeams, joinPatch } from './codenamesLogic';
 
 const randomStartingTeam = () => (Math.random() < 0.5 ? 'red' : 'blue');
 
@@ -13,71 +14,22 @@ export default function CodenamesEngine({ lobby, user, isHost, db, updateLobbySt
   
   const [clueWord, setClueWord] = useState('');
   const [clueCount, setClueCount] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [customWordInput, setCustomWordInput] = useState('');
   const pinnedWords = gameState.pinnedWords || [];
   const customWords = gameState.customWords || [];
 
-  const joinTeam = async (teamColor, role) => {
-    const lobbyRef = doc(db, 'lobbies', lobbyCode);
-    const activeIds = new Set(players.map(p => p.id));
-    let newTeams = {
-      red: [...(gameState.teams?.red || [])].filter(id => activeIds.has(id)),
-      blue: [...(gameState.teams?.blue || [])].filter(id => activeIds.has(id))
-    };
-    let newSpymasters = { red: gameState.spymasters?.red, blue: gameState.spymasters?.blue };
+  const lineup = currentTeams(gameState, players);
 
-    if (!activeIds.has(newSpymasters.red)) newSpymasters.red = null;
-    if (!activeIds.has(newSpymasters.blue)) newSpymasters.blue = null;
+  const joinTeam = (team, chief) => updateDoc(doc(db, 'lobbies', lobbyCode), joinPatch(user.uid, team, chief));
 
-    newTeams.red = newTeams.red.filter(id => id !== user.uid);
-    newTeams.blue = newTeams.blue.filter(id => id !== user.uid);
-    if (newSpymasters.red === user.uid) newSpymasters.red = null;
-    if (newSpymasters.blue === user.uid) newSpymasters.blue = null;
-
-    newTeams[teamColor].push(user.uid);
-    if (role === 'SPYMASTER') {
-      newSpymasters[teamColor] = user.uid;
-    }
-
-    await updateDoc(lobbyRef, {
-      'gameState.teams': newTeams,
-      'gameState.spymasters': newSpymasters
-    });
-  };
-
-  const proceedToBoardSetup = async () => {
-    const lobbyRef = doc(db, 'lobbies', lobbyCode);
-    await updateDoc(lobbyRef, {
-      'gameState.phase': 'BOARD_SETUP',
-      // Wer nur kurz zu den Teams zurückging, behält seine Wörter.
-      'gameState.pinnedWords': pinnedWords,
-      'gameState.customWords': customWords
-    });
-  };
-
-  const togglePin = async (word) => {
+  const saveWords = async (words) => {
     if (!isHost) return;
-    const next = pinnedWords.includes(word)
-      ? pinnedWords.filter(w => w !== word)
-      : (pinnedWords.length >= 25 ? pinnedWords : [...pinnedWords, word]);
-    await updateDoc(doc(db, 'lobbies', lobbyCode), { 'gameState.pinnedWords': next });
-  };
-
-  const addCustomWord = async (e) => {
-    e.preventDefault();
-    if (!isHost) return;
-    const w = customWordInput.trim().toUpperCase();
-    if (w && !customWords.includes(w) && !CODENAMES_WORDS.map(x=>x.toUpperCase()).includes(w)) {
-      await updateDoc(doc(db, 'lobbies', lobbyCode), {
-        'gameState.customWords': [...customWords, w],
-        ...(pinnedWords.length < 25 && { 'gameState.pinnedWords': [...pinnedWords, w] })
-      });
-    }
-    setCustomWordInput('');
+    await updateDoc(doc(db, 'lobbies', lobbyCode), Object.fromEntries(
+      Object.entries(words).map(([key, value]) => [`gameState.${key}`, value])
+    ));
   };
 
   const generateBoard = async () => {
+    if (!isHost) return;
     const startingTeam = randomStartingTeam();
     const otherTeam = startingTeam === 'red' ? 'blue' : 'red';
     
@@ -107,6 +59,9 @@ export default function CodenamesEngine({ lobby, user, isHost, db, updateLobbySt
     const lobbyRef = doc(db, 'lobbies', lobbyCode);
     await updateDoc(lobbyRef, {
       'gameState.phase': 'PLAYING',
+      // Ab hier liest das Spiel nur noch teams und spymasters, nicht mehr die Einzeleinträge.
+      'gameState.teams': lineup.teams,
+      'gameState.spymasters': lineup.spymasters,
       'gameState.board': board,
       'gameState.turn': `${startingTeam.toUpperCase()}_SPYMASTER`,
       'gameState.currentClue': null,
@@ -210,182 +165,20 @@ export default function CodenamesEngine({ lobby, user, isHost, db, updateLobbySt
   const canActAsSpymaster = myRole === 'SPYMASTER' || (isRecoveryController && turnRole === 'SPYMASTER');
   const canActAsOperative = myRole === 'OPERATIVE' || (isRecoveryController && turnRole === 'OPERATIVE');
 
-  if (gameState.phase === 'TEAM_SETUP') {
-    const setupActiveIds = new Set(players.map((player) => player.id));
-    const redTeamIds = (gameState.teams?.red || []).filter((id) => setupActiveIds.has(id));
-    const blueTeamIds = (gameState.teams?.blue || []).filter((id) => setupActiveIds.has(id));
-    const redSpy = setupActiveIds.has(gameState.spymasters?.red) ? gameState.spymasters.red : null;
-    const blueSpy = setupActiveIds.has(gameState.spymasters?.blue) ? gameState.spymasters.blue : null;
-    const unassignedPlayers = players.filter(p => !redTeamIds.includes(p.id) && !blueTeamIds.includes(p.id));
-
+  // BOARD_SETUP schreibt nur noch eine ältere App-Version, der zweite Schritt ist entfallen.
+  if (gameState.phase === 'TEAM_SETUP' || gameState.phase === 'BOARD_SETUP') {
     return (
-      <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8 flex flex-col relative">
-        <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} absolute={true} />
-        <div className="max-w-5xl mx-auto w-full flex-grow flex flex-col">
-          <div className="text-center mb-8 mt-14">
-            <h2 className="text-4xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-blue-500 uppercase">Codenames</h2>
-            <p className="text-slate-400 mt-2">Wählt eure Teams und bestimmt die Geheimdienstchefs.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 flex-grow">
-            {/* Team Red */}
-            <div className="bg-red-950/30 border border-red-500/30 rounded-3xl p-6 flex flex-col">
-              <h3 className="text-2xl font-bold text-red-500 mb-6 flex items-center justify-between">
-                Team Rot <span className="text-sm bg-red-500/20 px-3 py-1 rounded-full">{redTeamIds.length} Agenten</span>
-              </h3>
-              <div className="mb-6">
-                <h4 className="text-sm uppercase tracking-wider text-red-400/70 mb-3">Geheimdienstchef (max. 1)</h4>
-                <div className="min-h-[60px] bg-slate-900/50 rounded-xl border border-slate-800 flex items-center justify-between p-3">
-                  {redSpy ? (
-                    <span className="font-bold text-red-300 flex items-center gap-2">
-                      <Settings size={18} /> {players.find(p => p.id === redSpy)?.name} {redSpy === user.uid && '(Du)'}
-                    </span>
-                  ) : <span className="text-slate-500 italic text-sm">Vakant</span>}
-                  {redSpy !== user.uid && (
-                    <button onClick={() => joinTeam('red', 'SPYMASTER')} className="text-xs bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 rounded transition-colors">Chef werden</button>
-                  )}
-                </div>
-              </div>
-              <div className="flex-grow">
-                <h4 className="text-sm uppercase tracking-wider text-red-400/70 mb-3">Ermittler</h4>
-                <div className="space-y-2 mb-4">
-                  {redTeamIds.filter(id => id !== redSpy).length === 0 && <p className="text-slate-500 italic text-sm">Keine Ermittler</p>}
-                  {redTeamIds.filter(id => id !== redSpy).map(id => (
-                    <div key={id} className="bg-slate-900/50 rounded-xl border border-slate-800 p-3 text-slate-300 font-medium">
-                      {players.find(p => p.id === id)?.name} {id === user.uid && '(Du)'}
-                    </div>
-                  ))}
-                </div>
-                {!redTeamIds.includes(user.uid) || redSpy === user.uid ? (
-                  <button onClick={() => joinTeam('red', 'OPERATIVE')} className="w-full border-2 border-dashed border-red-500/30 hover:border-red-500/60 text-red-400/70 hover:text-red-400 py-3 rounded-xl transition-all">+ Als Ermittler beitreten</button>
-                ) : null}
-              </div>
-            </div>
-
-            {/* Team Blue */}
-            <div className="bg-blue-950/30 border border-blue-500/30 rounded-3xl p-6 flex flex-col">
-              <h3 className="text-2xl font-bold text-blue-500 mb-6 flex items-center justify-between">
-                Team Blau <span className="text-sm bg-blue-500/20 px-3 py-1 rounded-full">{blueTeamIds.length} Agenten</span>
-              </h3>
-              <div className="mb-6">
-                <h4 className="text-sm uppercase tracking-wider text-blue-400/70 mb-3">Geheimdienstchef (max. 1)</h4>
-                <div className="min-h-[60px] bg-slate-900/50 rounded-xl border border-slate-800 flex items-center justify-between p-3">
-                  {blueSpy ? (
-                    <span className="font-bold text-blue-300 flex items-center gap-2">
-                      <Settings size={18} /> {players.find(p => p.id === blueSpy)?.name} {blueSpy === user.uid && '(Du)'}
-                    </span>
-                  ) : <span className="text-slate-500 italic text-sm">Vakant</span>}
-                  {blueSpy !== user.uid && (
-                    <button onClick={() => joinTeam('blue', 'SPYMASTER')} className="text-xs bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded transition-colors">Chef werden</button>
-                  )}
-                </div>
-              </div>
-              <div className="flex-grow">
-                <h4 className="text-sm uppercase tracking-wider text-blue-400/70 mb-3">Ermittler</h4>
-                <div className="space-y-2 mb-4">
-                  {blueTeamIds.filter(id => id !== blueSpy).length === 0 && <p className="text-slate-500 italic text-sm">Keine Ermittler</p>}
-                  {blueTeamIds.filter(id => id !== blueSpy).map(id => (
-                    <div key={id} className="bg-slate-900/50 rounded-xl border border-slate-800 p-3 text-slate-300 font-medium">
-                      {players.find(p => p.id === id)?.name} {id === user.uid && '(Du)'}
-                    </div>
-                  ))}
-                </div>
-                {!blueTeamIds.includes(user.uid) || blueSpy === user.uid ? (
-                  <button onClick={() => joinTeam('blue', 'OPERATIVE')} className="w-full border-2 border-dashed border-blue-500/30 hover:border-blue-500/60 text-blue-400/70 hover:text-blue-400 py-3 rounded-xl transition-all">+ Als Ermittler beitreten</button>
-                ) : null}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-8 bg-slate-800 rounded-3xl p-6 border border-slate-700 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div>
-              <h4 className="text-sm uppercase tracking-wider text-slate-400 mb-2">Zuschauer / Nicht zugewiesen</h4>
-              <div className="flex flex-wrap gap-2">
-                {unassignedPlayers.length === 0 && <span className="text-slate-500 text-sm">Alle Spieler sind einem Team zugewiesen.</span>}
-                {unassignedPlayers.map(p => (
-                  <span key={p.id} className="bg-slate-900 px-3 py-1 rounded text-sm text-slate-300 border border-slate-700">
-                    {p.name} {p.id === user.uid && '(Du)'}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {isHost && (
-              <button onClick={proceedToBoardSetup} className="w-full md:w-auto bg-gradient-to-r from-red-600 to-blue-600 hover:from-red-500 hover:to-blue-500 text-white px-8 py-3 rounded-xl font-bold shadow-lg transition-all active:scale-95">
-                Spielfeld generieren
-              </button>
-            )}
-            {!isHost && <p className="text-slate-500 text-sm italic">Warte auf Host...</p>}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (gameState.phase === 'BOARD_SETUP') {
-    const allCombinedWords = [...CODENAMES_WORDS.map(w => w.toUpperCase()), ...customWords];
-    const filteredWords = allCombinedWords.filter(w => w.includes(searchTerm.toUpperCase()) && !pinnedWords.includes(w));
-
-    return (
-      <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8 flex flex-col items-center relative">
-        <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} absolute={false} maxWidthClass="max-w-5xl" />
-        {!isHost && <p className="text-sm text-slate-500 mb-3">Live-Ansicht – der Host bereitet das Spielfeld vor.</p>}
-        <fieldset disabled={!isHost} className={`w-full flex flex-col items-center ${!isHost ? 'opacity-60' : ''}`}>
-        <h2 className="text-3xl font-bold text-slate-200 mb-6 mt-14">Spielfeld vorbereiten</h2>
-        
-        <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-8 flex-grow mb-8">
-          {/* Left: Word Pool */}
-          <div className="bg-slate-800 p-6 rounded-3xl border border-slate-700 flex flex-col h-[60vh]">
-            <h3 className="text-xl font-bold mb-4">Wort-Katalog</h3>
-            <div className="relative mb-4">
-              <Search className="absolute left-3 top-3 text-slate-500" size={18} />
-              <input type="text" placeholder="Wörter suchen..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-red-500"/>
-            </div>
-            <form onSubmit={addCustomWord} className="flex gap-2 mb-4">
-              <input type="text" placeholder="Eigenes Wort..." value={customWordInput} onChange={e => setCustomWordInput(e.target.value)} className="flex-grow bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-white focus:outline-none focus:border-red-500 uppercase"/>
-              <button type="submit" className="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-xl transition-colors"><Plus size={20} /></button>
-            </form>
-            <div className="flex-grow overflow-y-auto space-y-2 pr-2">
-              {filteredWords.slice(0, 50).map(word => (
-                <div key={word} className="flex items-center justify-between bg-slate-900/50 p-3 rounded-xl border border-slate-700/50">
-                  <span className="font-medium tracking-wider">{word}</span>
-                  <button onClick={() => togglePin(word)} className="text-slate-400 hover:text-white transition-colors"><Pin size={18} /></button>
-                </div>
-              ))}
-              {filteredWords.length === 0 && <p className="text-sm text-slate-500 text-center py-2">Keine Wörter gefunden.</p>}
-            </div>
-          </div>
-
-          {/* Right: Pinned Words */}
-          <div className="bg-slate-800 p-6 rounded-3xl border border-slate-700 flex flex-col h-[60vh]">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-bold">Angepinnte Wörter</h3>
-              <span className={`px-3 py-1 rounded-full text-sm font-bold ${pinnedWords.length === 25 ? 'bg-green-500/20 text-green-400' : 'bg-blue-500/20 text-blue-400'}`}>
-                {pinnedWords.length} / 25
-              </span>
-            </div>
-            <p className="text-sm text-slate-400 mb-4">Diese Wörter erscheinen garantiert im nächsten Spiel.</p>
-            <div className="flex-grow overflow-y-auto space-y-2 pr-2">
-              {pinnedWords.map(word => (
-                <div key={word} className="flex items-center justify-between bg-blue-900/20 p-3 rounded-xl border border-blue-500/30">
-                  <span className="font-medium tracking-wider text-blue-100">{word}</span>
-                  <button onClick={() => togglePin(word)} className="text-red-400 hover:text-red-300 transition-colors"><PinOff size={18} /></button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex gap-4 w-full max-w-5xl">
-          <button onClick={() => updateLobbyStatus('LOBBY_WAITING', null, { gameState: {} })} className="w-1/3 bg-slate-700 hover:bg-slate-600 text-white px-6 py-4 rounded-2xl font-bold transition-all active:scale-95 text-lg">
-            Abbrechen
-          </button>
-          <button onClick={generateBoard} className="w-2/3 bg-gradient-to-r from-red-600 to-blue-600 hover:from-red-500 hover:to-blue-500 text-white px-8 py-4 rounded-2xl font-bold shadow-lg transition-all active:scale-95 text-xl">
-            Spielfeld generieren
-          </button>
-        </div>
-        </fieldset>
-      </div>
+      <CodenamesSetup
+        players={players}
+        me={user.uid}
+        isHost={isHost}
+        lineup={lineup}
+        pinnedWords={pinnedWords}
+        customWords={customWords}
+        onJoin={joinTeam}
+        onWords={saveWords}
+        onStart={generateBoard}
+      />
     );
   }
 

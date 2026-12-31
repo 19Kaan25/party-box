@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Crown, Hourglass, RotateCcw, Send, Settings, SkipForward, Trophy } from 'lucide-react';
+import { ArrowRight, Check, Crown, Hourglass, RotateCcw, Send, SkipForward, Trophy } from 'lucide-react';
+import SetupShell, { Choice, SecondsChoice, SetupSection } from '../components/SetupShell';
 import { doc, updateDoc } from '../lib/firestoreBridge';
 import { serverNowMs } from '../lib/supabase';
 import { createRestartGameState } from '../constants/gameSetup';
@@ -7,7 +8,7 @@ import type { LegacyPatch, LobbyPlayer, LobbyView } from '../lib/legacyPatch';
 import { rankOf, globalPointsFor } from './activityLogic';
 import QUESTIONS from '../constants/fintoQuestions.json';
 import {
-    MAX_LIE, MIN_PLAYERS, ROUND_PRESETS, TIMEOUT_GRACE_MS, VOTE_SECONDS, WRITE_PRESETS,
+    MAX_LIE, MAX_WRITE, MIN_PLAYERS, MIN_WRITE, ROUND_PRESETS, TIMEOUT_GRACE_MS, VOTE_SECONDS, WRITE_PRESETS,
     buildOptions, clampSeconds, drawQuestionIds, isTooClose, scoreRound,
     type Option, type Question,
 } from './fintoLogic';
@@ -50,6 +51,7 @@ interface Props {
 
 const POOL = QUESTIONS.questions as Question[];
 const BY_ID = new Map(POOL.map((q) => [q.id, q]));
+const ACCENT = 'bg-pink-700 text-white';
 const GRADIENT = 'bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-400 hover:to-pink-400 disabled:from-slate-700 disabled:to-slate-700 disabled:text-slate-500 text-white font-bold py-3 rounded-xl transition-all flex items-center justify-center gap-2';
 
 export default function FintoEngine({ lobby, user, isHost, db, updateLobbyStatus }: Props) {
@@ -217,63 +219,23 @@ export default function FintoEngine({ lobby, user, isHost, db, updateLobbyStatus
 
     if (gs.phase === 'SETUP') {
         const rounds = gs.setup?.rounds ?? ROUND_PRESETS[0];
-        const secondsText = String(gs.setup?.seconds ?? 60);
-        const setSetup = (key: string, value: unknown) => { if (isHost) write({ [`gameState.setup.${key}`]: value }); };
-        const chip = (active: boolean) => `flex-1 py-3 rounded-xl border font-bold transition-all ${active
-            ? 'bg-pink-600 border-pink-500 text-white'
-            : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'}`;
-
+        const setSetup = (key: string) => (value: number) => { if (isHost) write({ [`gameState.setup.${key}`]: value }); };
         return (
-            <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center p-4 sm:p-6">
-                <h2 className="text-4xl font-bold mb-2 text-pink-400 mt-12 text-center">Finto</h2>
-                <p className="text-slate-400 mb-8 text-center max-w-md">
-                    Erfinde eine Antwort, die echt klingt. Dann sucht jeder die Wahrheit zwischen euren Lügen.
-                </p>
-                {!isHost && <p className="text-slate-500 text-sm mb-4">Live-Ansicht – der Host nimmt die Einstellungen vor.</p>}
-
-                <fieldset disabled={!isHost} className={`w-full max-w-md ${!isHost ? 'opacity-60' : ''}`}>
-                    <div className="bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl space-y-5">
-                        <h3 className="text-xl font-bold flex items-center gap-2">
-                            <Settings size={20} className="text-indigo-400" /> Spieleinstellungen
-                        </h3>
-                        <div>
-                            <p className="text-sm font-medium text-slate-400 mb-2">Runden</p>
-                            <div className="flex gap-2">
-                                {ROUND_PRESETS.map((n) => (
-                                    <button key={n} onClick={() => setSetup('rounds', n)} className={chip(rounds === n)}>{n}</button>
-                                ))}
-                            </div>
-                        </div>
-                        <div>
-                            <p className="text-sm font-medium text-slate-400 mb-2">Zeit zum Schreiben</p>
-                            <div className="flex gap-2 mb-2">
-                                {WRITE_PRESETS.map((s) => (
-                                    <button key={s} onClick={() => setSetup('seconds', s)} className={chip(clampSeconds(secondsText) === s)}>{s}s</button>
-                                ))}
-                            </div>
-                            <label className="flex items-center gap-3 text-sm text-slate-400">
-                                Eigene Dauer
-                                <input
-                                    type="text"
-                                    inputMode="numeric"
-                                    value={secondsText}
-                                    onChange={(e) => setSetup('seconds', e.target.value.replace(/\D/g, ''))}
-                                    className="w-24 bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-pink-500"
-                                />
-                                Sekunden (5–300)
-                            </label>
-                        </div>
-                        <p className="text-xs text-slate-500">Abstimmen: {VOTE_SECONDS} Sekunden. Punkte: +2 pro Mitspieler, der auf deine Lüge reinfällt, +1 für die richtige Antwort.</p>
-
-                        {players.length < MIN_PLAYERS && (
-                            <p className="text-sm text-amber-400">Ihr braucht mindestens {MIN_PLAYERS} Spieler.</p>
-                        )}
-                        <button onClick={startGame} disabled={players.length < MIN_PLAYERS} className={`w-full ${GRADIENT}`}>
-                            <ArrowRight size={18} /> Spiel starten
-                        </button>
-                    </div>
-                </fieldset>
-            </div>
+            <SetupShell
+                game="FINTO"
+                accent={ACCENT}
+                isHost={isHost}
+                blockReason={players.length < MIN_PLAYERS ? `Ihr braucht mindestens ${MIN_PLAYERS} Spieler.` : null}
+                onStart={startGame}
+            >
+                <SetupSection title="Runden">
+                    <Choice options={ROUND_PRESETS.map((n) => [n, String(n)] as const)} value={rounds} onChange={setSetup('rounds')} accent={ACCENT} />
+                </SetupSection>
+                <SetupSection title="Zeit zum Schreiben" hint={`Zum Abstimmen habt ihr immer ${VOTE_SECONDS} Sekunden.`}>
+                    <SecondsChoice options={WRITE_PRESETS} value={clampSeconds(gs.setup?.seconds)} min={MIN_WRITE} max={MAX_WRITE} onChange={setSetup('seconds')} accent={ACCENT} />
+                </SetupSection>
+                <SetupSection title="Punkte" hint="+2 für jeden, der auf deine Lüge reinfällt, +1 für die richtige Antwort." />
+            </SetupShell>
         );
     }
 
