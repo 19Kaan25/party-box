@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AuthSheet from './AuthSheet';
 
@@ -94,4 +94,25 @@ test('ein neues Passwort nach dem Reset lässt sich nicht aus Versehen wegtippen
     expect(onClose).not.toHaveBeenCalled();
     await userEvent.type(screen.getByLabelText('Neues Passwort'), 'geheim{Enter}');
     expect(setNewPassword).toHaveBeenCalledWith('geheim');
+});
+
+test.each(['login', 'register'])('%s: „Mit Google anmelden“ nur, wenn Google eingerichtet ist', async (view) => {
+    renderSheet({ view });
+    expect(screen.queryByRole('button', { name: 'Mit Google anmelden' })).not.toBeInTheDocument();
+    cleanup();
+    const loginWithGoogle = vi.fn();
+    renderSheet({ view }, { loginWithGoogle });
+    await userEvent.click(screen.getByRole('button', { name: 'Mit Google anmelden' }));
+    expect(loginWithGoogle).toHaveBeenCalledOnce();
+});
+
+test('nach Google fehlt nur der Benutzername: Vorschlag steht drin, ohne Passwort', async () => {
+    const { setUsername, onDone, onClose } = renderSheet({ view: 'name', nickname: 'Spieler' }, { googleName: 'Jörg' });
+    expect(screen.getByLabelText('Benutzername')).toHaveValue('Joerg');
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(setUsername).toHaveBeenCalledWith('Joerg');
+    expect(onDone).toHaveBeenCalled();
+    expect(screen.queryByLabelText('Passwort')).not.toBeInTheDocument();
 });

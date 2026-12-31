@@ -15,7 +15,7 @@ Stand: 11.12.2026. Kein Router, kein Redux/Context: vier Hooks in `App.jsx`, Pro
 
 | Hook | Liefert | Hinweise |
 |---|---|---|
-| `useAuth.ts` | `user: AppUser` (Supabase-User + `uid`/`isAnonymous`), `userData: UserData`, `register`/`login` (Name#1234 oder E-Mail)/Passwort, `setUsername`, `setEmail`, `ownEmail`, Avatar | meldet jeden Besucher anonym an; verwaiste Sitzung → `ensureAnonymous` |
+| `useAuth.ts` | `user: AppUser` (Supabase-User + `uid`/`isAnonymous`), `userData: UserData`, `register`/`login` (Name#1234 oder E-Mail)/Passwort, `loginWithGoogle` (nur mit `VITE_GOOGLE_LOGIN`), `needsUsername`, `setUsername`, `setEmail`, `ownEmail`, Avatar | meldet jeden Besucher anonym an; verwaiste Sitzung → `ensureAnonymous` |
 | `useLobby.ts` | `lobby: LobbyView`, `lobbyId`, `lobbyCode`, `isHost`, `onlineIds`, `handleCreateLobby`/`handleJoinLobby`/`joinLobby` (Grund als Ergebnis, für Einladungen)/`leaveLobby`, `updateLobbyStatus`, `kickPlayer`, `promotePlayer`, `claimHost` | ein Realtime-Kanal pro Lobby, Refetch bei jedem Event und bei `SUBSCRIBED`; optimistische Patches |
 | `useFriends.ts` | Freunde, Anfragen, Einladungen, Beitrittsanfragen, zuletzt Mitspielende, `badgeCount`; löst Mitteilungen aus | Realtime auf eigene Zeilen, Refetch bei `SUBSCRIBED` und beim Zurückkommen, bei offenem Reiter zusätzlich beim Öffnen, bei jedem Kommen und Gehen in der Lobby und alle 10 s |
 | `usePresence.ts` | `Set` der Online-IDs; `usePresenceHeartbeat` schreibt `touch_presence` | öffentlicher Presence-Kanal |

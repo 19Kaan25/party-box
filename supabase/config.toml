@@ -184,7 +184,9 @@ enable_signup = true
 # Auf false wuerde `supabase config push` die App komplett lahmlegen.
 enable_anonymous_sign_ins = true
 # Allow/disallow testing manual linking of accounts
-enable_manual_linking = false
+# Noetig fuer "Mit Google anmelden": linkIdentity() macht aus dem Gast einen Account mit derselben auth.uid().
+# Google selbst (Client-ID, Secret) steht nur im Dashboard, siehe docs/google-login.md.
+enable_manual_linking = true
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
 minimum_password_length = 6
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values

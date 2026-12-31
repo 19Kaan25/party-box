@@ -16,13 +16,15 @@ select ('0e00000' || n || '-0000-4000-8000-00000000000' || n)::uuid, '00000000-0
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at)
 select gen_random_uuid(), id, id::text, 'email', jsonb_build_object('sub', id::text, 'email', email), now(), now()
   from auth.users where email like 'verify-%@konto.partybox.local';
+insert into auth.sessions (id, user_id, created_at, updated_at)   -- set_account_email verlangt eine lebende Sitzung
+select id, id, now(), now() from auth.users where id::text like '0e00000%';
 update public.profiles set username = 'Verify', discriminator = '000' || right(id::text, 1)
  where id::text like '0e00000%';
 
 create function pg_temp.uid(n int) returns uuid language sql as $$
   select ('0e00000' || n || '-0000-4000-8000-00000000000' || n)::uuid $$;
 create function pg_temp.act_as(n int) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid(n), 'role', 'authenticated')::text, true) $$;
+  select set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid(n), 'role', 'authenticated', 'session_id', pg_temp.uid(n))::text, true) $$;
 create function pg_temp.error_of(stmt text) returns text language plpgsql as $$
 declare v_msg text;
 begin

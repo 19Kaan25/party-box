@@ -49,6 +49,7 @@ Ausführung siehe „Verifizieren" unten.
 | `20261230200000_friends_and_name_login.sql` | Einladung anderer übernehmen, `list_recent_players()`, `login_email()` mit Tabelle `login_attempts`, `set_account_email()` |
 | `20261231120000_lobby_status_and_remove_email.sql` | `list_friends()`: `in_lobby` aus der Mitgliedschaft statt aus dem Herzschlag; `set_account_email('')` entfernt die E-Mail |
 | `20261231180000_invite_again.sql` | Einladung und Beitrittsanfrage nach 10 Sekunden statt 2 Minuten erneut |
+| `20261231200000_google_login.sql` | Trigger `guard_oauth_identity` auf `auth.identities`: Google nur an Gäste und neue Nutzer; `set_account_email()` nur mit lebender Sitzung. **Vor** dem Einschalten von Google anwenden |
 | `20261219120000_rename_game_key_finto.sql` | Enum-Wert `sprueche_klopfer` → `finto` umbenannt (Finto ersetzt Sprücheklopfer), `legacy_apply_patch()` mappt `'FINTO'` |
 
 ## RPCs

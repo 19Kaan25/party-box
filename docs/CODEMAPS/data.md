@@ -40,7 +40,7 @@ Betrieb (lokal starten, Migration ausrollen): [RUNBOOK.md](../RUNBOOK.md).
 ## RPCs nach Bereich
 
 - **Lobby:** `create_lobby`, `join_lobby`, `leave_lobby`, `kick_member`, `promote_host`, `claim_host`, `legacy_apply_patch`, `begin_lobby_handoff` / `finish_lobby_handoff` (Anmelden in der Lobby: Platz wandert vom Gast auf den Account, `useAuth`)
-- **Identität:** `set_username` (würfelt Code neu), `find_profile_by_handle`, `touch_presence`, `go_offline`, `login_email` (Name#1234 + Passwort → Adresse), `set_account_email`
+- **Identität:** `set_username` (würfelt Code neu), `find_profile_by_handle`, `touch_presence`, `go_offline`, `login_email` (Name#1234 + Passwort → Adresse), `set_account_email`; Trigger `guard_oauth_identity` auf `auth.identities` (Google nur an Gäste und neue Nutzer, [google-login.md](../google-login.md))
 - **Freunde:** `send_friend_request`, `respond_friend_request`, `remove_friend`, `list_friends`, `list_recent_players`
 - **Einladungen:** `invite_friend_to_lobby`, `decline_invite`, `list_my_invites`, `request_to_join_lobby`, `respond_join_request`, `list_my_join_requests`
 - **Sonstiges:** `server_now`, `save_push_subscription`, `delete_push_subscription`, `log_activity_word`

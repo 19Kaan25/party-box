@@ -50,6 +50,7 @@ aufzurufen würde den Cache-Buster verlieren). `url` gewinnt, wenn beides
 - **E-Mail nachtragen** über RPC `set_account_email`, nicht `auth.updateUser`: das verschickt bei bestehenden Accounts immer eine
   Bestätigungsmail und scheitert an der unsichtbaren Adresse (`email_address_invalid`). Ein leerer Wert entfernt die E-Mail,
   der Account bekommt dann wieder die unsichtbare Adresse.
+- **Mit Google** (nur mit `VITE_GOOGLE_LOGIN=true`): Ablauf, Einrichtung und Schutz vor Übernahme in [google-login.md](google-login.md).
 - Ein neuer Benutzername bekommt einen neuen Code. Zum Anmelden gilt danach nur noch der neue Name.
 
 ## Freunde, Einladungen, Beitrittsanfragen

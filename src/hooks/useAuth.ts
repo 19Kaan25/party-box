@@ -40,6 +40,49 @@ export const MAX_DISPLAY_NAME = 20;
 
 const LOGIN_WRONG = 'Name, E-Mail oder Passwort stimmt nicht.';
 
+/** Der Knopf erscheint erst, wenn Google eingerichtet ist (docs/google-login.md). */
+const googleEnabled = () => import.meta.env.VITE_GOOGLE_LOGIN === 'true';
+/** Bei Google lädt die Seite neu, deshalb liegt das Token für den Platz in der Lobby so lange hier. */
+const HANDOFF_KEY = 'partybox-google-handoff';
+const googleRedirect = () => ({ provider: 'google', options: { redirectTo: window.location.origin } }) as const;
+const GOOGLE_FAILED = 'Anmelden mit Google hat nicht geklappt. Bitte versuche es erneut.';
+
+/** Womit die Rückkehr von Google gescheitert ist, steht in der Adresse. */
+function googleErrorCode(): string | null {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('error_code') ?? params.get('error');
+    // otp_… gehört zu einem abgelaufenen Link aus "Passwort vergessen".
+    return !googleEnabled() || code?.startsWith('otp_') ? null : code;
+}
+
+function googleProblem(): string | null {
+    switch (googleErrorCode()) {
+        case null:
+        case 'access_denied':               // bei Google abgebrochen
+        case 'identity_already_exists':     // kein Fehler, siehe signInWithGoogle
+            return null;
+        case 'email_exists':
+            return 'Zu deiner Google-Adresse gibt es schon einen Account. Melde dich dort mit deinem Passwort an.';
+        default:
+            return GOOGLE_FAILED;
+    }
+}
+
+/** Einmal-Token des Gastes, null wenn er in keiner Lobby sitzt. */
+async function beginHandoff(): Promise<string | null> {
+    const { data, error } = await supabase.rpc('begin_lobby_handoff');
+    // Kein Grund, die Anmeldung abzubrechen: ohne Token geht nur der Platz verloren.
+    if (error) console.error('Platz in der Lobby konnte nicht vorgemerkt werden:', error);
+    return data;
+}
+
+/** Das Google-Konto hat schon einen Account: noch einmal zu Google, diesmal zum Anmelden statt Verknüpfen. */
+async function signInWithGoogle() {
+    const token = await beginHandoff();
+    if (token) localStorage.setItem(HANDOFF_KEY, token);
+    await supabase.auth.signInWithOAuth(googleRedirect());
+}
+
 /**
  * Supabase-Auth-Fehler -> deutsche Meldung.
  *
@@ -141,7 +184,7 @@ export default function useAuth() {
     const [userData, setUserData] = useState<UserData | null>(null);
     const [loading, setLoading] = useState(true);
     const [authActionLoading, setAuthActionLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(googleProblem);
     // Wird true, wenn der Nutzer ueber einen Passwort-Reset-Link kommt.
     const [recoveryMode, setRecoveryMode] = useState(false);
     // Verhindert, dass sich Neuanmeldung und SIGNED_OUT-Handler gegenseitig
@@ -149,6 +192,7 @@ export default function useAuth() {
     const reauthing = useRef(false);
     // Einmal-Token des Gastes: nimmt beim Anmelden seinen Platz in der Lobby mit.
     const handoffToken = useRef<string | null>(null);
+    const handoff = useRef<PromiseLike<void> | null>(null);
 
     /** Verwaiste Sitzung verwerfen und frisch anonym anmelden. */
     const ensureAnonymous = useCallback(async () => {
@@ -195,6 +239,8 @@ export default function useAuth() {
 
     useEffect(() => {
         let active = true;
+        handoffToken.current ??= localStorage.getItem(HANDOFF_KEY);
+        localStorage.removeItem(HANDOFF_KEY);
 
         const applySession = async (session: Session | null) => {
             if (!active) return;
@@ -204,10 +250,13 @@ export default function useAuth() {
             if (handoffToken.current && currentUser && !currentUser.is_anonymous) {
                 const token = handoffToken.current;
                 handoffToken.current = null;
-                const { error: err } = await supabase.rpc('finish_lobby_handoff', { p_token: token });
-                if (err) console.error('Platz in der Lobby konnte nicht mitgenommen werden:', err);
-                if (!active) return;
+                handoff.current = supabase.rpc('finish_lobby_handoff', { p_token: token }).then(({ error: err }) => {
+                    if (err) console.error('Platz in der Lobby konnte nicht mitgenommen werden:', err);
+                });
             }
+            // Nach dem Neuladen meldet Supabase die Sitzung mehrfach: Alle warten auf denselben Umzug.
+            await handoff.current;
+            if (!active) return;
 
             // Kompatibilitaets-Alias: Komponenten und Engines lesen an 54
             // Stellen user.uid und user.isAnonymous (Firebase-Konvention).
@@ -244,6 +293,9 @@ export default function useAuth() {
                     await ensureAnonymous();
                     return;   // onAuthStateChange liefert die neue Session nach
                 }
+                const code = googleErrorCode();
+                if (code) window.history.replaceState(null, '', window.location.pathname);
+                if (code === 'identity_already_exists' && data.session.user.is_anonymous) await signInWithGoogle();
                 await applySession(data.session);
             } else {
                 const { error: err } = await supabase.auth.signInAnonymously();
@@ -324,10 +376,7 @@ export default function useAuth() {
             if (!email) { setError(LOGIN_WRONG); return false; }
 
             if (user?.isAnonymous) {
-                const { data, error: err } = await supabase.rpc('begin_lobby_handoff');
-                // Kein Grund, die Anmeldung abzubrechen: ohne Token geht nur der Platz verloren.
-                if (err) console.error('Platz in der Lobby konnte nicht vorgemerkt werden:', err);
-                handoffToken.current = data;
+                handoffToken.current = await beginHandoff();
             }
             const { error: err } = await supabase.auth.signInWithPassword({ email, password });
             if (err) throw err;
@@ -340,6 +389,18 @@ export default function useAuth() {
         } finally {
             setAuthActionLoading(false);
         }
+    };
+
+    /** Verknüpft den Gast mit Google, die auth.uid() bleibt. Weiter geht es nach dem Neuladen im Effekt oben. */
+    const loginWithGoogle = async () => {
+        setAuthActionLoading(true);
+        setError(null);
+        const { error: err } = await supabase.auth.linkIdentity(googleRedirect());
+        if (err) {
+            setError(GOOGLE_FAILED);
+            if (isStaleSession(err)) await ensureAnonymous();
+        }
+        setAuthActionLoading(false);
     };
 
     /** E-Mail nachtragen oder aendern, leer = entfernen. */
@@ -469,10 +530,17 @@ export default function useAuth() {
         setAuthActionLoading(false);
     };
 
+    const google = user?.identities?.find((identity) => identity.provider === 'google');
+
     return {
         user,
         userData,
         loading,
+        /** Neu über Google: Der Benutzername fehlt noch. */
+        needsUsername: !!google && !!userData && !userData.username,
+        /** Vorname bei Google, als Vorschlag. */
+        googleName: (google?.identity_data?.name as string | undefined)?.split(' ')[0],
+        loginWithGoogle: googleEnabled() ? loginWithGoogle : undefined,
         authActionLoading,
         error,
         recoveryMode,

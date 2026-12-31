@@ -4,12 +4,13 @@ import type useAuth from '../../hooks/useAuth';
 import { USERNAME_RE } from '../../hooks/useAuth';
 import { suggestUsername } from '../../lib/handle';
 import Sheet from '../Sheet';
-import { FIELD, LINK, PRIMARY } from '../ui';
+import { FIELD, LINK, PRIMARY, SECONDARY } from '../ui';
 
-export type AuthView = 'login' | 'register' | 'reset' | 'recovery';
+export type AuthView = 'login' | 'register' | 'reset' | 'recovery' | 'name';
 const MIN_PASSWORD = 6;
 const TITLES: Record<AuthView, string> = {
     login: 'Anmelden', register: 'Account erstellen', reset: 'Passwort vergessen', recovery: 'Passwort neu setzen',
+    name: 'Benutzername wählen',
 };
 
 interface Props {
@@ -22,10 +23,10 @@ interface Props {
     onDone: () => void;
 }
 
-/** Anmelden, Registrieren, Passwort zurücksetzen. */
+/** Anmelden, Registrieren, Passwort zurücksetzen. `name`: nach Google fehlt nur noch der Benutzername. */
 export default function AuthSheet({ authLogic, nickname, view, onView, onClose, onDone }: Props) {
     const { userData, authActionLoading: busy, error, setError } = authLogic;
-    const [username, setUsername] = useState(() => userData?.username ?? suggestUsername(nickname));
+    const [username, setUsername] = useState(() => userData?.username ?? (suggestUsername(nickname) || suggestUsername(authLogic.googleName)));
     const [step, setStep] = useState<'name' | 'password'>('name');
     const [login, setLogin] = useState('');
     const [email, setEmail] = useState('');
@@ -38,7 +39,8 @@ export default function AuthSheet({ authLogic, nickname, view, onView, onClose, 
     const chooseName = onSubmit(async () => {
         const name = username.trim();
         // Derselbe Name noch einmal würde einen neuen Code würfeln.
-        if (name === userData?.username || await authLogic.setUsername(name)) setStep('password');
+        if (name !== userData?.username && !await authLogic.setUsername(name)) return;
+        if (view === 'name') onDone(); else setStep('password');
     });
     const register = onSubmit(async () => { if (await authLogic.register(password, email)) onDone(); });
     const signIn = onSubmit(async () => { if (await authLogic.login(login, password)) onDone(); });
@@ -47,13 +49,16 @@ export default function AuthSheet({ authLogic, nickname, view, onView, onClose, 
 
     const problem = error && <p role="alert" className="rounded-xl bg-red-500/15 p-3 text-red-200">{error}</p>;
     const handle = userData?.handle ?? '';
+    const google = authLogic.loginWithGoogle && (
+        <button type="button" disabled={busy} onClick={authLogic.loginWithGoogle} className={SECONDARY}>Mit Google anmelden</button>
+    );
 
     return (
-        <Sheet label={TITLES[view]} onClose={view === 'recovery' ? undefined : onClose}>
+        <Sheet label={TITLES[view]} onClose={view === 'recovery' || view === 'name' ? undefined : onClose}>
             <div className="overflow-y-auto p-5 sm:p-6">
                 <h2 className="mb-5 pr-10 font-display text-3xl font-extrabold">{TITLES[view]}</h2>
 
-                {view === 'register' && step === 'name' && (
+                {(view === 'name' || (view === 'register' && step === 'name')) && (
                     <form onSubmit={chooseName} className={FORM}>
                         <Field label="Benutzername" hint="3 bis 20 Buchstaben, Ziffern oder _. Dahinter kommt ein Code, damit dich Freunde finden.">
                             <input value={username} onChange={(e) => setUsername(e.target.value)} maxLength={20} autoFocus
@@ -61,7 +66,8 @@ export default function AuthSheet({ authLogic, nickname, view, onView, onClose, 
                         </Field>
                         {problem}
                         <button type="submit" disabled={busy || !USERNAME_RE.test(username.trim())} className={PRIMARY}>Weiter</button>
-                        <button type="button" onClick={() => go('login')} className={LINK}>Ich habe schon einen Account</button>
+                        {view === 'register' && google}
+                        {view === 'register' && <button type="button" onClick={() => go('login')} className={LINK}>Ich habe schon einen Account</button>}
                     </form>
                 )}
 
@@ -90,6 +96,7 @@ export default function AuthSheet({ authLogic, nickname, view, onView, onClose, 
                         <PasswordField label="Passwort" value={password} onChange={setPassword} autoComplete="current-password" />
                         {problem}
                         <button type="submit" disabled={busy || !login.trim() || !password} className={PRIMARY}>Anmelden</button>
+                        {google}
                         <div className="flex flex-wrap justify-center gap-x-4">
                             <button type="button" onClick={() => go('register')} className={LINK}>Account erstellen</button>
                             <button type="button" onClick={() => go('reset')} className={LINK}>Passwort vergessen</button>

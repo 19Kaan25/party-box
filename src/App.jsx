@@ -57,7 +57,8 @@ export default function App() {
   const [copied, setCopied] = useState(false);
   const [profileTab, setProfileTab] = useState(null);   // null = Dialog zu
   // { view, then }: Anmelden/Registrieren, danach optional weiter in einen Profil-Reiter. null = zu.
-  const [auth, setAuth] = useState(null);
+  // Beim Start steht in error nur, warum die Rückkehr von Google gescheitert ist.
+  const [auth, setAuth] = useState(() => (authLogic.error ? { view: 'login' } : null));
   const push = usePushNotifications(user);
 
   // Freunde- und Einladungen-Reiter pollen nur, solange einer von beiden
@@ -156,11 +157,11 @@ export default function App() {
             />
         )}
 
-        {(auth || authLogic.recoveryMode) && (
+        {(auth || authLogic.recoveryMode || authLogic.needsUsername) && (
             <AuthSheet
                 authLogic={authLogic}
                 nickname={lobbyLogic.playerName}
-                view={authLogic.recoveryMode ? 'recovery' : auth.view}
+                view={authLogic.recoveryMode ? 'recovery' : authLogic.needsUsername ? 'name' : auth.view}
                 onView={(view) => setAuth((prev) => ({ ...prev, view }))}
                 onClose={() => { setAuth(null); authLogic.setError(null); }}
                 onDone={() => { setAuth(null); if (auth?.then) setProfileTab(auth.then); }}
