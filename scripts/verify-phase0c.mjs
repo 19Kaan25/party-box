@@ -255,4 +255,5 @@ async function main() {
     }
 }
 
-main().catch((err) => { console.error('\nAbbruch:', err.message); process.exit(1); });
+// Ausdrücklich beenden: Die offene Realtime-Verbindung hielte den Prozess sonst noch eine Minute am Leben.
+main().then(() => process.exit(0), (err) => { console.error('\nAbbruch:', err.message); process.exit(1); });
