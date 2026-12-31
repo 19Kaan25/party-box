@@ -38,3 +38,6 @@ dist-ssr
 /test-results/
 /playwright-report/
 /blob-report/
+
+# Arbeitsordner paralleler Claude-Agenten
+/.claude/worktrees/

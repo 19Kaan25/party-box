@@ -23,7 +23,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # lint, typecheck, test, check:cards, build. Der Build braucht keine echten
+      # lint, typecheck, test, check:cards, build, alle gleichzeitig. Der Build braucht keine echten
       # Supabase-Werte; ausgeliefert wird nur, was Vercel/Firebase selbst bauen.
       - run: pnpm verify
 
@@ -40,16 +40,19 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # Nur was die Prüfungen brauchen; Studio, Mailpit usw. sparen Zeit.
-      - run: pnpm exec supabase start -x studio,imgproxy,vector,logflare,supavisor,mailpit,edge-runtime
+      # Der Browser lädt nebenher; seine Systempakete bringt ubuntu-latest schon mit.
+      - name: Supabase starten, Browser laden
+        run: |
+          pnpm exec playwright install --only-shell chromium & browser=$!
+          pnpm exec supabase start -x studio,imgproxy,vector,logflare,supavisor,mailpit,edge-runtime
+          wait $browser
       # Die generierten Typen müssen zum Schema der Migrationen passen.
       - name: DB-Typen aktuell?
         run: |
           pnpm exec supabase gen types typescript --local > /tmp/database.types.ts
           diff -u src/lib/database.types.ts /tmp/database.types.ts
-      # Erster Lauf nach dem Start kann an der Realtime-Prüfung scheitern (Kaltstart), daher ein Wiederholversuch.
-      - run: pnpm db:verify || (sleep 10 && pnpm db:verify)
+      - run: pnpm db:verify
       # Mehrspieler-E2E gegen dasselbe lokale Supabase.
-      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - if: failure()
         uses: actions/upload-artifact@v7
