@@ -30,11 +30,8 @@ import { shuffleArray } from '../utils/helpers';
 import { seedRoster } from '../utils/roster';
 import WerwolfNarrator from './WerwolfNarrator';
 import WerwolfSetup from './WerwolfSetup';
-import { DEFAULT_RULES, capRoles, newGame, setupBlock } from './werwolfLogic';
-
-const EMPTY_COUNTS = {
-    WERWOLF: 0, DORFBEWOHNER: 0, SEHERIN: 0, HEXE: 0, AMOR: 0, JAEGER: 0, KLEINES_MAEDCHEN: 0
-};
+import { RoleFace } from './WerwolfRoleCard';
+import { DEFAULT_RULES, NARRATOR_POINTS, capRoles, newGame, pointsFor, setupBlock, suggestRoles, winnerInfo } from './werwolfLogic';
 
 export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby }) {
     const { gameState, players, id: lobbyCode } = lobby;
@@ -45,7 +42,7 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
     const [localStep, setStep] = useState(saved.step || 'SETUP');
     const [localRoster, setRoster] = useState(() => seedRoster(saved.roster, players));
     const [localNarratorKey, setNarratorKey] = useState(saved.narratorKey ?? null);
-    const [localRoleCounts, setRoleCounts] = useState(() => capRoles(saved.roleCounts || EMPTY_COUNTS));
+    const [localRoleCounts, setRoleCounts] = useState(saved.roleCounts || null);
     const [localRules, setRules] = useState(saved.rules || DEFAULT_RULES);
     const [revealIndex, setRevealIndex] = useState(saved.revealIndex || 0);
     const [revealStage, setRevealStage] = useState(saved.revealStage || 'HANDOFF');
@@ -56,7 +53,9 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
     const step = watching ? saved.step || 'SETUP' : localStep;
     const roster = watching ? seedRoster(saved.roster, players) : localRoster;
     const narratorKey = watching ? saved.narratorKey ?? null : localNarratorKey;
-    const roleCounts = watching ? capRoles(saved.roleCounts || EMPTY_COUNTS) : localRoleCounts;
+    // null, solange der Host nichts ändert: Die Rollen folgen dann der Spielerzahl.
+    const chosenRoles = watching ? saved.roleCounts || null : localRoleCounts;
+    const roleCounts = chosenRoles ? capRoles(chosenRoles) : suggestRoles(roster.length - 1);
     const rules = watching ? saved.rules || DEFAULT_RULES : localRules;
 
     // ---------------------------------------------------------
@@ -142,9 +141,9 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
         });
     };
 
-    /** Setzt den Spielzustand lokal und spiegelt ihn. Steht ein Sieger fest, folgt die Siegerehrung. */
+    /** Setzt den Spielzustand lokal und spiegelt ihn. Hat der Erzähler das Ende angesagt, folgt die Siegerehrung. */
     const commitGame = (next) => {
-        const nextStep = next.winner ? 'RESULT' : 'PLAY';
+        const nextStep = next.over ? 'RESULT' : 'PLAY';
         setGame(next);
         setStep(nextStep);
         persist({ game: next, step: nextStep });
@@ -178,7 +177,7 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
 
         await persist(
             {
-                step: 'REVEAL', roster, narratorKey, roleCounts, rules,
+                step: 'REVEAL', roster, narratorKey, roleCounts: chosenRoles, rules,
                 revealIndex: 0, revealStage: 'HANDOFF', game: fresh
             },
             { 'gameState.phase': 'SINGLE_RUNNING' }
@@ -187,7 +186,7 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
 
     const backToSetup = async () => {
         setStep('SETUP');
-        await persist({ step: 'SETUP', roster, narratorKey, roleCounts, rules },
+        await persist({ step: 'SETUP', roster, narratorKey, roleCounts: chosenRoles, rules },
             { 'gameState.phase': 'SETUP' });
     };
 
@@ -209,8 +208,11 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
                 narratorKey={narratorKey}
                 onNarrator={change(setNarratorKey, 'narratorKey')}
                 roleCounts={roleCounts}
+                autoRoles={!chosenRoles}
                 onRoles={change(setRoleCounts, 'roleCounts')}
                 blockReason={blockReason}
+                rules={rules}
+                onRules={change(setRules, 'rules')}
                 onSwitchMode={switchToMultiDevice}
                 onStart={startRound}
                 single={{
@@ -224,8 +226,6 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
                             badgeOf={(item) => (item.key === narratorKey ? 'Erzähler' : null)}
                         />
                     ),
-                    rules,
-                    onRules: change(setRules, 'rules'),
                 }}
             />
         );
@@ -265,8 +265,6 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
             );
         }
 
-        const roleObj = WERWOLF_ROLES[game.playerState[current.key]?.role];
-
         if (revealStage === 'HANDOFF') {
             return (
                 <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
@@ -295,25 +293,19 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
                 <div className="max-w-md w-full bg-slate-900 rounded-3xl p-8 border border-slate-700 shadow-2xl text-center">
                     <h2 className="text-2xl font-bold mb-6 text-white [overflow-wrap:anywhere]">{current.name}</h2>
 
-                    <div
-                        onClick={() => { if (!shown) { setRevealStage('SHOWN'); persist({ revealStage: 'SHOWN' }); } }}
-                        className={`min-h-[19rem] rounded-2xl flex flex-col items-center justify-center p-5 transition-all duration-500 border-4 border-dashed ${
-                            shown ? `${roleObj?.bg} border-slate-600` : 'bg-slate-800 border-slate-600 cursor-pointer'
-                        }`}
-                    >
-                        {!shown ? (
-                            <>
-                                <Ghost size={64} className="text-slate-500 mb-4 animate-bounce" />
-                                <p className="font-bold text-slate-400">Tippen zum Aufdecken</p>
-                            </>
-                        ) : (
-                            <div className="animate-in zoom-in-50">
-                                <h3 className={`text-3xl font-black mb-3 ${roleObj?.color}`}>{roleObj?.name}</h3>
-                                <div className="w-12 h-1 bg-slate-700 mx-auto mb-3 rounded" />
-                                <p className="text-slate-300 text-sm leading-relaxed">{roleObj?.description}</p>
-                            </div>
-                        )}
-                    </div>
+                    {shown ? (
+                        <div data-testid="role-card" className="flex min-h-80 flex-col items-center justify-center rounded-2xl border-2 border-slate-600 bg-slate-800 p-5">
+                            <RoleFace role={game.playerState[current.key].role} rules={rules} />
+                        </div>
+                    ) : (
+                        <button
+                            onClick={() => { setRevealStage('SHOWN'); persist({ revealStage: 'SHOWN' }); }}
+                            className="flex min-h-80 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-600 bg-slate-800 p-5 text-lg font-bold text-slate-300"
+                        >
+                            <Ghost size={56} className="mb-4 text-slate-400" />
+                            Tippen zum Aufdecken
+                        </button>
+                    )}
 
                     <button
                         onClick={() => {
@@ -367,22 +359,8 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
     if (step === 'RESULT') {
         const { winner, playerState } = game;
 
-        const isWinner = (key) => {
-            const s = playerState[key];
-            if (!s) return false;
-            if (winner === 'LIEBESPAAR') return s.inLove;
-            if (winner === 'DORF') return s.role !== 'WERWOLF';
-            if (winner === 'WERWOLFE') return s.role === 'WERWOLF';
-            return false;
-        };
-        const pointsFor = (key) => (winner === 'LIEBESPAAR' ? 8 : 5) * (isWinner(key) ? 1 : 0);
-
-        const banner = {
-            DORF: { title: 'Das Dorf gewinnt!', sub: 'Alle Werwölfe wurden zur Strecke gebracht.', color: 'text-blue-400' },
-            WERWOLFE: { title: 'Die Werwölfe triumphieren!', sub: 'Das Dorf wurde überrannt.', color: 'text-red-500' },
-            LIEBESPAAR: { title: 'Die Liebe siegt!', sub: 'Am Ende blieben nur die beiden übrig.', color: 'text-rose-500' },
-            UNENTSCHIEDEN: { title: 'Niemand gewinnt', sub: 'Das Dorf wurde komplett ausgelöscht.', color: 'text-slate-400' }
-        }[winner] || { title: 'Spiel vorbei', sub: '', color: 'text-slate-400' };
+        const isWinner = (key) => pointsFor(playerState[key], winner) > 0;
+        const banner = winnerInfo(winner, playerState);
 
         // Statistik: welche Todesursache hat am meisten Leute geholt.
         const causeCount = {};
@@ -397,12 +375,12 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
             if (scoringOn) {
                 actors.forEach((r) => {
                     if (isLobbyMember(r.userId) && isWinner(r.key)) {
-                        delta.set(r.userId, (delta.get(r.userId) ?? 0) + (winner === 'LIEBESPAAR' ? 8 : 5));
+                        delta.set(r.userId, (delta.get(r.userId) ?? 0) + pointsFor(playerState[r.key], winner));
                     }
                 });
                 const narrator = roster.find((r) => r.key === narratorKey);
                 if (narrator && isLobbyMember(narrator.userId)) {
-                    delta.set(narrator.userId, (delta.get(narrator.userId) ?? 0) + 2);
+                    delta.set(narrator.userId, (delta.get(narrator.userId) ?? 0) + NARRATOR_POINTS);
                 }
             }
 
@@ -456,7 +434,7 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
                                 <span className="font-bold [overflow-wrap:anywhere]">{nameOf(narratorKey)}</span>
                                 <span className="flex items-center gap-2 shrink-0">
                                     <span className="text-xs text-slate-400 flex items-center gap-1"><Crown size={12} className="text-yellow-500" /> Erzähler</span>
-                                    {scoringOn && <span className="text-xs font-bold text-yellow-400 bg-yellow-500/10 px-2 py-1 rounded">+2</span>}
+                                    {scoringOn && <span className="text-xs font-bold text-yellow-400 bg-yellow-500/10 px-2 py-1 rounded">+{NARRATOR_POINTS}</span>}
                                 </span>
                             </div>
                             {actors.map((r) => {
@@ -478,7 +456,7 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
                                             <span className={`text-xs px-2 py-1 rounded font-bold ${roleObj?.bg} ${roleObj?.color}`}>{roleObj?.name}</span>
                                             {scoringOn && won && (
                                                 <span className="text-xs font-bold text-green-400 bg-green-500/10 px-2 py-1 rounded">
-                                                    +{pointsFor(r.key)}
+                                                    +{pointsFor(s, winner)}
                                                 </span>
                                             )}
                                         </span>

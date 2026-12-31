@@ -72,6 +72,7 @@ export function createRestartGameState(gameKey, previousState = {}) {
             settings,
             setupNarratorId: previousState.setupNarratorId,
             setupRoleCounts: previousState.setupRoleCounts,
+            setupRules: previousState.setupRules,
             sd: settings.mode === 'SINGLE' ? defined({
                 step: 'SETUP',
                 roster: sd.roster,

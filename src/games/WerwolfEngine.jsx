@@ -1,31 +1,27 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { doc, updateDoc } from '../lib/firestoreBridge';
-import { Sun, Moon, Skull, Heart, Trophy, Users, Home, Target, Loader2 } from 'lucide-react';
+import { Skull, Heart, Trophy, Users, Home, RotateCcw } from 'lucide-react';
 
 import GameHeader from '../components/GameHeader';
+import { SECONDARY } from '../components/ui';
 import WerwolfSingleDevice from './WerwolfSingleDevice';
 import WerwolfNarrator from './WerwolfNarrator';
+import WerwolfPlayer from './WerwolfPlayer';
 import WerwolfSetup from './WerwolfSetup';
-import { DEFAULT_RULES, capRoles, hunterShot, newGame, setupBlock } from './werwolfLogic';
+import { DEFAULT_RULES, NARRATOR_POINTS, capRoles, newGame, pointsFor, setupBlock, suggestRoles, winnerInfo } from './werwolfLogic';
 import { WERWOLF_ROLES } from '../constants/gameData';
+import { createRestartGameState } from '../constants/gameSetup';
 import { shuffleArray } from '../utils/helpers';
-
-const DEFAULT_SETUP_ROLES = { WERWOLF: 1, DORFBEWOHNER: 1, SEHERIN: 1, HEXE: 0, AMOR: 0, JAEGER: 0, KLEINES_MAEDCHEN: 0 };
 
 export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby }) {
     const { gameState, players, id: lobbyCode } = lobby;
 
-    // ==========================================
-    // WICHTIG: Alle Hooks müssen zwingend ganz oben stehen!
-    // ==========================================
     const narratorId = players.some((player) => player.id === gameState.setupNarratorId)
         ? gameState.setupNarratorId
         : (players[0]?.id || user?.uid || '');
-    const roleCounts = capRoles(gameState.setupRoleCounts || DEFAULT_SETUP_ROLES);
-
-    // PLAYING Hooks
-    const [hunterTarget, setHunterTarget] = useState(null);
-    const [isShooting, setIsShooting] = useState(false);
+    // Solange der Host nichts ändert, folgen die Rollen der Spielerzahl.
+    const roleCounts = gameState.setupRoleCounts ? capRoles(gameState.setupRoleCounts) : suggestRoles(players.length - 1);
+    const rules = gameState.setupRules || DEFAULT_RULES;
 
     // ==========================================
     // MODUS-WEICHE: alles auf einem Handy laeuft in einer eigenen Komponente.
@@ -91,8 +87,11 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
                 narratorKey={narratorId}
                 onNarrator={(id) => save({ 'gameState.setupNarratorId': id })}
                 roleCounts={roleCounts}
+                autoRoles={!gameState.setupRoleCounts}
                 onRoles={(next) => save({ 'gameState.setupRoleCounts': next })}
                 blockReason={blockReason}
+                rules={rules}
+                onRules={(next) => save({ 'gameState.setupRules': next })}
                 onSwitchMode={() => save({ 'gameState.settings.mode': 'SINGLE', 'gameState.sd.step': 'SETUP' })}
                 onStart={startGame}
             />
@@ -111,71 +110,16 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
         const { game } = gameState;
         const saveGame = (next) => updateDoc(doc(db, 'lobbies', lobbyCode), {
             'gameState.game': next,
-            ...(next.winner ? { 'gameState.phase': 'FINAL_RESULTS' } : {})
+            ...(next.over ? { 'gameState.phase': 'FINAL_RESULTS' } : {})
         });
 
-        // --- 1. SPECIAL VIEW: Jäger schießt (auf dem Handy des toten Jägers) ---
-        if (game.pendingHunter === user.uid) {
-            const livingOthers = players.filter(p => p.id !== user.uid && game.playerState[p.id]?.alive);
+        // Wer die Lobby verlassen hat, zählt weder als Ziel noch für den Sieg. Seine Rolle bleibt
+        // gespeichert, falls er wiederkommt.
+        const actors = players
+            .filter((p) => game.playerState[p.id])
+            .map((p) => ({ key: p.id, name: p.name }));
 
-            const submitHunterShot = async (target) => {
-                if (isShooting) return;
-                setIsShooting(true);
-                try {
-                    await saveGame(hunterShot(game, target));
-                    setHunterTarget(null);
-                } catch (err) {
-                    console.error("Fehler beim Schuss:", err);
-                } finally {
-                    setIsShooting(false);
-                }
-            };
-
-            return (
-                <div className="min-h-screen bg-slate-950 text-white p-4 flex flex-col items-center justify-center relative">
-                    <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} absolute={true} hideHostButton={true} />
-                    <div className="max-w-md w-full bg-slate-900 border border-amber-500/50 p-8 rounded-3xl text-center shadow-[0_0_50px_rgba(245,158,11,0.2)] animate-in slide-in-from-bottom-4">
-                        <Target size={64} className="mx-auto text-amber-500 mb-4 animate-pulse" />
-                        <h2 className="text-4xl font-black text-amber-500 mb-2 uppercase tracking-widest">Letzter Schuss!</h2>
-                        <p className="text-slate-300 mb-8 text-lg">Du wurdest soeben getötet. Bevor du ausscheidest, darfst du einen Spieler mit in den Tod reißen.</p>
-
-                        <div className="space-y-3 mb-8 max-h-64 overflow-y-auto pr-2">
-                            {livingOthers.length === 0 ? (
-                                <p className="text-slate-500">Niemand mehr am Leben...</p>
-                            ) : (
-                                livingOthers.map(p => (
-                                    <button
-                                        key={p.id}
-                                        onClick={() => setHunterTarget(p.id)}
-                                        className={`w-full p-4 rounded-xl border-2 font-bold transition-all text-lg ${hunterTarget === p.id ? 'bg-amber-600 border-amber-400 text-white shadow-lg' : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-amber-500/50'}`}
-                                    >
-                                        {p.name}
-                                    </button>
-                                ))
-                            )}
-                        </div>
-
-                        <button
-                            onClick={() => submitHunterShot(livingOthers.length === 0 ? null : hunterTarget)}
-                            disabled={(livingOthers.length > 0 && !hunterTarget) || isShooting}
-                            className="w-full bg-red-600 hover:bg-red-500 disabled:bg-slate-800 disabled:border-slate-700 disabled:text-slate-500 text-white font-bold py-4 rounded-xl transition-all shadow-lg text-xl uppercase tracking-wider flex justify-center items-center gap-2"
-                        >
-                            {isShooting
-                                ? <Loader2 className="animate-spin" />
-                                : (livingOthers.length === 0 ? 'Kein Ziel – fortfahren' : 'Abschießen')}
-                        </button>
-                    </div>
-                </div>
-            );
-        }
-
-        // --- 2. NARRATOR VIEW ---
         if (isNarrator) {
-            // Wer die Lobby verlassen hat, zählt weder als Ziel noch für den Sieg. Seine Rolle bleibt
-            // gespeichert, falls er wiederkommt.
-            const actors = players
-                .filter((p) => game.playerState[p.id])
-                .map((p) => ({ key: p.id, name: p.name }));
             const present = Object.fromEntries(actors.map((a) => [a.key, game.playerState[a.key]]));
             const abortGame = async () => {
                 if (window.confirm('Möchtest du das Spiel abbrechen und in die Lobby zurückkehren? Es werden keine Punkte verteilt.')) {
@@ -187,100 +131,23 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
                 <WerwolfNarrator
                     actors={actors}
                     game={{ ...game, playerState: present }}
-                    rules={DEFAULT_RULES}
+                    rules={rules}
                     onGame={(next) => saveGame({ ...next, playerState: { ...game.playerState, ...next.playerState } })}
                     phones
+                    votes={gameState.votes}
                     note={narratorPresent ? undefined : 'Der Erzähler ist gegangen, du übernimmst als Partyleiter.'}
                     onAbort={abortGame}
                 />
             );
         }
 
-        // --- 3. NORMAL PLAYER VIEW ---
-        const myState = game.playerState[user.uid];
-        if (!myState) {
-            return <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">Lade Rolle...</div>;
-        }
-
-        const myRoleObj = WERWOLF_ROLES[myState.role];
-        const myWolves = myState.role === 'WERWOLF'
-            ? players.filter(p => p.id !== user.uid && game.playerState[p.id]?.role === 'WERWOLF')
-            : [];
-        const myLovers = myState.inLove
-            ? players.filter(p => p.id !== user.uid && game.playerState[p.id]?.inLove)
-            : [];
-
         return (
-            <div className={`min-h-screen text-white p-4 sm:p-8 flex flex-col items-center transition-colors duration-1000 ${game.isDay ? 'bg-orange-950/20' : 'bg-slate-950'}`}>
+            <div className={`min-h-dvh text-white ${game.isDay ? 'bg-orange-950' : 'bg-slate-950'}`}>
                 <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} absolute={true} hideHostButton={true} />
-
-                <div className="max-w-2xl mx-auto w-full mt-10">
-
-                    <div className="text-center mb-10">
-                        {game.isDay ? (
-                            <Sun size={64} className="mx-auto text-yellow-500 mb-4 animate-[spin_10s_linear_infinite]" />
-                        ) : (
-                            <Moon size={64} className="mx-auto text-indigo-400 mb-4" />
-                        )}
-                        <h2 className="text-5xl font-black uppercase tracking-widest">{game.isDay ? 'Es ist Tag' : 'Es ist Nacht'}</h2>
-                        <p className="text-slate-400 mt-2 text-lg">Höre auf den Erzähler.</p>
-                    </div>
-
-                    {!myState.alive ? (
-                        <div className="bg-red-950/40 border border-red-900/50 rounded-3xl p-8 text-center shadow-2xl mb-8 relative overflow-hidden">
-                            <Skull size={100} className="mx-auto text-red-900/20 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
-                            <h3 className="text-3xl font-bold text-red-500 relative z-10 mb-2">Du bist tot.</h3>
-                            <p className="text-slate-300 relative z-10">Grund: {myState.deathReason}</p>
-                            <p className="text-slate-500 text-sm mt-4 relative z-10">Du darfst nicht mehr sprechen oder abstimmen. Schließe nachts weiterhin die Augen.</p>
-                        </div>
-                    ) : (
-                        <div className={`rounded-3xl p-8 text-center shadow-2xl mb-8 border border-slate-700 bg-slate-800`}>
-                            <p className="text-slate-400 uppercase tracking-widest text-sm mb-2 font-bold">Deine geheime Rolle</p>
-                            <h3 className={`text-4xl font-black mb-4 ${myRoleObj?.color}`}>{myRoleObj?.name}</h3>
-                            <div className="w-16 h-1 bg-slate-700 mx-auto mb-4 rounded"></div>
-                            <p className="text-slate-300 text-lg leading-relaxed">{myRoleObj?.description}</p>
-
-                            {myWolves.length > 0 && (
-                                <div className="mt-6 p-4 bg-red-900/20 border border-red-900/50 rounded-xl">
-                                    <p className="text-red-400 font-bold mb-2">Dein Wolfsrudel:</p>
-                                    <div className="flex flex-wrap justify-center gap-2">
-                                        {myWolves.map(w => (
-                                            <span key={w.id} className="bg-red-950 text-red-300 px-3 py-1 rounded-lg text-sm border border-red-900">{w.name} {game.playerState[w.id].alive ? '' : '💀'}</span>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {myLovers.length > 0 && (
-                                <div className="mt-6 p-4 bg-rose-900/20 border border-rose-900/50 rounded-xl">
-                                    <p className="text-rose-400 font-bold mb-2"><Heart size={16} className="inline mr-1" /> Deine wahre Liebe:</p>
-                                    <div className="flex flex-wrap justify-center gap-2">
-                                        {myLovers.map(l => (
-                                            <span key={l.id} className="bg-rose-950 text-rose-300 px-3 py-1 rounded-lg text-sm border border-rose-900">{l.name} {game.playerState[l.id].alive ? '' : '💀'}</span>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                        </div>
-                    )}
-
-                    <div className="bg-slate-900/80 rounded-2xl p-6 border border-slate-800">
-                        <h4 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-4">Das Dorf</h4>
-                        <div className="flex flex-wrap gap-2">
-                            {players.filter(p => p.id !== gameState.narrator).map(p => {
-                                const s = game.playerState[p.id];
-                                if (!s) return null;
-                                return (
-                                    <span key={p.id} className={`px-3 py-1.5 rounded-lg text-sm border ${s.alive ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-950 border-red-900/30 text-slate-600 line-through'}`}>
-                    {p.name} {p.id === user.uid && '(Du)'}
-                  </span>
-                                )
-                            })}
-                        </div>
-                    </div>
-
-                </div>
+                <WerwolfPlayer me={user.uid} people={actors} game={game} rules={rules} onGame={saveGame}
+                    votes={gameState.votes}
+                    onVote={(key) => updateDoc(doc(db, 'lobbies', lobbyCode), { [`gameState.votes.${user.uid}`]: { ballot: game.ballot.id, key } })}
+                />
             </div>
         );
     }
@@ -292,55 +159,17 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
         const isNarratorOrHost = user.uid === gameState.narrator || isHost;
         const { winner: winningFaction, playerState } = gameState.game;
 
-        let factionTitle = "Unentschieden!";
-        let factionColor = "text-slate-400";
-        let factionSub = "Das Dorf wurde komplett ausgelöscht.";
+        const { title: factionTitle, sub: factionSub, color: factionColor } = winnerInfo(winningFaction, playerState);
 
-        if (winningFaction === 'DORF') {
-            factionTitle = "Das Dorf gewinnt!";
-            factionColor = "text-blue-400";
-            factionSub = "Alle Werwölfe wurden zur Strecke gebracht.";
-        } else if (winningFaction === 'WERWOLFE') {
-            factionTitle = "Die Werwölfe gewinnen!";
-            factionColor = "text-red-500";
-            factionSub = "Das Dorf wurde überrannt.";
-        } else if (winningFaction === 'LIEBESPAAR') {
-            factionTitle = "Das Liebespaar gewinnt!";
-            factionColor = "text-rose-500";
-            factionSub = "Die Liebe hat über alles gesiegt.";
-        }
-
-        const distributePointsAndReturnToLobby = async () => {
-            const lobbyRef = doc(db, 'lobbies', lobbyCode);
-
-            if (lobby.settings.globalLeaderboard) {
-                let newPlayers = [...players].map(p => {
-                    // Erzähler bekommt IMMER 2 Punkte
-                    if (p.id === gameState.narrator) {
-                        return { ...p, globalScore: (p.globalScore || 0) + 2 };
-                    }
-
-                    const s = playerState[p.id];
-                    if (!s) return p;
-
-                    // Punktetabelle identisch zum Einzelgeraet-Modus:
-                    // Sieger 5, das Liebespaar 8 (schwerste Siegbedingung).
-                    let addedPoints = 0;
-                    if (winningFaction === 'LIEBESPAAR' && s.inLove) {
-                        addedPoints = 8;
-                    } else if (winningFaction === 'DORF' && s.role !== 'WERWOLF') {
-                        addedPoints = 5;
-                    } else if (winningFaction === 'WERWOLFE' && s.role === 'WERWOLF') {
-                        addedPoints = 5;
-                    }
-                    return { ...p, globalScore: (p.globalScore || 0) + addedPoints };
-                });
-
-                await updateDoc(lobbyRef, { status: 'LOBBY_WAITING', players: newPlayers, 'gameState': {} });
-            } else {
-                await updateDoc(lobbyRef, { status: 'LOBBY_WAITING', 'gameState': {} });
-            }
-        };
+        const scored = lobby.settings.globalLeaderboard ? {
+            players: players.map((p) => ({
+                ...p,
+                globalScore: (p.globalScore || 0) + (p.id === gameState.narrator ? NARRATOR_POINTS : pointsFor(playerState[p.id], winningFaction)),
+            })),
+        } : {};
+        const backToLobby = () => updateLobbyStatus('LOBBY_WAITING', null, { ...scored, gameState: {} });
+        /** Zurück zu den Einstellungen, Erzähler und Rollen bleiben. */
+        const playAgain = () => updateLobbyStatus(null, null, { ...scored, gameState: createRestartGameState('WERWOLF', gameState) });
 
         return (
             <div className="min-h-screen bg-slate-950 text-white p-4 sm:p-8 relative flex flex-col items-center">
@@ -367,7 +196,7 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
                                             <div className="flex items-center gap-3">
                                                 <span className="text-sm font-medium text-slate-400">Erzähler</span>
                                                 {lobby.settings.globalLeaderboard && (
-                                                    <span className="text-slate-300 font-bold text-sm bg-slate-700 px-2 py-1 rounded">+2 Pkt</span>
+                                                    <span className="text-slate-300 font-bold text-sm bg-slate-700 px-2 py-1 rounded">+{NARRATOR_POINTS} Pkt</span>
                                                 )}
                                             </div>
                                         </div>
@@ -379,22 +208,11 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
 
                                 const roleObj = WERWOLF_ROLES[s.role];
 
-                                let isWinner = false;
-                                let pointsGained = 0;
-
-                                if (winningFaction === 'LIEBESPAAR') {
-                                    isWinner = s.inLove;
-                                    pointsGained = 8;
-                                } else if (winningFaction === 'DORF') {
-                                    isWinner = s.role !== 'WERWOLF';
-                                    pointsGained = 5;
-                                } else if (winningFaction === 'WERWOLFE') {
-                                    isWinner = s.role === 'WERWOLF';
-                                    pointsGained = 5;
-                                }
+                                const pointsGained = pointsFor(s, winningFaction);
+                                const isWinner = pointsGained > 0;
 
                                 return (
-                                    <div key={p.id} className={`flex flex-col sm:flex-row justify-between sm:items-center p-4 rounded-xl border transition-all ${isWinner && winningFaction !== 'UNENTSCHIEDEN' ? 'bg-green-900/20 border-green-500/30' : 'bg-slate-900 border-slate-700'}`}>
+                                    <div key={p.id} className={`flex flex-col sm:flex-row justify-between sm:items-center p-4 rounded-xl border transition-all ${isWinner ? 'bg-green-900/20 border-green-500/30' : 'bg-slate-900 border-slate-700'}`}>
                                         <div className="flex items-center gap-3 mb-2 sm:mb-0">
                                             <span className={`font-bold text-lg ${s.alive ? 'text-white' : 'text-slate-500 line-through'}`}>{p.name} {p.id === user.uid && '(Du)'}</span>
                                             {!s.alive && <Skull size={16} className="text-red-900" title="Verstorben" />}
@@ -402,7 +220,7 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
                                         </div>
                                         <div className="flex items-center gap-3">
                                             <span className={`px-3 py-1 rounded-full text-xs font-bold ${roleObj?.bg} ${roleObj?.color}`}>{roleObj?.name}</span>
-                                            {lobby.settings.globalLeaderboard && isWinner && winningFaction !== 'UNENTSCHIEDEN' && (
+                                            {lobby.settings.globalLeaderboard && isWinner && (
                                                 <span className="text-green-400 font-bold text-sm bg-green-500/10 px-2 py-1 rounded">+{pointsGained} Pkt</span>
                                             )}
                                         </div>
@@ -413,12 +231,17 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
                     </div>
 
                     {isNarratorOrHost ? (
-                        <button onClick={distributePointsAndReturnToLobby} className="w-full sm:w-auto bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white px-10 py-4 rounded-2xl font-bold text-xl shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2 mx-auto">
-                            <Home size={24} /> Punkte verteilen & Zurück zur Lobby
-                        </button>
+                        <div className="mx-auto max-w-md space-y-3">
+                            <button onClick={playAgain} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 text-xl font-bold hover:bg-indigo-500">
+                                <RotateCcw size={22} /> Noch eine Runde
+                            </button>
+                            <button onClick={backToLobby} className={`${SECONDARY} flex min-h-14 w-full items-center justify-center gap-2`}>
+                                <Home size={20} /> {lobby.settings.globalLeaderboard ? 'Punkte verteilen und zurück zur Lobby' : 'Zurück zur Lobby'}
+                            </button>
+                        </div>
                     ) : (
                         <p className="text-slate-500 italic text-lg text-center bg-slate-900 p-4 rounded-xl border border-slate-800">
-                            Warte auf den Host oder Erzähler für die Rückkehr zur Lobby...
+                            Der Host oder der Erzähler macht weiter.
                         </p>
                     )}
                 </div>

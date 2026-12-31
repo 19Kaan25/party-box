@@ -19,7 +19,7 @@ Stand: 19.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arb
 |---|---|---|---|---|
 | `STADT_LAND_FLUSS` | `StadtLandFlussEngine.jsx`, `SlfSetup.tsx`, `slfLogic.ts` | – (Teams ab 4) | synchroner Timer, Abstimmung Kategorie für Kategorie, Teams mit Hochrechnung | [slf](../../.claude/rules/slf.md) |
 | `CODENAMES` | `CodenamesEngine.jsx`, `CodenamesSetup.tsx`, `codenamesLogic.ts` (Einteilung, Startsperre), Wörter in `constants/gameData.js` | 4 | Teams + Spymaster | – |
-| `WERWOLF` | `WerwolfEngine.jsx` (Weiche), `WerwolfSingleDevice.jsx`, `WerwolfSetup.tsx` (Einstellungen, beide Modi), `WerwolfNarrator.tsx` (Erzähler, beide Modi) | `werwolfLogic.ts` | Mehrgeräte oder ein Handy | [single-device](../../.claude/rules/single-device.md) |
+| `WERWOLF` | `WerwolfEngine.jsx` (Weiche), `WerwolfSingleDevice.jsx`, `WerwolfSetup.tsx` (Einstellungen, beide Modi), `WerwolfNarrator.tsx` (Erzähler, beide Modi), `WerwolfTimer.tsx`, `WerwolfPlayer.tsx` (Handy der Mitspieler), `WerwolfRoleCard.tsx` (Karte zum Gedrückthalten), `WerwolfBallot.tsx` (Ergebnis der Abstimmung am Handy) | `werwolfLogic.ts`, `werwolfRoles.ts` (Rollentexte passend zu den Sonderregeln) | Mehrgeräte oder ein Handy | [single-device](../../.claude/rules/single-device.md) |
 | `WER_BIN_ICH` | `WerBinIchEngine.jsx`, `WerBinIchSetup.tsx`, `werBinIchLogic.ts` (Ziel tauschen, Pool verteilen) | 2 | Wörter schreiben, Rangfolge beim Erraten | – |
 | `IMPOSTER` | `ImposterEngine.jsx` (Weiche), `ImposterSingleDevice.jsx`, `ImposterSetup.tsx` (Einstellungen, beide Modi), `imposterWords.js` | 3 / 2 mit einem Handy | Wortkategorien in `constants/gameData.js` | [single-device](../../.claude/rules/single-device.md) |
 | `FINTO` | `FintoEngine.tsx`, `fintoLogic.ts`, `constants/fintoQuestions.json` | 3 | Bluff-Quiz: Lügen erfinden, Wahrheit finden, Timer | [finto](../../.claude/rules/finto.md) |
@@ -77,7 +77,9 @@ Zwei Modi über `settings.mode`, `WerwolfEngine.jsx` ist die Weiche.
 *Mehrgeräte (`'MULTI'`)* — Phasen `SETUP → PLAYING → FINAL_RESULTS`
 ```
 narrator: uid   game: Game (derselbe Typ wie `sd.game` unten, Schlüssel = uid)
-setupNarratorId: uid   setupRoleCounts: { [Rolle]: Anzahl }   (Einstellungen, überleben „Spiel neu starten“)
+setupNarratorId: uid   setupRoleCounts: { [Rolle]: Anzahl } | null (null = folgt der Spielerzahl)   setupRules: Rules
+  (Einstellungen, überleben „Spiel neu starten“)
+votes: { [uid]: { ballot, key } }   Stimmen der Handys, außerhalb von game, damit sie sich nicht mit dem Erzähler überschreiben
 ```
 `WerwolfNarrator.tsx` zeigt in beiden Modi dem Erzähler einen Schritt pro Bildschirm, die Regeln dazu
 stehen in `werwolfLogic.ts`. Der Jäger (`game.pendingHunter`) kann auch auf seinem eigenen Handy schießen.
@@ -90,7 +92,8 @@ sd: { step: 'SETUP'|'REVEAL'|'NARRATOR_HANDOFF'|'PLAY'|'RESULT',
       revealIndex, revealStage,
       game: { playerState: { [key]: { role, alive, inLove, deathReason } },
               dayNumber, isDay, stepIndex, witchState, wolfVictim, poisonVictim,
-              healed, seerTarget, recentDeaths, pendingHunter, firstVictimKey, winner } }
+              healed, seerTarget, guarded, lastGuarded, raven, elderHit, saved, spared, ballot,
+              recentDeaths, news, lastStep, pendingHunter, firstVictimKey, winner, over } }
 ```
 Der Erzähler steht im `roster`, bekommt aber keinen `playerState`-Eintrag. Nach der
 letzten Rollenkarte verdeckt `NARRATOR_HANDOFF` das Dashboard, bis das Handy wieder beim
@@ -98,6 +101,9 @@ Erzähler ist. Nachtschritte
 werden aus den lebenden Rollen berechnet (`buildNightSteps`), Liebespaar- und Jäger-Ketten
 löst `kill` auf (beides in `werwolfLogic.ts`). Sonderrollen gibt es höchstens einmal (`roleMax`), alte höhere Werte macht
 `capRoles` zu Dorfbewohnern.
+
+Tag in `stepIndex`: 0 Morgen, 1 Abstimmung, 2 danach. `news` heißt „passiert, aber noch nicht angesagt“: `announced` löscht es,
+geht weiter, und erst dann zeigen die Handys die Toten (`visibleDead`). `winner` steht sofort fest, das Ergebnis kommt mit `over`.
 
 **Wer bin ich?** (`WerBinIchEngine.jsx`)
 Phasen: `SETUP → INPUT → PLAYING → FINAL_RESULTS`

@@ -40,8 +40,8 @@ test('Imposter: Neustart behält Einstellungen und bei „Ein Handy“ die Mitsp
     expect(multi).toEqual({ phase: 'SETUP', restartVersion: 1, settings: expect.objectContaining({ ...settings, mode: 'MULTI' }) });
 });
 
-test('Werwolf, jeder sein Handy: Neustart behält Erzähler und Rollen, verwirft die Partie', () => {
-    const kept = { setupNarratorId: 'c', setupRoleCounts: { WERWOLF: 1, DORFBEWOHNER: 2 } };
+test('Werwolf, jeder sein Handy: Neustart behält Erzähler, Rollen und Regeln, verwirft die Partie', () => {
+    const kept = { setupNarratorId: 'c', setupRoleCounts: { WERWOLF: 1, DORFBEWOHNER: 2 }, setupRules: { witchSelfHeal: false } };
     const next = createRestartGameState('WERWOLF', { phase: 'PLAYING', settings: { mode: 'MULTI' }, ...kept, narrator: 'c', game: {} });
     expect(next).toEqual({ phase: 'SETUP', restartVersion: 1, settings: { mode: 'MULTI' }, ...kept });
 });
