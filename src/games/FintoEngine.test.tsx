@@ -5,6 +5,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { updateDoc } from '../lib/firestoreBridge';
 import type { LobbyView } from '../lib/legacyPatch';
+import { button, field, fill, renderSetup, tap } from '../test/renderSetup';
 import FintoEngine from './FintoEngine';
 
 vi.mock('../lib/firestoreBridge', async (importOriginal) => ({
@@ -28,7 +29,7 @@ const renderAs = (uid: string, lobby: LobbyView) =>
     render(<FintoEngine lobby={lobby} user={{ uid }} isHost={uid === 'host'} db={{}} updateLobbyStatus={vi.fn()} />);
 const lastPatch = () => vi.mocked(updateDoc).mock.calls.at(-1)?.[1];
 
-beforeEach(() => vi.mocked(updateDoc).mockClear());
+beforeEach(() => { vi.mocked(updateDoc).mockClear(); }); // Klammern: einen zurückgegebenen Fake riefe Vitest zum Aufräumen auf
 
 describe('Lüge schreiben', () => {
     test('die echte Antwort wird abgelehnt, ohne zu schreiben', async () => {
@@ -70,5 +71,43 @@ describe('Abstimmen', () => {
             'gameState.scores': { anna: 3, ben: 1 },
             'gameState.lastPoints': { anna: 3, ben: 1 },
         });
+    });
+});
+
+describe('Einstellungen', () => {
+    const open = (options: Parameters<typeof renderSetup>[1]) => renderSetup(FintoEngine, options);
+
+    test('unter 3 Spielern kein Start', async () => {
+        await open({ players: 2 }).expectBlocked(/mindestens 3/);
+    });
+
+    test('Standard: 5 verschiedene Fragen, 60 Sekunden, alles auf null', async () => {
+        const before = Date.now();
+        const state = await open({ players: 3, state: { scores: { a: 9 }, round: 4 } }).start();
+        expect(state).toMatchObject({ phase: 'WRITING', round: 0, seconds: 60, answers: {}, votes: {}, options: [], scores: {}, lastPoints: {} });
+        expect(new Set(state!.questionIds as string[]).size).toBe(5);
+        expect((state!.endsAt as number) - before).toBeGreaterThanOrEqual(59_000);
+        expect((state!.endsAt as number) - before).toBeLessThan(65_000);
+    });
+
+    test('Runden und Schreibzeit antippen, die Auswahl überlebt „Nochmal“', async () => {
+        const game = open({ players: 3 });
+        await tap('10', '30s');
+        const state = await game.start();
+        expect(state).toMatchObject({ seconds: 30, setup: { rounds: 10, seconds: 30 } });
+        expect(state!.questionIds).toHaveLength(10);
+        await tap('8', '90s');
+        expect((await game.start())!.questionIds).toHaveLength(8);
+    });
+
+    test.each([['999', 300], ['2', 5], ['4x5', 45], ['', 60]])('eigene Dauer „%s“ ergibt %i Sekunden', async (typed, seconds) => {
+        const game = open({ players: 3 });
+        await fill(field(/Dauer/), typed);
+        expect((await game.start())!.seconds).toBe(seconds);
+    });
+
+    test('Mitspieler können nichts ändern und nicht starten', async () => {
+        await open({ players: 3, as: 'b' }).expectReadOnly();
+        expect(button(/^Spiel starten/)).toBeInTheDocument();
     });
 });
