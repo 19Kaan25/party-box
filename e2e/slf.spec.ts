@@ -97,7 +97,7 @@ test('Stadt Land Fluss im Teammodus: Ablehnung, Doppelt und Teamsumme', async ({
 
     // Neues Spiel: zurück in die Einstellungen der gerade gespielten Partie
     await host.getByRole('button', { name: 'Neues Spiel' }).click();
-    for (const page of all) await expect(page.getByRole('button', { name: 'Spiel starten' })).toBeVisible();
-    await expect(host.getByRole('group', { name: 'Runden' }).getByText('1', { exact: true })).toBeVisible();
+    for (const page of all) await expect(page.getByRole('group', { name: 'Runden' }).getByText('1', { exact: true })).toBeVisible();
+    await expect(host.getByRole('button', { name: 'Spiel starten' })).toBeEnabled();
     await expect(host.getByRole('button', { name: /^Team Rot auswählen/ })).toBeVisible();
 });
