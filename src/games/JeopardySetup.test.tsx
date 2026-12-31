@@ -238,3 +238,17 @@ describe('Mitspieler können nichts ändern und nicht starten', () => {
         await open({ players: 3, setup: { tv: true, tvId: 'a', moderatorId: 'b' }, as: 'b' }).expectReadOnly();
     });
 });
+
+test('Fernseher- und Moderator-Handy können nicht dasselbe sein', async () => {
+    // So entsteht es: Geräte wählen, Fernseher aus, das Fernseher-Handy zum Moderator machen, Fernseher wieder an.
+    await open({ players: 4, setup: { tv: true, tvId: 'a', moderatorId: 'a', handOver: true } }).expectBlocked(/Fernseher-Handy und ein Moderator-Handy/);
+});
+
+test('Antwortzeit geleert und verlassen: der alte Wert bleibt', async () => {
+    const game = open({ players: 2, setup: { seconds: 45 } });
+    const input = screen.getByRole('spinbutton', { hidden: true });
+    await userEvent.clear(input);
+    await userEvent.tab();
+    expect(game.saved().seconds).toBe(45);
+    expect(input).toHaveValue(45);
+});

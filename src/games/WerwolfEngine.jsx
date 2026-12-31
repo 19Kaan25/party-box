@@ -5,7 +5,7 @@ import { Sun, Moon, Skull, Heart, Trophy, Users, Home, Target, Loader2, Smartpho
 import GameHeader from '../components/GameHeader';
 import WerwolfSingleDevice from './WerwolfSingleDevice';
 import WerwolfNarrator from './WerwolfNarrator';
-import { DEFAULT_RULES, hunterShot, newGame } from './werwolfLogic';
+import { DEFAULT_RULES, hunterShot, newGame, setupBlock } from './werwolfLogic';
 import { WERWOLF_ROLES } from '../constants/gameData';
 import { shuffleArray } from '../utils/helpers';
 
@@ -51,7 +51,7 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
     if (gameState.phase === 'SETUP') {
         const totalSelected = Object.values(roleCounts).reduce((a,b)=>a+b,0);
         const requiredRoles = Math.max(1, players.length - 1);
-        const isReady = totalSelected === requiredRoles;
+        const blockReason = setupBlock({ people: players.length, hasNarrator: true, roleCounts });
 
         const updateRoleCount = async (roleId, delta) => {
             if (!isHost) return;
@@ -63,7 +63,7 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
         };
 
         const startGame = async () => {
-            if (!isReady) return;
+            if (!isHost || blockReason) return;
 
             const activePlayers = players.filter(p => p.id !== narratorId);
 
@@ -142,7 +142,7 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
                         <div className="bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl">
                             <div className="flex justify-between items-center mb-4 border-b border-slate-700 pb-2">
                                 <h3 className="text-xl font-bold">2. Rollen verteilen</h3>
-                                <span className={`px-3 py-1 rounded-full text-sm font-bold ${isReady ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
+                                <span className={`px-3 py-1 rounded-full text-sm font-bold ${totalSelected === requiredRoles ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
                     {totalSelected} / {requiredRoles}
                  </span>
                             </div>
@@ -164,12 +164,13 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
                         </div>
                     </div>
 
+                    {blockReason && <p className="mt-6 text-center text-sm text-amber-400">{blockReason}</p>}
                     <button
                         onClick={startGame}
-                        disabled={!isReady}
-                        className={`mt-8 w-full px-8 py-4 rounded-2xl font-bold shadow-lg transition-all text-xl ${isReady ? 'bg-indigo-600 hover:bg-indigo-500 text-white active:scale-95' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}`}
+                        disabled={!!blockReason}
+                        className={`mt-4 w-full px-8 py-4 rounded-2xl font-bold shadow-lg transition-all text-xl ${!blockReason ? 'bg-indigo-600 hover:bg-indigo-500 text-white active:scale-95' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}`}
                     >
-                        {isReady ? 'Spiel starten' : 'Rollenanzahl anpassen!'}
+                        Spiel starten
                     </button>
                 </div>
             </div>

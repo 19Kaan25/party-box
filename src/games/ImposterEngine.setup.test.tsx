@@ -237,3 +237,15 @@ test('Moduswechsel hin und zurück behält Kategorien, Anzahl, Hinweis und Mitsp
     expect(screen.getByText('Gustav')).toBeInTheDocument();
     expect(game.lobby().gameState.settings).toMatchObject({ ...chosen, mode: 'SINGLE' });
 });
+
+test('Ein Handy: Mitspieler können auch per Tastatur nicht starten', async () => {
+    const names = ['Anna', 'Ben', 'Cem'];
+    const gameState = createInitialGameState('IMPOSTER') as { settings: object };
+    const roster = names.map((n) => ({ key: n, name: n, userId: n[0].toLowerCase() }));
+    const game = renderEngine(ImposterEngine, {
+        names, uid: 'b', gameState: { ...gameState, settings: { ...gameState.settings, mode: 'SINGLE' }, sd: { step: 'SETUP', roster } },
+    });
+    const start = screen.queryByRole('button', { name: /^Runde starten/ });
+    if (start) { start.focus(); await userEvent.keyboard('{Enter}'); }
+    expect(game.patches).toEqual([]);
+});

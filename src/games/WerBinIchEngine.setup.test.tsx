@@ -107,3 +107,17 @@ test('Eingabe: im Pool zwei Begriffe, bei der Zuweisung einer, ohne Leerzeichen 
     await userEvent.click(send());
     expect(targeted.lobby().gameState.inputArray).toEqual([{ userId: 'a', words: ['Yoda'] }]);
 });
+
+test('zu dritt das Ziel ändern: niemand schreibt danach für sich selbst', async () => {
+    const game = open({ setupMode: 'TARGETED', setupAssignments: { a: 'b', b: 'c', c: 'a' } }, undefined, ABCD.slice(0, 3));
+    await userEvent.selectOptions(targetOf('Anna'), 'c');
+    expect(assignments(game).a).toBe('c');
+    expectFair(assignments(game), ['a', 'b', 'c']);
+});
+
+test('Mitspieler können auch per Tastatur nicht starten', async () => {
+    const game = open({}, 'b');
+    const start = screen.queryByRole('button', { name: /Eingabe|starten/ });
+    if (start) { start.focus(); await userEvent.keyboard('{Enter}'); }
+    expect(game.patches).toEqual([]);
+});

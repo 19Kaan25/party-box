@@ -4,6 +4,7 @@ import { Settings, Dices, Users, Play, CheckCircle, Skull, Trophy, Home, Search,
 
 import GameHeader from '../components/GameHeader';
 import { shuffleArray } from '../utils/helpers';
+import { swapTarget } from './werBinIchLogic';
 
 // Breite Mischung aus realen Personen und bekannten fiktiven Figuren.
 const SUGGESTIONS = [
@@ -123,20 +124,11 @@ export default function WerBinIchEngine({ lobby, user, isHost, db, updateLobbySt
 
     const handleSwapTarget = async (writerId, newTargetId) => {
         if (!isHost) return;
-        if (writerId === newTargetId) return;
-        const currentTargetOfWriter = assignments[writerId];
-        if (newTargetId === currentTargetOfWriter) return;
-
-        const otherWriterId = Object.keys(assignments).find(k => assignments[k] === newTargetId);
-
-        await updateDoc(doc(db, 'lobbies', lobbyCode), { 'gameState.setupAssignments': {
-            ...assignments,
-            [writerId]: newTargetId,
-            [otherWriterId]: currentTargetOfWriter
-        } });
+        await updateDoc(doc(db, 'lobbies', lobbyCode), { 'gameState.setupAssignments': swapTarget(assignments, writerId, newTargetId) });
     };
 
     const startInputPhase = async () => {
+        if (!isHost) return;
         await updateDoc(doc(db, 'lobbies', lobbyCode), {
             'gameState.phase': 'INPUT',
             'gameState.mode': setupMode,
