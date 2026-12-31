@@ -43,6 +43,8 @@ jobs:
       # Der Browser lädt nebenher; seine Systempakete bringt ubuntu-latest schon mit.
       - name: Supabase starten, Browser laden
         run: |
+          # Linux vergibt diese Ports sonst zufällig an ausgehende Verbindungen, dann startet die Datenbank nicht.
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
           pnpm exec playwright install --only-shell chromium & browser=$!
           pnpm exec supabase start -x studio,imgproxy,vector,logflare,supavisor,mailpit,edge-runtime
           wait $browser

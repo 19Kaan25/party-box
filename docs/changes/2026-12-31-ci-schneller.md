@@ -7,6 +7,7 @@
   beide Seiten der Grenze (89 und 91 Sekunden).
 - Die Realtime-Prüfung wartet auf die Meldung, dass der Server die Tabelle beobachtet. Vorher scheiterte sie nach jedem Kaltstart,
   und die ganze DB-Prüfung lief ein zweites Mal.
+- Die Ports von Supabase sind in der CI reserviert. Ab und zu belegte sie eine ausgehende Verbindung, dann brach der Start ab.
 - Playwright läuft in der CI mit 4 statt 2 Browsern, der Browser lädt während des Supabase-Starts.
 
 **Warum:** Ein CI-Lauf dauerte über 6 Minuten, gut die Hälfte davon war Warten in der DB-Prüfung.
