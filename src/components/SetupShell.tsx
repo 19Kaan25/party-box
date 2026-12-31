@@ -86,15 +86,17 @@ export function MoreRules({ children }: { children: ReactNode }) {
 }
 
 /** Auswahl zum Antippen. Ist `value` eine Liste, geht mehreres gleichzeitig (mit Kästchen, an und aus gleich breit). */
-export function Choice<T extends string | number | boolean>({ options, value, onChange, accent }: {
+export function Choice<T extends string | number | boolean>({ options, value, onChange, accent, grid }: {
     options: readonly (readonly [T, string, ...unknown[]])[];
     value: T | T[];
     onChange: (next: never) => void;
     accent: string;
+    /** Zwei gleich breite Spalten für lange Listen. Bei ungerader Anzahl füllt der letzte Eintrag die Zeile. */
+    grid?: boolean;
 }) {
     const multi = Array.isArray(value);
     return (
-        <div className="flex flex-wrap gap-2">
+        <div className={grid ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap gap-2'}>
             {options.map(([key, label]) => {
                 const on = multi ? value.includes(key) : value === key;
                 const Box = on ? SquareCheck : Square;
@@ -105,9 +107,9 @@ export function Choice<T extends string | number | boolean>({ options, value, on
                         type="button"
                         aria-pressed={on}
                         onClick={() => onChange(next as never)}
-                        className={`flex min-h-11 items-center gap-1.5 rounded-xl px-4 font-medium ${on ? accent : 'bg-slate-800 text-slate-300 enabled:hover:bg-slate-700'} ${PRESS}`}
+                        className={`flex min-h-11 items-center gap-1.5 rounded-xl font-medium ${grid ? 'px-3 text-left text-[15px] leading-tight last:odd:col-span-full max-[400px]:text-sm' : 'px-4'} ${on ? accent : 'bg-slate-800 text-slate-300 enabled:hover:bg-slate-700'} ${PRESS}`}
                     >
-                        {multi && <Box size={18} className="-ml-1 shrink-0" />}{label}
+                        {multi && <Box size={18} className={`shrink-0 ${grid ? '' : '-ml-1'}`} />}{label}
                     </button>
                 );
             })}

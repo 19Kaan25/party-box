@@ -127,4 +127,10 @@ describe('TabuSetup', () => {
         await userEvent.click(group(/^Kategorien/).getByRole('button', { name: 'Alle' }));
         expect(none.updateSetup).toHaveBeenLastCalledWith('categories', Object.keys(CATEGORY_NAMES));
     });
+
+    it('zeigt jede Kategorie genau einmal', () => {
+        show();
+        const shown = group(/^Kategorien/).getAllByRole('button').filter((b) => b.hasAttribute('aria-pressed')).map((b) => b.textContent);
+        expect(shown.sort()).toEqual(Object.values(CATEGORY_NAMES).sort());
+    });
 });

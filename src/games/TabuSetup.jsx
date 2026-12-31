@@ -10,6 +10,11 @@ const MODE_OPTIONS = [['TEAMS', 'Teams'], ['SOLO', 'Jeder gegen jeden']];
 const SECOND_OPTIONS = [30, 45, 60, 90, 120];
 const END_OPTIONS = [['SCORE', 'Zielpunktzahl'], ['ROUNDS', 'Rundenzahl']];
 const TABU_SHOWN_OPTIONS = [[5, '5'], [3, '3'], [0, 'Nur Begriff']];
+/** Reihenfolge der Kacheln, Paare stehen nebeneinander. Die von CATEGORY_NAMES bestimmt den Kartenpool und bleibt deshalb, wie sie ist. */
+const CATEGORY_OPTIONS = [
+    'zuhause', 'unterwegs', 'essen', 'tiere', 'berufe', 'wissen', 'natur', 'welt_reisen',
+    'sport_spiele', 'freizeit', 'technik', 'koerper_gefuehle', 'film_musik',
+].map((key) => [key, CATEGORY_NAMES[key]]);
 const DIFFICULTIES = [[3, 'Leicht'], [4, 'Mittel'], [5, 'Schwer']];
 const PENALTY_OPTIONS = [[0, '0'], [-1, '−1']];
 const WATCHER_OPTIONS = [
@@ -97,7 +102,7 @@ export default function TabuSetup({ players, setup: rawSetup, isHost, updateSetu
                 title={`Kategorien (${poolSize} Karten)`}
                 action={<AllOrNone all={Object.keys(CATEGORY_NAMES)} value={setup.categories} onChange={choose('categories')} />}
             >
-                <Choice options={Object.entries(CATEGORY_NAMES)} value={setup.categories} onChange={choose('categories')} accent={ACCENT} />
+                <Choice grid options={CATEGORY_OPTIONS} value={setup.categories} onChange={choose('categories')} accent={ACCENT} />
             </SetupSection>
 
             <MoreRules>
