@@ -330,3 +330,12 @@ test('Ein Handy: Mitspieler können nichts verstellen', async () => {
     for (const each of screen.getAllByRole('button')) await userEvent.click(each);
     expect(game.patches).toEqual([]);
 });
+
+test('Ein Handy: „Weitere Regeln“ bleiben beim Mitspieler offen, wenn der Host die Liste ändert', async () => {
+    const game = open('SINGLE', ABC, {}, {}, 'b');
+    const rules = () => screen.getByText('Weitere Regeln').closest('details');
+    const before = rules();   // neu aufgebaut wäre es wieder zu
+    game.receive({ 'gameState.sd.roster': [{ key: 'guest-1', name: 'Oma', userId: null }] });
+    expect(screen.getByRole('button', { name: 'Oma spielt nicht mit' })).toBeInTheDocument();
+    expect(rules()).toBe(before);
+});

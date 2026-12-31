@@ -35,7 +35,7 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
     if (gameState.settings?.mode === 'SINGLE' || gameState.phase === 'SINGLE_RUNNING') {
         return (
             <WerwolfSingleDevice
-                key={!isHost && gameState.phase === 'SETUP' ? JSON.stringify(gameState.sd || {}) : 'active'}
+                key={!isHost && gameState.phase === 'SETUP' ? 'watching' : 'active'}
                 lobby={lobby}
                 user={user}
                 isHost={isHost}

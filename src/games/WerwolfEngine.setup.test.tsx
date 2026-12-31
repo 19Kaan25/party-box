@@ -301,3 +301,19 @@ describe.each(['MULTI', 'SINGLE'])('Rollen in beiden Modi: %s', (mode) => {
         expect(game.patches).toEqual([]);
     });
 });
+
+test('Ein Handy: „Weitere Regeln“ bleiben beim Mitspieler offen, wenn der Host Liste, Erzähler oder Rollen ändert', () => {
+    const game = renderEngine(WerwolfEngine, { names: ABCD, uid: 'b', gameState: { phase: 'SETUP', settings: { mode: 'SINGLE' }, sd: { step: 'SETUP' } } });
+    const rules = () => screen.getByText('Weitere Regeln').closest('details');
+    const before = rules();   // neu aufgebaut wäre es wieder zu
+    game.receive({
+        'gameState.sd.roster': [{ key: 'guest-1', name: 'Oma', userId: null }],
+        'gameState.sd.narratorKey': 'guest-1',
+        'gameState.sd.roleCounts': { WERWOLF: 2 },
+        'gameState.sd.rules': { witchSelfHeal: false, amorFirstNightOnly: false },
+    });
+    expect(narrator()).toHaveTextContent('Oma');
+    expect(screen.getByText('Werwolf', { selector: 'span' }).closest('li')).toHaveTextContent('2');
+    expect(screen.getByRole('button', { name: 'Hexe darf sich selbst heilen', hidden: true })).toHaveAttribute('aria-pressed', 'false');
+    expect(rules()).toBe(before);
+});

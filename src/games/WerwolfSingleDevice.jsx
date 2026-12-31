@@ -42,14 +42,22 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
     const saved = gameState.sd || {};
 
     // Alle Hooks ganz oben -- die Phasen sind bedingte Returns (Engine-Konvention).
-    const [step, setStep] = useState(saved.step || 'SETUP');
-    const [roster, setRoster] = useState(() => seedRoster(saved.roster, players));
-    const [narratorKey, setNarratorKey] = useState(saved.narratorKey ?? null);
-    const [roleCounts, setRoleCounts] = useState(() => capRoles(saved.roleCounts || EMPTY_COUNTS));
-    const [rules, setRules] = useState(saved.rules || DEFAULT_RULES);
+    const [localStep, setStep] = useState(saved.step || 'SETUP');
+    const [localRoster, setRoster] = useState(() => seedRoster(saved.roster, players));
+    const [localNarratorKey, setNarratorKey] = useState(saved.narratorKey ?? null);
+    const [localRoleCounts, setRoleCounts] = useState(() => capRoles(saved.roleCounts || EMPTY_COUNTS));
+    const [localRules, setRules] = useState(saved.rules || DEFAULT_RULES);
     const [revealIndex, setRevealIndex] = useState(saved.revealIndex || 0);
     const [revealStage, setRevealStage] = useState(saved.revealStage || 'HANDOFF');
     const [game, setGame] = useState(saved.game || null);
+
+    // Mitspieler sehen in den Einstellungen immer den gespeicherten Stand, der lokale State gehört dem Host.
+    const watching = !isHost && gameState.phase === 'SETUP';
+    const step = watching ? saved.step || 'SETUP' : localStep;
+    const roster = watching ? seedRoster(saved.roster, players) : localRoster;
+    const narratorKey = watching ? saved.narratorKey ?? null : localNarratorKey;
+    const roleCounts = watching ? capRoles(saved.roleCounts || EMPTY_COUNTS) : localRoleCounts;
+    const rules = watching ? saved.rules || DEFAULT_RULES : localRules;
 
     // ---------------------------------------------------------
     // NICHT-HOST: das Spiel laeuft woanders

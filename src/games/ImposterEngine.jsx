@@ -25,7 +25,7 @@ export default function ImposterEngine({ lobby, user, isHost, db, updateLobbySta
     if (gameState.settings?.mode === 'SINGLE' || gameState.phase === 'SINGLE_RUNNING') {
         return (
             <ImposterSingleDevice
-                key={!isHost && gameState.phase === 'SETUP' ? JSON.stringify(gameState.sd || {}) : 'active'}
+                key={!isHost && gameState.phase === 'SETUP' ? 'watching' : 'active'}
                 lobby={lobby}
                 user={user}
                 isHost={isHost}

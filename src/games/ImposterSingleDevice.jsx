@@ -44,14 +44,19 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
     const saved = gameState.sd || {};
 
     // Alle Hooks ganz oben -- die Phasen sind bedingte Returns (Engine-Konvention).
-    const [step, setStep] = useState(saved.step || 'SETUP');
-    const [roster, setRoster] = useState(() => seedRoster(saved.roster, players));
+    const [localStep, setStep] = useState(saved.step || 'SETUP');
+    const [localRoster, setRoster] = useState(() => seedRoster(saved.roster, players));
     const [round, setRound] = useState(saved.round || null);
     const [revealIndex, setRevealIndex] = useState(saved.revealIndex || 0);
     const [revealStage, setRevealStage] = useState(saved.revealStage || 'HANDOFF');
     const [votedOutKey, setVotedOutKey] = useState(saved.votedOutKey || null);
     const [sessionUsed, setSessionUsed] = useState(saved.sessionUsed || []);
     const [summary, setSummary] = useState(saved.summary || null);
+
+    // Mitspieler sehen in den Einstellungen immer den gespeicherten Stand, der lokale State gehört dem Host.
+    const watching = !isHost && gameState.phase === 'SETUP';
+    const step = watching ? saved.step || 'SETUP' : localStep;
+    const roster = watching ? seedRoster(saved.roster, players) : localRoster;
 
     // ---------------------------------------------------------
     // NICHT-HOST: das Spiel laeuft woanders

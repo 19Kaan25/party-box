@@ -12,3 +12,5 @@
 
 **Folgen:** „Runde starten“ und „Rollen verteilen“ heißen jetzt „Spiel starten“. `timerDuration` ist aus den Imposter-Startwerten
 entfernt, es wurde nie benutzt.
+
+**Nachtrag:** Bei „Ein Handy“ bleibt „Weitere Regeln“ bei Mitspielern offen, wenn der Host etwas ändert. Mitspieler lesen in den Einstellungen direkt den gespeicherten Stand (`watching`), statt neu aufgebaut zu werden.
