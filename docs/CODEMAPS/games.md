@@ -117,7 +117,7 @@ Weiche; `'SINGLE'` rendert `ImposterSingleDevice.jsx`.
 *Mehrgeräte (`mode: 'MULTI'`, Voreinstellung)* — Phasen
 `SETUP → ROLE_REVEAL → DISCUSSION → VOTING → GUESS? → RESULT`
 ```
-settings: { imposterCount: 1–Spielerzahl, selectedCategories: string[],
+settings: { imposterCount: 1–Spielerzahl minus 1, allImposterChance?: 0–95 (Prozent), selectedCategories: string[],
             mode: 'MULTI' | 'SINGLE', imposterHint: 'none' | 'category' }
 word: string | null          imposters: uid[]        votes: { [uid]: uid }
 starterId: uid               votedOutId: uid         summary: object
@@ -136,7 +136,8 @@ Der Host führt lokal (kein Roundtrip pro Kartendreher) und spiegelt jeden Schri
 fort. Nicht-Hosts rendern anhand von `phase === 'SINGLE_RUNNING'` einen "Spiel läuft…"-Schirm
 mit Statuszeile aus `sd.step`. Details im Kopfkommentar von `ImposterSingleDevice.jsx`.
 
-Wären alle Imposter (gewählt oder weil jemand gegangen ist), fragt der Start nach (`confirmAllImposters`).
+`drawRound` (`imposterWords.js`) lost Wort und Imposter beider Modi aus. Mit `allImposterChance` Prozent sind alle Imposter:
+`word` ist `null`, `categoryName` trotzdem gesetzt, damit die Karte nichts verrät. Aufgelöst wird das erst im Ergebnis.
 
 **Activity** (`ActivityEngine.jsx`, nachgetragen 17.11.2026)
 Phasen: `SETUP → PLAYING → RESULTS`; ein Versuch liegt in `turn` mit eigenen Stufen

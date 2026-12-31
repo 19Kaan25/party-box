@@ -53,8 +53,12 @@ test('Sonderrollen gibt es höchstens einmal, überzählige werden zu Dorfbewohn
 
 test('nur Werwölfe: gesperrt, eine Person im Dorf reicht', () => {
     const block = (roleCounts: Partial<Record<Role, number>>) => setupBlock({ people: 4, hasNarrator: true, roleCounts });
-    expect(block({ WERWOLF: 3 })).toMatch(/Dorf/);
-    expect(block({ WERWOLF: 2, KLEINES_MAEDCHEN: 1 })).toBeNull();
+    expect(block({ WERWOLF: 3 })).toMatch(/Zu viele Werwölfe/);
+    expect(block({ WERWOLF: 2, DORFBEWOHNER: 1 })).toMatch(/Zu viele Werwölfe/);
+    expect(block({ WERWOLF: 1, KLEINES_MAEDCHEN: 2 })).toBeNull();
+    const withPeople = (roleCounts: Partial<Record<Role, number>>, people: number) => setupBlock({ people, hasNarrator: true, roleCounts });
+    expect(withPeople({ WERWOLF: 2, DORFBEWOHNER: 2 }, 5)).toMatch(/Zu viele Werwölfe/);
+    expect(withPeople({ WERWOLF: 2, DORFBEWOHNER: 3 }, 6)).toBeNull();
 });
 
 describe('Jäger', () => {

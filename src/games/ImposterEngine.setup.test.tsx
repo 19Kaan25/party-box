@@ -68,15 +68,52 @@ describe.each<Mode>(['MULTI', 'SINGLE'])('Beide Modi: %s', (mode) => {
         expect(start()).toBeEnabled();
     });
 
-    test('Anzahl Imposter: von 1 bis alle Mitspieler', async () => {
+    test('Anzahl Imposter: von 1 bis alle außer einem', async () => {
         const game = open(mode);
         expect(fewer()).toBeDisabled();
         await userEvent.click(more());
         expect(game.last()).toEqual({ 'gameState.settings.imposterCount': 2 });
-        await userEvent.click(more());
         expect(more()).toBeDisabled();
         await userEvent.click(fewer());
-        expect(game.last()).toEqual({ 'gameState.settings.imposterCount': 2 });
+        expect(game.last()).toEqual({ 'gameState.settings.imposterCount': 1 });
+    });
+
+    test('Runden, in denen alle Imposter sind: zuerst aus, in Schritten von 5 Prozent bis 95', async () => {
+        const game = open(mode);
+        const row = () => screen.getByRole('group', { name: 'Zufällig sind alle Imposter' });
+        expect(row()).toHaveTextContent('Aus');
+        expect(button('Zufällig sind alle Imposter verringern')).toBeDisabled();
+        await tap('Zufällig sind alle Imposter erhöhen');
+        expect(game.last()).toEqual({ 'gameState.settings.allImposterChance': 5 });
+        expect(row()).toHaveTextContent('5 %');
+        cleanup();
+        open(mode, ABC, { allImposterChance: 95 });
+        expect(button('Zufällig sind alle Imposter erhöhen')).toBeDisabled();
+    });
+
+    test.each(['none', 'category'])('sind zufällig alle Imposter, sieht die Karte aus wie sonst (Hinweis: %s)', async (imposterHint) => {
+        const card = async (allImposterChance: number) => {
+            const game = open(mode, ABC, { allImposterChance, imposterHint, selectedCategories: ['tiere'] });
+            await userEvent.click(start());
+            if (mode === 'SINGLE') await tap(/^Ich bin/);
+            await userEvent.click(screen.getByText(/zum Aufdecken/));
+            const round = started(game);
+            const text = document.body.textContent;
+            const used = game.lobby().usedImposterWords;
+            cleanup();
+            return { text, round, used };
+        };
+        const all = await card(50);
+        expect(all.round).toMatchObject({ word: null });
+        expect([...all.round.imposters].sort()).toEqual(['a', 'b', 'c']);
+        expect(all.used).toEqual([]);
+        vi.mocked(Math.random).mockReturnValue(0.99);   // mischt so, dass Anna der eine Imposter ist
+        const usual = await card(0);
+        expect(usual.round.imposters).toEqual(['a']);
+        expect(usual.round.word).not.toBeNull();
+        expect(all.text).toContain('IMPOSTER');
+        if (imposterHint === 'category') expect(all.text).toContain('Kategorie:Tiere');
+        expect(all.text).toBe(usual.text);
     });
 
     test('Hinweis für Imposter: erst nichts, dann Kategorie', async () => {
@@ -87,15 +124,11 @@ describe.each<Mode>(['MULTI', 'SINGLE'])('Beide Modi: %s', (mode) => {
         expect(game.last()).toEqual({ 'gameState.settings.imposterHint': 'none' });
     });
 
-    test('mehr Imposter gespeichert als Leute da sind: alle sind Imposter, kein Wort, kein Hinweis, keine Kategorie nötig', async () => {
-        const game = open(mode, ABC, { imposterCount: 5, selectedCategories: [] });
-        expect(button(/^Kategorie/)).toBeDisabled();
-        expect(button(/^Nichts/)).toBeDisabled();
-        window.confirm = () => true;
+    test('mehr Imposter gespeichert als Leute da sind: einer bleibt unschuldig und kennt das Wort', async () => {
+        const game = open(mode, ABC, { imposterCount: 5 });
         await userEvent.click(start());
-        expect(started(game)).toMatchObject({ word: null, category: null });
-        expect([...started(game).imposters].sort()).toEqual(['a', 'b', 'c']);
-        expect(game.lobby().usedImposterWords).toEqual([]);
+        expect(started(game).imposters).toHaveLength(2);
+        expect(started(game).word).not.toBeNull();
     });
 
     test('Start: so viele Imposter wie eingestellt, Wort und Kategorie passen zur Auswahl', async () => {
@@ -131,24 +164,11 @@ describe.each<Mode>(['MULTI', 'SINGLE'])('Beide Modi: %s', (mode) => {
         expect(game.lobby().customImposterWords).toEqual(['Zebra', 'x'.repeat(40)]);
     });
 
-    test('sind durch Weggehen alle Imposter, fragt der Start nach', async () => {
+    test('geht jemand weg, bleibt trotzdem einer unschuldig, ohne Nachfrage', async () => {
         const game = open(mode, [...ABC, 'Dana'], { imposterCount: 3 });
         if (mode === 'MULTI') game.setPlayers(ABC); else await tap('Dana spielt nicht mit');
-        const before = game.patches.length;
         const ask = vi.fn(() => false);
         window.confirm = ask;
-        await userEvent.click(start());
-        expect(ask).toHaveBeenCalledWith(expect.stringMatching(/Alle 3 .*Imposter/));
-        expect(game.patches).toHaveLength(before);
-        ask.mockReturnValue(true);
-        await userEvent.click(start());
-        expect(started(game).imposters).toHaveLength(3);
-    });
-
-    test('gibt es Unschuldige, startet die Runde ohne Nachfrage', async () => {
-        const ask = vi.fn(() => false);
-        window.confirm = ask;
-        const game = open(mode, ABC, { imposterCount: 2 });
         await userEvent.click(start());
         expect(ask).not.toHaveBeenCalled();
         expect(started(game).imposters).toHaveLength(2);
@@ -250,7 +270,7 @@ describe('Ein Handy', () => {
     });
 
     test('die Grenze der Imposter richtet sich nach der Liste, nicht nach der Lobby', async () => {
-        open('SINGLE', ABC, { imposterCount: 3 });
+        open('SINGLE', ABC, { imposterCount: 2 });
         expect(more()).toBeDisabled();
         await addGuest('Gustav');
         expect(more()).toBeEnabled();
@@ -313,16 +333,13 @@ test('Ein Handy: Mitspieler können auch per Tastatur nicht starten', async () =
     expect(game.patches).toEqual([]);
 });
 
-test('Nächste Runde fragt ebenfalls nach, wenn nach einem Weggang alle Imposter wären', async () => {
+test('Nächste Runde: ist jemand gegangen, bleibt trotzdem einer unschuldig', async () => {
     const settings = { ...(initial.settings as object), imposterCount: 3 };
     const game = renderEngine(ImposterEngine, {
         names: ABC, gameState: { phase: 'RESULT', settings, imposters: ['a', 'b', 'c'], word: 'Zoo', summary: {} },
     });
     await tap('Nächste Runde');
-    expect(game.patches).toEqual([]);
-    window.confirm = () => true;
-    await tap('Nächste Runde');
-    expect(game.lobby().gameState).toMatchObject({ phase: 'ROLE_REVEAL', word: null });
+    expect(started(game)).toMatchObject({ phase: 'ROLE_REVEAL', imposters: expect.objectContaining({ length: 2 }) });
 });
 
 test('Ein Handy: Mitspieler können nichts verstellen', async () => {

@@ -32,8 +32,7 @@ import { doc, updateDoc, arrayUnion } from '../lib/firestoreBridge';
 import GameHeader from '../components/GameHeader';
 import RosterPanel from '../components/RosterPanel';
 import ImposterSetup from './ImposterSetup';
-import { buildWordPool, calculateImposterPoints, categoryNameOfWord, confirmAllImposters } from './imposterWords';
-import { shuffleArray } from '../utils/helpers';
+import { buildWordPool, calculateImposterPoints, drawRound } from './imposterWords';
 import { seedRoster } from '../utils/roster';
 
 export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby }) {
@@ -115,11 +114,7 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
     // ---------------------------------------------------------
     // ABGELEITETE WERTE
     // ---------------------------------------------------------
-    const selectedCategories = settings.selectedCategories || [];
-    const wordPool = buildWordPool(selectedCategories, customImposterWords);
-    // Auch reine Imposter-Runden sind fuer Sonderregeln und Tests erlaubt.
-    const maxImposters = Math.max(1, roster.length);
-    const imposterCount = Math.min(settings.imposterCount || 1, maxImposters);
+    const wordPool = buildWordPool(settings.selectedCategories, customImposterWords);
     const scoringOn = !!lobby.settings?.globalLeaderboard;
     const isLobbyMember = (userId) => !!userId && players.some(p => p.id === userId);
     const nameOf = (key) => roster.find(r => r.key === key)?.name || 'Unbekannt';
@@ -161,27 +156,18 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
     // ---------------------------------------------------------
     const startRound = async () => {
         if (!isHost) return;
-        const count = Math.min(imposterCount, roster.length);
-        const everyPlayerIsImposter = count === roster.length;
-        if (roster.length < 3 || (!everyPlayerIsImposter && wordPool.length === 0)) return;
-        if (everyPlayerIsImposter && !confirmAllImposters(count)) return;
+        if (roster.length < 3 || wordPool.length === 0) return;
 
-        // Bereits gespielte Woerter meiden -- lobbyweit und innerhalb dieser Sitzung.
-        const blocked = [...usedImposterWords, ...sessionUsed];
-        const fresh = wordPool.filter(w => !blocked.includes(w));
-        const poolToUse = fresh.length > 0 ? fresh : wordPool;
-        const word = everyPlayerIsImposter
-            ? null
-            : poolToUse[Math.floor(Math.random() * poolToUse.length)];
-
-        const imposterKeys = shuffleArray(roster.map(r => r.key)).slice(0, count);
         const nextRound = {
-            word,
-            categoryName: word ? categoryNameOfWord(word, selectedCategories) : null,
-            imposterKeys,
+            ...drawRound({
+                playerKeys: roster.map((r) => r.key),
+                settings,
+                pool: wordPool,
+                used: [...usedImposterWords, ...sessionUsed],   // lobbyweit und in dieser Sitzung
+            }),
             startIndex: Math.floor(Math.random() * roster.length)   // wer anfaengt, ist jede Runde neu ausgewuerfelt
         };
-        const nextUsed = word ? [...sessionUsed, word] : sessionUsed;
+        const nextUsed = nextRound.word ? [...sessionUsed, nextRound.word] : sessionUsed;
 
         setRound(nextRound);
         setSessionUsed(nextUsed);
@@ -381,11 +367,7 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
                                     <>
                                         <VenetianMask size={72} className="text-red-500 mb-3 mx-auto" />
                                         <h3 className="text-4xl font-black text-red-500 uppercase tracking-tighter">IMPOSTER</h3>
-                                        {!round.word ? (
-                                            <p className="text-slate-300 mt-4 px-2 text-sm font-medium">
-                                                In dieser Runde gibt es kein Geheimwort.
-                                            </p>
-                                        ) : (settings.imposterHint || 'none') === 'category' ? (
+                                        {(settings.imposterHint || 'none') === 'category' ? (
                                             <>
                                                 <p className="text-slate-400 text-sm mt-4">Kategorie:</p>
                                                 <div className="text-xl font-black text-white mt-1 bg-slate-900 px-4 py-2 rounded-xl border border-red-500/30">

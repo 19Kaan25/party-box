@@ -176,7 +176,7 @@ export function Stepper({ value, min, max, step = 1, onChange, label, text = val
     return (
         <div className="flex items-center gap-2">
             <button type="button" onClick={() => onChange(Math.max(min, value - step))} disabled={value <= min} aria-label={`${label} verringern`} className={button}><Minus size={18} /></button>
-            <span className="w-12 text-center text-xl font-bold tabular-nums">{text}</span>
+            <span className="min-w-12 text-center text-xl font-bold tabular-nums whitespace-nowrap">{text}</span>
             <button type="button" onClick={() => onChange(Math.min(max, value + step))} disabled={value >= max} aria-label={`${label} erhöhen`} className={button}><Plus size={18} /></button>
         </div>
     );

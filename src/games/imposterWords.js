@@ -3,6 +3,7 @@
  * zusaetzlichen Exporte erlaubt. */
 
 import { IMPOSTER_CATEGORIES } from '../constants/gameData.js';
+import { shuffleArray } from '../utils/helpers';
 
 /** Wortpool aus den gewaehlten Kategorien. 'custom' zieht die Lobby-Woerter dazu. */
 export function buildWordPool(selectedCategories = [], customWords = []) {
@@ -78,6 +79,22 @@ export function calculateImposterPoints(playerKeys = [], imposterKeys = [], vote
     return points;
 }
 
-/** Alle Imposter gibt es nie still: Das passiert auch, wenn jemand geht und die eingestellte Anzahl stehen bleibt. */
-export const confirmAllImposters = (count) =>
-    window.confirm(`Alle ${count} Mitspieler wären Imposter, es gibt dann kein Geheimwort. Trotzdem starten?`);
+/** So viele Imposter lassen sich einstellen: Einer kennt immer das Wort. */
+export const maxImposters = (people) => Math.max(1, people - 1);
+
+/**
+ * Wort und Imposter einer neuen Runde. Mit `allImposterChance` Prozent sind alle Imposter und es gibt kein Wort.
+ * Die Kategorie gibt es auch dann, sonst verriete der fehlende Hinweis auf der Karte die Runde.
+ */
+export function drawRound({ playerKeys, settings, pool, used }) {
+    const everyone = Math.random() * 100 < (settings.allImposterChance || 0);
+    const fresh = pool.filter((word) => !used.includes(word));
+    const candidates = fresh.length > 0 ? fresh : pool;
+    const word = candidates[Math.floor(Math.random() * candidates.length)];
+    const count = everyone ? playerKeys.length : Math.min(settings.imposterCount || 1, maxImposters(playerKeys.length));
+    return {
+        word: everyone ? null : word,
+        categoryName: categoryNameOfWord(word, settings.selectedCategories),
+        imposterKeys: shuffleArray(playerKeys).slice(0, count),
+    };
+}

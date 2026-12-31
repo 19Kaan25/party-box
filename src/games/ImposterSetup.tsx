@@ -5,7 +5,7 @@ import { FIELD, ICON } from '../components/ui';
 import { IMPOSTER_CATEGORIES } from '../constants/gameData';
 import { arrayUnion, db, doc, updateDoc } from '../lib/firestoreBridge';
 import type { LegacyPatch, LobbyView } from '../lib/legacyPatch';
-import { buildWordPool } from './imposterWords';
+import { buildWordPool, maxImposters } from './imposterWords';
 
 const ACCENT = 'bg-emerald-700 text-white';
 const MODE_OPTIONS = [['MULTI', 'Jeder sein Handy'], ['SINGLE', 'Ein Handy']] as const;
@@ -17,7 +17,7 @@ const CATEGORY_OPTIONS = [
 ];
 const MIN_PLAYERS = 3;
 
-interface Settings { imposterCount?: number; selectedCategories?: string[]; imposterHint?: string }
+interface Settings { imposterCount?: number; allImposterChance?: number; selectedCategories?: string[]; imposterHint?: string }
 
 /** Einstellungen beider Imposter-Modi. Mit `roster` (Mitspielerliste) ist es „Ein Handy“. */
 export default function ImposterSetup({ lobby, isHost, people, onSwitchMode, onStart, roster }: {
@@ -35,9 +35,9 @@ export default function ImposterSetup({ lobby, isHost, people, onSwitchMode, onS
     const [draft, setDraft] = useState('');
 
     const mode = roster ? 'SINGLE' : 'MULTI';
-    const max = Math.max(1, people);
+    const max = maxImposters(people);
     const imposterCount = Math.min(settings.imposterCount || 1, max);
-    const allImposters = people > 0 && imposterCount === people;
+    const chance = settings.allImposterChance ?? 0;
     const poolSize = buildWordPool(selected, words).length;
 
     const save = async (patch: LegacyPatch) => {
@@ -59,8 +59,8 @@ export default function ImposterSetup({ lobby, isHost, people, onSwitchMode, onS
 
     let blockReason = null;
     if (people < MIN_PLAYERS) blockReason = `Ihr braucht mindestens ${MIN_PLAYERS} Mitspieler.${roster ? '' : ' Mit „Ein Handy“ könnt ihr Gäste ergänzen.'}`;
-    else if (!allImposters && selected.length === 0) blockReason = 'Wähle mindestens eine Kategorie.';
-    else if (!allImposters && poolSize === 0) blockReason = 'Lege unter „Weitere Regeln“ eigene Wörter an oder wähle eine andere Kategorie.';
+    else if (selected.length === 0) blockReason = 'Wähle mindestens eine Kategorie.';
+    else if (poolSize === 0) blockReason = 'Lege unter „Weitere Regeln“ eigene Wörter an oder wähle eine andere Kategorie.';
 
     return (
         <SetupShell game="IMPOSTER" accent={ACCENT} isHost={isHost} blockReason={blockReason} onStart={onStart}>
@@ -70,7 +70,7 @@ export default function ImposterSetup({ lobby, isHost, people, onSwitchMode, onS
 
             {roster}
 
-            <SetupSection title="Anzahl Imposter" hint={allImposters && 'Alle sind Imposter, es gibt kein Geheimwort.'}>
+            <SetupSection title="Anzahl Imposter">
                 <Stepper label="Anzahl Imposter" value={imposterCount} min={1} max={max} onChange={choose('imposterCount')} />
             </SetupSection>
 
@@ -82,10 +82,20 @@ export default function ImposterSetup({ lobby, isHost, people, onSwitchMode, onS
             </SetupSection>
 
             <MoreRules>
-                <SetupSection title="Der Imposter sieht" hint={allImposters && 'Ohne Geheimwort gibt es keinen Hinweis.'}>
-                    <fieldset disabled={allImposters}>
-                        <Choice options={HINT_OPTIONS} value={settings.imposterHint || 'none'} onChange={choose('imposterHint')} accent={ACCENT} />
-                    </fieldset>
+                <SetupSection title="Zufällig sind alle Imposter" hint="So oft gibt es kein Geheimwort. Das erfahrt ihr erst bei der Auflösung.">
+                    <Stepper
+                        label="Zufällig sind alle Imposter"
+                        value={chance}
+                        min={0}
+                        max={95}
+                        step={5}
+                        text={chance ? `${chance} %` : 'Aus'}
+                        onChange={choose('allImposterChance')}
+                    />
+                </SetupSection>
+
+                <SetupSection title="Der Imposter sieht">
+                    <Choice options={HINT_OPTIONS} value={settings.imposterHint || 'none'} onChange={choose('imposterHint')} accent={ACCENT} />
                 </SetupSection>
 
                 <SetupSection

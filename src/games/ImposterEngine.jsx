@@ -8,12 +8,10 @@ import ImposterSetup from './ImposterSetup';
 import {
     buildWordPool,
     calculateImposterPoints,
-    categoryNameOfWord,
     chooseImposterVoteTarget,
-    confirmAllImposters,
+    drawRound,
     resolveImposterVote,
 } from './imposterWords';
-import { shuffleArray } from '../utils/helpers';
 
 export default function ImposterEngine({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby }) {
     const { gameState, players, id: lobbyCode, customImposterWords = [], usedImposterWords = [] } = lobby;
@@ -58,29 +56,22 @@ export default function ImposterEngine({ lobby, user, isHost, db, updateLobbySta
 
     const startGame = async () => {
         if (!isHost) return;
-        const count = Math.min(Math.max(1, settings.imposterCount || 1), players.length);
-        const everyPlayerIsImposter = count === players.length;
-        if (everyPlayerIsImposter && !confirmAllImposters(count)) return;
-        const fullPool = buildWordPool(settings.selectedCategories, customImposterWords);
-        const availableWords = fullPool.filter((word) => !usedImposterWords.includes(word));
-        const poolToUse = availableWords.length > 0 ? availableWords : fullPool;
-        const secretWord = everyPlayerIsImposter
-            ? null
-            : poolToUse[Math.floor(Math.random() * poolToUse.length)];
-        const shuffledPlayers = shuffleArray(players.map((player) => player.id));
-        const imposterIds = shuffledPlayers.slice(0, count);
+        const { word, categoryName, imposterKeys } = drawRound({
+            playerKeys: players.map((player) => player.id),
+            settings,
+            pool: buildWordPool(settings.selectedCategories, customImposterWords),
+            used: usedImposterWords,
+        });
         const starterId = players[Math.floor(Math.random() * players.length)].id;
 
         await updateLobbyStatus('GAME_IN_PROGRESS', 'IMPOSTER', {
-            ...(secretWord && { usedImposterWords: arrayUnion(secretWord) }),
+            ...(word && { usedImposterWords: arrayUnion(word) }),
             gameState: {
                 ...gameState,
                 phase: 'ROLE_REVEAL',
-                word: secretWord,
-                categoryName: secretWord
-                    ? categoryNameOfWord(secretWord, settings.selectedCategories)
-                    : null,
-                imposters: imposterIds,
+                word,
+                categoryName,
+                imposters: imposterKeys,
                 participants: players.map(({ id, name, globalScore }) => ({ id, name, globalScore })),
                 starterId,
                 votes: {},
@@ -185,9 +176,7 @@ export default function ImposterEngine({ lobby, user, isHost, db, updateLobbySta
                             <div className="animate-in zoom-in-50">
                                 <VenetianMask size={80} className="text-red-500 mb-4 mx-auto" />
                                 <h3 className="text-4xl font-black text-red-500 uppercase tracking-tighter">IMPOSTER</h3>
-                                {allImposters ? (
-                                    <p className="text-slate-300 mt-4 px-4 text-sm font-medium">In dieser Runde gibt es kein Geheimwort.</p>
-                                ) : (settings.imposterHint || 'none') === 'category' ? (
+                                {(settings.imposterHint || 'none') === 'category' ? (
                                     <>
                                         <p className="text-slate-400 text-sm mt-4">Kategorie:</p>
                                         <div className="text-xl font-black text-white mt-1 bg-slate-900 px-4 py-2 rounded-xl border border-red-500/30">

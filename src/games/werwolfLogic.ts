@@ -60,7 +60,8 @@ export function setupBlock({ people, hasNarrator, roleCounts }: { people: number
     if (!hasNarrator) return 'Bestimme einen Erzähler.';
     if (total !== people - 1) return `Verteile genau ${people - 1} Rollen (aktuell ${total}).`;
     if (!roleCounts.WERWOLF) return 'Ohne Werwolf gibt es nichts zu jagen.';
-    return roleCounts.WERWOLF === total ? 'Mindestens eine Person muss zum Dorf gehören.' : null;
+    // Gleichstand reicht den Wölfen schon zum Sieg (checkWinner).
+    return roleCounts.WERWOLF >= total - roleCounts.WERWOLF ? 'Zu viele Werwölfe: Es müssen weniger sein als alle anderen zusammen.' : null;
 }
 
 export const newGame = (playerState: Record<string, PlayerState>): Game => ({

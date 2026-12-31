@@ -287,10 +287,10 @@ describe.each(['MULTI', 'SINGLE'])('Rollen in beiden Modi: %s', (mode) => {
         expect(rolesOf(multi ?? sd!.game)).toEqual(['DORFBEWOHNER', 'DORFBEWOHNER', 'HEXE', 'WERWOLF']);
     });
 
-    test('nur Werwölfe: gesperrt mit Grund', () => {
+    test('zu viele Werwölfe: gesperrt mit Grund', () => {
         open(ABCD, { WERWOLF: 3 });
         expect(button('Spiel starten')).toBeDisabled();
-        expect(screen.getByText(/Dorf gehören/)).toBeInTheDocument();
+        expect(screen.getByText(/Zu viele Werwölfe/)).toBeInTheDocument();
     });
 
     test('ein Tipp auf den schon gewählten Modus ändert nichts', async () => {
