@@ -77,3 +77,7 @@ export function calculateImposterPoints(playerKeys = [], imposterKeys = [], vote
 
     return points;
 }
+
+/** Alle Imposter gibt es nie still: Das passiert auch, wenn jemand geht und die eingestellte Anzahl stehen bleibt. */
+export const confirmAllImposters = (count) =>
+    window.confirm(`Alle ${count} Mitspieler wären Imposter, es gibt dann kein Geheimwort. Trotzdem starten?`);

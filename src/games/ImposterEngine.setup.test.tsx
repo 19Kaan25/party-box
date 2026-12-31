@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { IMPOSTER_CATEGORIES } from '../constants/gameData';
 import { createInitialGameState } from '../constants/gameSetup';
 import type { LobbyView } from '../lib/legacyPatch';
-import { buttonNear, renderEngine } from '../test/engineHarness';
+import { renderEngine } from '../test/engineHarness';
 import type { RosterEntry } from '../utils/roster';
 import ImposterEngine from './ImposterEngine';
 
@@ -24,9 +24,9 @@ function open(mode: Mode, names = ABC, settings: object = {}, lobby: Partial<Lob
 }
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const tap = (name: string | RegExp) => userEvent.click(button(name));
-const start = () => button(/starten/);
-const more = () => button(/Imposter.*(mehr|erhöhen)$/);
-const fewer = () => button(/Imposter.*(weniger|verringern)$/);
+const start = () => button('Spiel starten');
+const more = () => button('Anzahl Imposter erhöhen');
+const fewer = () => button('Anzahl Imposter verringern');
 const ownWord = () => screen.getByPlaceholderText(/Wort hinzufügen/);
 
 /** Was der Start festlegt, für beide Modi in einer Form. */
@@ -91,6 +91,7 @@ describe.each<Mode>(['MULTI', 'SINGLE'])('Beide Modi: %s', (mode) => {
         const game = open(mode, ABC, { imposterCount: 5, selectedCategories: [] });
         expect(button(/^Kategorie/)).toBeDisabled();
         expect(button(/^Nichts/)).toBeDisabled();
+        window.confirm = () => true;
         await userEvent.click(start());
         expect(started(game)).toMatchObject({ word: null, category: null });
         expect([...started(game).imposters].sort()).toEqual(['a', 'b', 'c']);
@@ -128,6 +129,68 @@ describe.each<Mode>(['MULTI', 'SINGLE'])('Beide Modi: %s', (mode) => {
         await userEvent.clear(ownWord());
         await userEvent.type(ownWord(), `${'x'.repeat(45)}{Enter}`);
         expect(game.lobby().customImposterWords).toEqual(['Zebra', 'x'.repeat(40)]);
+    });
+
+    test('sind durch Weggehen alle Imposter, fragt der Start nach', async () => {
+        const game = open(mode, [...ABC, 'Dana'], { imposterCount: 3 });
+        if (mode === 'MULTI') game.setPlayers(ABC); else await tap('Dana spielt nicht mit');
+        const before = game.patches.length;
+        const ask = vi.fn(() => false);
+        window.confirm = ask;
+        await userEvent.click(start());
+        expect(ask).toHaveBeenCalledWith(expect.stringMatching(/Alle 3 .*Imposter/));
+        expect(game.patches).toHaveLength(before);
+        ask.mockReturnValue(true);
+        await userEvent.click(start());
+        expect(started(game).imposters).toHaveLength(3);
+    });
+
+    test('gibt es Unschuldige, startet die Runde ohne Nachfrage', async () => {
+        const ask = vi.fn(() => false);
+        window.confirm = ask;
+        const game = open(mode, ABC, { imposterCount: 2 });
+        await userEvent.click(start());
+        expect(ask).not.toHaveBeenCalled();
+        expect(started(game).imposters).toHaveLength(2);
+    });
+
+    test('ein eigenes Wort wählt die Kachel „Eigene Wörter“ mit, abwählen geht danach weiterhin', async () => {
+        const game = open(mode);
+        expect(button(/^Eigene Wörter/)).toHaveAttribute('aria-pressed', 'false');
+        await userEvent.type(ownWord(), 'Zebra{Enter}');
+        expect(button(/^Eigene Wörter/)).toHaveAttribute('aria-pressed', 'true');
+        expect(game.lobby().gameState.settings).toMatchObject({ selectedCategories: ['orte', 'custom'] });
+        expect(screen.getByText('Kategorien (48 Wörter)')).toBeInTheDocument();
+        await tap(/^Eigene Wörter/);
+        expect(screen.getByText('Kategorien (47 Wörter)')).toBeInTheDocument();
+        expect(screen.getByText(/zählen erst/)).toBeInTheDocument();
+    });
+
+    test('eigene Wörter löschen, das letzte sperrt den Start, wenn sonst nichts gewählt ist', async () => {
+        const game = open(mode, ABC, { selectedCategories: ['custom'] }, { customImposterWords: ['Zebra', 'Yak'] });
+        await tap('Wort Zebra löschen');
+        expect(game.lobby().customImposterWords).toEqual(['Yak']);
+        expect(start()).toBeEnabled();
+        await tap('Wort Yak löschen');
+        expect(start()).toBeDisabled();
+        expect(screen.getByText(/„Weitere Regeln“ eigene Wörter/)).toBeInTheDocument();
+    });
+
+    test('alle Kategorien auf einmal an und aus', async () => {
+        const game = open(mode);
+        await tap('Alle');
+        expect(game.last()).toEqual({ 'gameState.settings.selectedCategories': [...Object.keys(IMPOSTER_CATEGORIES), 'custom'] });
+        await tap('Keine');
+        expect(game.last()).toEqual({ 'gameState.settings.selectedCategories': [] });
+        expect(start()).toBeDisabled();
+    });
+
+    test('ein Tipp auf den schon gewählten Modus ändert nichts', async () => {
+        const game = open(mode);
+        const current = button(mode === 'MULTI' ? 'Jeder sein Handy' : 'Ein Handy');
+        expect(current).toHaveAttribute('aria-pressed', 'true');
+        await userEvent.click(current);
+        expect(game.patches).toEqual([]);
     });
 });
 
@@ -176,14 +239,14 @@ describe('Ein Handy', () => {
 
     test('Mitspieler herausnehmen, wieder aufnehmen und umsortieren', async () => {
         const game = open('SINGLE', [...ABC, 'Dana']);
-        await userEvent.click(buttonNear('Ben', 'Spielt nicht mit'));
+        await userEvent.click(button('Ben spielt nicht mit'));
         expect(names(game)).toEqual(['Anna', 'Cem', 'Dana']);
         await tap('Ben');
         expect(roster(game)[3]).toEqual({ key: 'b', name: 'Ben', userId: 'b' });
-        await userEvent.click(buttonNear('Ben', 'Nach oben'));
-        await userEvent.click(buttonNear('Cem', 'Nach unten'));
+        await userEvent.click(button('Ben nach oben'));
+        await userEvent.click(button('Cem nach unten'));
         expect(names(game)).toEqual(['Anna', 'Ben', 'Cem', 'Dana']);
-        expect(buttonNear('Dana', 'Nach unten')).toBeDisabled();
+        expect(button('Dana nach unten')).toBeDisabled();
     });
 
     test('die Grenze der Imposter richtet sich nach der Liste, nicht nach der Lobby', async () => {
@@ -245,7 +308,25 @@ test('Ein Handy: Mitspieler können auch per Tastatur nicht starten', async () =
     const game = renderEngine(ImposterEngine, {
         names, uid: 'b', gameState: { ...gameState, settings: { ...gameState.settings, mode: 'SINGLE' }, sd: { step: 'SETUP', roster } },
     });
-    const start = screen.queryByRole('button', { name: /^Runde starten/ });
-    if (start) { start.focus(); await userEvent.keyboard('{Enter}'); }
+    expect(screen.queryByRole('button', { name: /starten/ })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Enter}');
+    expect(game.patches).toEqual([]);
+});
+
+test('Nächste Runde fragt ebenfalls nach, wenn nach einem Weggang alle Imposter wären', async () => {
+    const settings = { ...(initial.settings as object), imposterCount: 3 };
+    const game = renderEngine(ImposterEngine, {
+        names: ABC, gameState: { phase: 'RESULT', settings, imposters: ['a', 'b', 'c'], word: 'Zoo', summary: {} },
+    });
+    await tap('Nächste Runde');
+    expect(game.patches).toEqual([]);
+    window.confirm = () => true;
+    await tap('Nächste Runde');
+    expect(game.lobby().gameState).toMatchObject({ phase: 'ROLE_REVEAL', word: null });
+});
+
+test('Ein Handy: Mitspieler können nichts verstellen', async () => {
+    const game = open('SINGLE', ABC, { imposterCount: 2 }, { customImposterWords: ['Zebra'] }, 'b');
+    for (const each of screen.getAllByRole('button')) await userEvent.click(each);
     expect(game.patches).toEqual([]);
 });
