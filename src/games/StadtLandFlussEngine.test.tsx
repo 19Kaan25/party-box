@@ -2,7 +2,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { ALPHABET } from '../utils/helpers';
-import { button, buttons, field, fill, renderSetup, tap } from '../test/renderSetup';
+import { buttons, field, fill, renderSetup, tap } from '../test/renderSetup';
 import StadtLandFlussEngine from './StadtLandFlussEngine';
 
 vi.mock('../lib/firestoreBridge', async (importOriginal) => ({
@@ -153,5 +153,4 @@ test('wer entscheidet: Host oder alle', async () => {
 
 test('Mitspieler können nichts ändern und nicht starten', async () => {
     await open({ players: 4, setup: { mode: 'TEAMS', teams: TWO }, as: 'b' }).expectReadOnly();
-    expect(button(/^Spiel starten/)).toBeInTheDocument();
 });

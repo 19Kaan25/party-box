@@ -11,6 +11,9 @@ vi.mock('../lib/firestoreBridge', async (importOriginal) => ({
 const open = (options: Parameters<typeof renderSetup>[1]) => renderSetup(ActivityEngine, options);
 const TWO = { red: ['a', 'b'], blue: ['c', 'd'] };
 const ALL_CATEGORIES = ['zuhause', 'essen', 'berufe', 'unterwegs', 'tiere', 'natur', 'sport_spiele', 'freizeit'];
+// Der zweite Name ist der des gemeinsamen Steppers aus SetupShell.
+const LESS = /weniger überspringen|überspring.* verringern/i;
+const MORE = /mehr überspringen|überspring.* erhöhen/i;
 
 beforeEach(() => localStorage.setItem('activity-intro-v1', '1'));
 
@@ -128,11 +131,11 @@ describe('Einstellungen', () => {
 
     test('Überspringen: 0 bis 99 oder unbegrenzt, das Budget bekommt jedes Team', async () => {
         const game = open({ players: 4, setup: { teams: TWO, skips: 1 } });
-        await tap('Einmal weniger überspringen');
-        expect(button('Einmal weniger überspringen')).toBeDisabled();
+        await tap(LESS);
+        expect(button(LESS)).toBeDisabled();
         expect((await game.start())!.skipsLeft).toEqual({ red: 0, blue: 0 });
         await tap(/Unbegrenzt/);
-        expect(button('Einmal mehr überspringen')).toBeDisabled();
+        expect(button(MORE)).toBeDisabled();
         expect((await game.start())!.skipsLeft).toEqual({ red: -1, blue: -1 });
         await tap(/Unbegrenzt/);
         expect(game.saved().skips).toBe(2);
@@ -140,9 +143,9 @@ describe('Einstellungen', () => {
 
     test('Überspringen: bei 99 ist Schluss', async () => {
         const game = open({ players: 4, setup: { skips: 98 } });
-        await tap('Einmal mehr überspringen');
+        await tap(MORE);
         expect(game.saved().skips).toBe(99);
-        expect(button('Einmal mehr überspringen')).toBeDisabled();
+        expect(button(MORE)).toBeDisabled();
     });
 
     test('Kategorien: abwählen, ohne eine einzige kein Start', async () => {

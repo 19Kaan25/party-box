@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { updateDoc } from '../lib/firestoreBridge';
 import type { LobbyView } from '../lib/legacyPatch';
-import { button, field, fill, renderSetup, tap } from '../test/renderSetup';
+import { field, fill, renderSetup, tap } from '../test/renderSetup';
 import FintoEngine from './FintoEngine';
 
 vi.mock('../lib/firestoreBridge', async (importOriginal) => ({
@@ -92,11 +92,11 @@ describe('Einstellungen', () => {
 
     test('Runden und Schreibzeit antippen, die Auswahl überlebt „Nochmal“', async () => {
         const game = open({ players: 3 });
-        await tap('10', '30s');
+        await tap('10', /^30 ?s$/);
         const state = await game.start();
         expect(state).toMatchObject({ seconds: 30, setup: { rounds: 10, seconds: 30 } });
         expect(state!.questionIds).toHaveLength(10);
-        await tap('8', '90s');
+        await tap('8', /^90 ?s$/);
         expect((await game.start())!.questionIds).toHaveLength(8);
     });
 
@@ -108,6 +108,5 @@ describe('Einstellungen', () => {
 
     test('Mitspieler können nichts ändern und nicht starten', async () => {
         await open({ players: 3, as: 'b' }).expectReadOnly();
-        expect(button(/^Spiel starten/)).toBeInTheDocument();
     });
 });

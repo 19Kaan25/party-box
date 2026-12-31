@@ -198,7 +198,8 @@ describe('Auf Fernseher spielen', () => {
         const game = open({ players: 4, setup: TV });
         await userEvent.click(buttons('Spielt nicht mit')[1]);
         expect(membersOf(await game.start())).toEqual(['a', 'd']);
-        const back = buttons('Cem').find((b) => !b.closest('[role="group"]'))!; // die anderen beiden wählen ein Gerät
+        const devices = [inGroup('Fernseher-Handy', 'Cem'), inGroup('Moderator-Handy', 'Cem')];
+        const back = buttons('Cem').find((b) => !devices.includes(b))!;
         await userEvent.click(back);
         expect((await game.start())!.order).toEqual(['a', 'd', 'c']);
         await tap('Handy wird weitergegeben');
