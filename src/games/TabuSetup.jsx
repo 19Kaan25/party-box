@@ -74,7 +74,7 @@ export default function TabuSetup({ players, setup: rawSetup, isHost, updateSetu
                 {players.length >= MIN_TEAM_PLAYERS && <Choice options={MODE_OPTIONS} value={setup.mode} onChange={choose('mode')} accent={ACCENT} />}
             </SetupSection>
 
-            {!solo && <TeamSection players={players} layout={layout} isHost={isHost} updateSetup={updateSetup} accent={`${ACCENT} border-cyan-600`} box={SetupSection} />}
+            {!solo && <TeamSection players={players} layout={layout} isHost={isHost} updateSetup={updateSetup} accent={ACCENT} />}
 
             <SetupSection title="Rundenzeit">
                 <Choice options={SECOND_OPTIONS.map((s) => [s, `${s} s`])} value={setup.seconds} onChange={choose('seconds')} accent={ACCENT} />

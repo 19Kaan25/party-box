@@ -1,9 +1,9 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { ChevronDown, Minus, Plus, Square, SquareCheck } from 'lucide-react';
 import { GAMES } from '../constants/games';
 
 /** Rahmen der Spieleinstellungen: Spielname oben, Startknopf mit Hinweis immer sichtbar unten. */
-export default function SetupShell({ game, accent, isHost, blockReason, onStart, children }: {
+export default function SetupShell({ game, accent, isHost, blockReason, onStart, everyone, children }: {
     game: string;
     /** Farbe des Spiels für den Startknopf, dieselbe wie bei `Choice`. */
     accent: string;
@@ -11,6 +11,8 @@ export default function SetupShell({ game, accent, isHost, blockReason, onStart,
     /** Was zum Starten noch fehlt. */
     blockReason?: string | null;
     onStart: () => void;
+    /** Was auch Mitspieler bedienen dürfen, zum Beispiel Spielhilfe oder eigenes Team. Alles andere ist für sie gesperrt. */
+    everyone?: ReactNode;
     children: ReactNode;
 }) {
     const info = GAMES.find((g) => g.key === game)!;
@@ -22,6 +24,7 @@ export default function SetupShell({ game, accent, isHost, blockReason, onStart,
                     <span className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${info.tile} ${info.ink}`}><info.icon size={26} /></span>
                     {info.title}
                 </h2>
+                {everyone}
                 <fieldset disabled={!isHost} className="min-w-0 divide-y divide-slate-800">{children}</fieldset>
             </div>
             <div className="sticky bottom-0 z-30 border-t border-slate-700 bg-slate-900 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
@@ -128,14 +131,52 @@ export function AllOrNone<T extends string | number>({ all, value, onChange }: {
     );
 }
 
-export function Stepper({ value, min, max, step = 1, onChange, label }: {
+/** Sekunden: gängige Werte zum Antippen oder eine eigene Zahl. Gespeichert wird nur, was zwischen `min` und `max` liegt. */
+export function SecondsChoice({ options, value, min, max, onChange, accent }: {
+    options: number[]; value: number; min: number; max: number; onChange: (next: number) => void; accent: string;
+}) {
+    const custom = !options.includes(value);
+    const [draft, setDraft] = useState<string | null>(null); // nur während des Tippens
+    return (
+        <div className="flex flex-wrap gap-2">
+            <Choice options={options.map((s) => [s, `${s} s`] as const)} value={value} onChange={onChange} accent={accent} />
+            <label className={`flex min-h-11 items-center gap-2 rounded-xl py-1 pl-4 pr-3 font-medium ${custom ? accent : 'bg-slate-800 text-slate-300'}`}>
+                Eigene
+                <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={String(max).length}
+                    aria-label={`Eigene Zeit in Sekunden, ${min} bis ${max}`}
+                    placeholder={`${min}–${max}`}
+                    value={draft ?? (custom ? value : '')}
+                    onChange={(e) => {
+                        const text = e.target.value.replace(/\D/g, '');
+                        setDraft(text);
+                        if (+text >= min && +text <= max) onChange(+text);
+                    }}
+                    onBlur={() => {
+                        const next = Math.max(min, Math.min(max, Number(draft)));
+                        if (draft && next !== value) onChange(next);
+                        setDraft(null);
+                    }}
+                    className="w-20 rounded-lg bg-slate-950 px-2 py-1.5 text-center text-base text-white placeholder:text-slate-400"
+                />
+                s
+            </label>
+        </div>
+    );
+}
+
+export function Stepper({ value, min, max, step = 1, onChange, label, text = value }: {
     value: number; min: number; max: number; step?: number; onChange: (next: number) => void; label: string;
+    /** Anzeige statt der Zahl, zum Beispiel „∞“. */
+    text?: ReactNode;
 }) {
     const button = `flex size-11 items-center justify-center rounded-xl bg-slate-800 enabled:hover:bg-slate-700 disabled:text-slate-500 ${PRESS}`;
     return (
         <div className="flex items-center gap-2">
             <button type="button" onClick={() => onChange(Math.max(min, value - step))} disabled={value <= min} aria-label={`${label} verringern`} className={button}><Minus size={18} /></button>
-            <span className="w-12 text-center text-xl font-bold tabular-nums">{value}</span>
+            <span className="w-12 text-center text-xl font-bold tabular-nums">{text}</span>
             <button type="button" onClick={() => onChange(Math.min(max, value + step))} disabled={value >= max} aria-label={`${label} erhöhen`} className={button}><Plus size={18} /></button>
         </div>
     );
