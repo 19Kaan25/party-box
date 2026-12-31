@@ -99,16 +99,14 @@ export default function JeopardySetup({ players, me, setup: rawSetup, isHost, up
                     >
                         <Choice options={HAND_OVER_OPTIONS} value={setup.handOver} onChange={choose('handOver')} accent={ACCENT} />
                     </SetupSection>
-                    <div className="py-5">
-                        <RosterPanel
-                            roster={fullRoster.filter((r) => !benched(r.userId))}
-                            players={players.filter((p) => !benched(p.id))}
-                            myUserId={me}
-                            onChange={changeRoster}
-                            hint={solo ? 'In dieser Reihenfolge seid ihr dran.' : 'Die Reihenfolge der Teams wird ausgelost.'}
-                            badgeOf={(r: RosterEntry) => (r.userId && r.userId === setup.tvId ? 'Fernseher-Handy' : r.userId && r.userId === setup.moderatorId ? 'Moderator-Handy' : null)}
-                        />
-                    </div>
+                    <RosterPanel
+                        roster={fullRoster.filter((r) => !benched(r.userId))}
+                        players={players.filter((p) => !benched(p.id))}
+                        myUserId={me}
+                        onChange={changeRoster}
+                        hint={solo ? 'In dieser Reihenfolge seid ihr dran.' : 'Die Reihenfolge der Teams wird ausgelost.'}
+                        badgeOf={(r: RosterEntry) => (r.userId && r.userId === setup.tvId ? 'Fernseher-Handy' : r.userId && r.userId === setup.moderatorId ? 'Moderator-Handy' : null)}
+                    />
                 </>
             ) : (
                 <>
