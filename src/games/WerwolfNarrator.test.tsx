@@ -4,17 +4,17 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import WerwolfNarrator from './WerwolfNarrator';
-import { newGame, type Game, type Role } from './werwolfLogic';
+import { newGame, type Game, type Role, type Rules } from './werwolfLogic';
 
-const RULES = { witchSelfHeal: true };
+const RULES: Rules = { witchSelfHeal: true };
 const ROLES: Record<string, Role> = { Wolf: 'WERWOLF', Susi: 'SEHERIN', Hexe: 'HEXE', Jan: 'JAEGER', Vera: 'DORFBEWOHNER', Theo: 'DORFBEWOHNER' };
 
-function Holder({ roles, from, phones }: { roles: Record<string, Role>; from?: Partial<Game>; phones?: boolean }) {
+function Holder({ roles, from, phones, rules }: { roles: Record<string, Role>; from?: Partial<Game>; phones?: boolean; rules?: Partial<Rules> }) {
     const [game, setGame] = useState(() => ({ ...newGame(Object.fromEntries(
         Object.entries(roles).map(([k, role]) => [k, { role, alive: true, inLove: false, deathReason: null }]),
     )), ...from }));
     if (game.over) return <p>Sieger: {game.winner}</p>;
-    return <WerwolfNarrator actors={Object.keys(roles).map((k) => ({ key: k, name: k }))} game={game} rules={RULES} onGame={setGame} phones={phones} />;
+    return <WerwolfNarrator actors={Object.keys(roles).map((k) => ({ key: k, name: k }))} game={game} rules={{ ...RULES, ...rules }} onGame={setGame} phones={phones} />;
 }
 const tap = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 /** Einführung überspringen, alle schlafen ein. */
@@ -314,4 +314,43 @@ test('Hexe ist selbst das Opfer und darf sich nicht heilen: Der Erzähler sieht,
     render(<WerwolfNarrator actors={Object.keys(roles).map((k) => ({ key: k, name: k }))} game={game} rules={{ witchSelfHeal: false }} onGame={() => {}} />);
     expect(screen.queryByRole('button', { name: 'Hexe retten' })).not.toBeInTheDocument();
     expect(screen.getByText(/darf sich nicht selbst retten/)).toBeInTheDocument();
+});
+
+describe('Sonderregeln', () => {
+    test('Seherin sieht die genaue Rolle: keine Daumen, der Erzähler zeigt ihr den Bildschirm', async () => {
+        render(<Holder roles={ROLES} rules={{ seerExactRole: true }} />);
+        await tap('Rollen erklären');
+        expect(screen.queryByText(/Daumen/)).not.toBeInTheDocument();
+        await tap('Weiter'); await tap('Alle schlafen');
+        expect(screen.getByText('Ich zeige dir ihre Rolle.')).toBeInTheDocument();
+        await tap('Jan');
+        expect(screen.getByText('Jäger')).toBeInTheDocument();
+        expect(screen.getByText('Zeig ihr stumm diesen Bildschirm.')).toBeInTheDocument();
+        expect(screen.queryByText(/Daumen/)).not.toBeInTheDocument();
+    });
+
+    const NIGHT = { stepIndex: 2, wolfVictim: 'Vera' };   // Seherin und Wolf waren schon dran
+    const has = (name: string) => screen.queryByRole('button', { name }) !== null;
+
+    test('ohne die Regel darf die Hexe retten und vergiften', async () => {
+        render(<Holder roles={ROLES} from={NIGHT} />);
+        await tap('Vera retten');
+        expect(has('Gift einsetzen')).toBe(true);
+    });
+
+    test('nur ein Trank pro Nacht, egal welcher zuerst kommt; „Zurück“ gibt ihn wieder frei', async () => {
+        render(<Holder roles={ROLES} from={NIGHT} rules={{ witchOnePotion: true }} />);
+        const spoken = () => screen.getByRole('region', { name: 'Vorlesen' }).textContent;
+        const before = spoken();
+        await tap('Vera retten');
+        expect(has('Gift einsetzen')).toBe(false);
+        expect(screen.getByText(/nur ein Trank pro Nacht/)).toBeInTheDocument();
+        expect(spoken()).toBe(before);
+        await tap('Zurück');
+        await tap('Gift einsetzen'); await tap('Theo'); await tap('Theo vergiften');
+        expect(has('Vera retten')).toBe(false);
+        await tap('Weiter');
+        expect(screen.getByText(/^Vera ist gestorben/)).toBeInTheDocument();
+        expect(screen.getByText(/^Theo ist gestorben/)).toBeInTheDocument();
+    });
 });

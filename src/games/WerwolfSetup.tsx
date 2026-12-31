@@ -2,14 +2,17 @@ import type { ReactNode } from 'react';
 import { Info, Sparkles } from 'lucide-react';
 import SetupShell, { Choice, MoreRules, SetupSection, Stepper } from '../components/SetupShell';
 import { SECONDARY } from '../components/ui';
-import { WERWOLF_ROLES } from '../constants/gameData';
-import { roleMax, totalRoles, type Role, type RoleCounts, type Rules } from './werwolfLogic';
+import { roleMax, totalRoles, type RoleCounts, type Rules } from './werwolfLogic';
+import { ROLES, roleInfo } from './werwolfRoles';
 
 const ACCENT = 'bg-indigo-600 text-white';
 const MODE_OPTIONS = [['MULTI', 'Jeder sein Handy'], ['SINGLE', 'Ein Handy']] as const;
 const VOTE_OPTIONS = [[false, 'In echt'], [true, 'Am Handy']] as const;
-const RULE_OPTIONS = [['witchSelfHeal', 'Hexe darf sich selbst heilen']] as const;
-const ROLES = Object.values(WERWOLF_ROLES) as { id: Role; name: string; color: string; short: string; from?: number }[];
+const RULE_OPTIONS = [
+    ['witchSelfHeal', 'Hexe darf sich selbst heilen'],
+    ['witchOnePotion', 'Hexe darf nur einen Trank pro Nacht nehmen'],
+    ['seerExactRole', 'Seherin sieht die genaue Rolle'],
+] as const;
 
 /** Einstellungen beider Werwolf-Modi. Mit `single` ist es „Ein Handy“, nur dort gibt es eine Mitspielerliste. */
 export default function WerwolfSetup({ isHost, people, myKey, narratorKey, onNarrator, roleCounts, autoRoles, onRoles, blockReason, rules, onRules, onSwitchMode, onStart, single }: {
@@ -61,7 +64,7 @@ export default function WerwolfSetup({ isHost, people, myKey, narratorKey, onNar
                     </button>
                 )}
                 <ul className="space-y-2">
-                    {ROLES.map((role) => (
+                    {Object.values(ROLES).map((role) => (
                         <li key={role.id} className="flex items-start justify-between gap-3">
                             {/* details statt Knopf: Die Einstellungen sind für Mitspieler gesperrt, erklären lassen dürfen sie sich trotzdem. */}
                             <details className="min-w-0 flex-1">
@@ -69,7 +72,7 @@ export default function WerwolfSetup({ isHost, people, myKey, narratorKey, onNar
                                     <span className={`font-bold ${role.color}`}>{role.name}</span>
                                     <Info size={18} aria-hidden className="shrink-0 text-slate-400" />
                                 </summary>
-                                <p className="pb-2 text-slate-300">{role.short}</p>
+                                <p className="pb-2 text-slate-300">{roleInfo(role.id, rules).short}</p>
                                 {role.from && <p className="pb-2 text-sm text-slate-400">Empfohlen ab {role.from} Mitspielern</p>}
                             </details>
                             <Stepper
@@ -95,7 +98,7 @@ export default function WerwolfSetup({ isHost, people, myKey, narratorKey, onNar
                     <Choice
                         options={RULE_OPTIONS}
                         value={RULE_OPTIONS.map(([key]) => key).filter((key) => rules[key])}
-                        onChange={(on: string[]) => onRules({ ...rules, witchSelfHeal: on.includes('witchSelfHeal') })}
+                        onChange={(on: string[]) => onRules({ ...rules, ...Object.fromEntries(RULE_OPTIONS.map(([key]) => [key, on.includes(key)])) })}
                         accent={ACCENT}
                     />
                 </SetupSection>

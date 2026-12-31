@@ -2,14 +2,15 @@ import { useState } from 'react';
 import { Heart, Loader2, Moon, Skull, Sun, Target } from 'lucide-react';
 import WerwolfBallot from './WerwolfBallot';
 import { HoldRoleCard } from './WerwolfRoleCard';
-import { REASONS, hunterShot, visibleDead, voters, type Game, type Votes } from './werwolfLogic';
+import { REASONS, hunterShot, visibleDead, voters, type Game, type Rules, type Votes } from './werwolfLogic';
 
 /** „Jeder sein Handy“: was Mitspieler ohne Erzähler-Rolle sehen. Neuigkeiten erst, wenn der Erzähler sie angesagt hat. */
-export default function WerwolfPlayer({ me, people, game, onGame, votes, onVote }: {
+export default function WerwolfPlayer({ me, people, game, rules, onGame, votes, onVote }: {
     me: string;
     /** Alle mit Rolle, die noch in der Lobby sind. */
     people: { key: string; name: string }[];
     game: Game;
+    rules: Rules;
     onGame: (next: Game) => Promise<void>;
     votes?: Votes;
     /** null = Enthaltung */
@@ -111,7 +112,7 @@ export default function WerwolfPlayer({ me, people, game, onGame, votes, onVote 
                     <p className="mt-3 text-slate-300">Verrate nichts und stimme nicht mehr ab. Nachts bleiben die Augen zu.</p>
                 </div>
             ) : (
-                <HoldRoleCard label="Deine Rolle" role={mine.role}>
+                <HoldRoleCard label="Deine Rolle" role={mine.role} rules={rules}>
                     {wolves.length > 0 && <p className="text-lg font-bold">{mine.role === 'WERWOLF' ? 'Auch Werwolf' : wolves.length > 1 ? 'Werwölfe' : 'Werwolf'}: {names(wolves)}</p>}
                     {lovers.length > 0 && (
                         <div>

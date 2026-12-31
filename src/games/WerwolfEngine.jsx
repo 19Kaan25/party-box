@@ -144,7 +144,7 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
         return (
             <div className={`min-h-dvh text-white ${game.isDay ? 'bg-orange-950' : 'bg-slate-950'}`}>
                 <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} absolute={true} hideHostButton={true} />
-                <WerwolfPlayer me={user.uid} people={actors} game={game} onGame={saveGame}
+                <WerwolfPlayer me={user.uid} people={actors} game={game} rules={rules} onGame={saveGame}
                     votes={gameState.votes}
                     onVote={(key) => updateDoc(doc(db, 'lobbies', lobbyCode), { [`gameState.votes.${user.uid}`]: { ballot: game.ballot.id, key } })}
                 />

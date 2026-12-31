@@ -15,6 +15,8 @@ vi.mock('../lib/firestoreBridge', async (importOriginal) => ({
 }));
 
 const FIVE = ['Anna', 'Ben', 'Cem', 'Dana', 'Emil'];
+/** Alle Sonderregeln abgewählt. */
+const OFF = { witchSelfHeal: false, witchOnePotion: false, seerExactRole: false };
 const ROLES = Object.values(WERWOLF_ROLES).map((role) => role.name);
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const tap = (name: string | RegExp) => userEvent.click(button(name));
@@ -155,9 +157,9 @@ describe('Ein Handy', () => {
     test('Sonderregeln: abschaltbar, und sie gelten für die Partie', async () => {
         const game = open(FIVE, { narratorKey: 'd', roleCounts: { WERWOLF: 1, HEXE: 1, AMOR: 1, SEHERIN: 1 } });
         await tap(/^Hexe darf sich selbst heilen/);
-        expect(game.last()).toEqual({ 'gameState.sd.rules': { witchSelfHeal: false } });
+        expect(game.last()).toEqual({ 'gameState.sd.rules': OFF });
         await userEvent.click(start());
-        expect(sd(game).rules).toEqual({ witchSelfHeal: false });
+        expect(sd(game).rules).toEqual(OFF);
     });
 
     test('Start schreibt Liste, Erzähler und Rollen, das Handy geht an die erste Person mit Rolle', async () => {
@@ -294,10 +296,22 @@ describe.each(['MULTI', 'SINGLE'])('Rollen in beiden Modi: %s', (mode) => {
         expect(game.last()).toEqual({ 'gameState.setupRules': { witchSelfHeal: true, phoneVote: true } });
     });
 
+    test('Die beiden neuen Sonderregeln sind aus, bis der Host sie einschaltet, das i erklärt die Rolle dann passend', async () => {
+        open(FIVE);
+        const info = (role: string) => screen.getByLabelText(`Was macht die Rolle ${role}?`).closest('details');
+        for (const name of ['Hexe darf nur einen Trank pro Nacht nehmen', 'Seherin sieht die genaue Rolle']) expect(button(name)).toHaveAttribute('aria-pressed', 'false');
+        expect(info('Seherin')).toHaveTextContent(/Daumen hoch/);
+        await tap('Seherin sieht die genaue Rolle');
+        await tap('Hexe darf nur einen Trank pro Nacht nehmen');
+        expect(info('Seherin')).toHaveTextContent(/genaue Rolle/);
+        expect(info('Seherin')).not.toHaveTextContent(/Daumen/);
+        expect(info('Hexe')).toHaveTextContent(/nur einen Trank pro Nacht/);
+    });
+
     test('Sonderregeln werden im eigenen Modus gespeichert', async () => {
         const game = open(FIVE);
         await tap(/^Hexe darf sich selbst heilen/);
-        const rules = { witchSelfHeal: false };
+        const rules = OFF;
         expect(game.last()).toEqual(mode === 'MULTI' ? { 'gameState.setupRules': rules } : { 'gameState.sd.rules': rules });
     });
 

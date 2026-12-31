@@ -56,6 +56,7 @@ Rollenanzahl muss exakt der Mitspielerzahl entsprechen. Ohne Änderung des Hosts
 - **Nichts verraten:** Rollenkarten haben alle dieselbe Farbe ([WerwolfRoleCard.tsx](../../src/games/WerwolfRoleCard.tsx)), vorgelesene Texte
   hängen nie davon ab, was der Tisch nicht weiß (leere Tränke). So etwas steht im `hint`. Wer wach war, schläft über `closing` ein.
   Texte an die Werwölfe laufen über `pack(einzahl, mehrzahl)`, Rollentexte in `gameData.js` passen für einen wie für mehrere.
+  Angezeigt werden sie immer über `roleInfo` ([werwolfRoles.ts](../../src/games/werwolfRoles.ts)), das sie an die Sonderregeln anpasst.
 - Neue Rolle: `Role` und Text in `gameData.js` (`description` = Karte, `short` = Vorlesen und i), Schritt in `buildNightSteps`, Seite in `pointsFor`.
 - Abstimmung am Handy (`rules.phoneVote`, nur MULTI): Stimmen in `gameState.votes`, Auswertung mit `closeBallot` und `tally`.
 - Opfer sterben erst am Morgen (`nextStep`). Liebespaar- und Jäger-Ketten laufen in `kill` automatisch, ein sterbender

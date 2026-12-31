@@ -1,23 +1,22 @@
 import { useState, type ReactNode } from 'react';
 import { EyeOff } from 'lucide-react';
-import { WERWOLF_ROLES } from '../constants/gameData';
-import type { Role } from './werwolfLogic';
-
-const ROLES = WERWOLF_ROLES as Record<Role, { name: string; description: string }>;
+import type { Role, Rules } from './werwolfLogic';
+import { roleInfo } from './werwolfRoles';
 
 /** Bei jeder Rolle dieselben Farben: Eine rote Karte sähe man vom Nachbarplatz aus. */
-export function RoleFace({ role, children }: { role: Role; children?: ReactNode }) {
+export function RoleFace({ role, rules, children }: { role: Role; rules: Rules; children?: ReactNode }) {
+    const { name, description } = roleInfo(role, rules);
     return (
         <div className="space-y-3">
-            <h3 className="font-display text-3xl font-extrabold text-white">{ROLES[role]?.name}</h3>
-            <p className="text-lg leading-relaxed text-slate-200">{ROLES[role]?.description}</p>
+            <h3 className="font-display text-3xl font-extrabold text-white">{name}</h3>
+            <p className="text-lg leading-relaxed text-slate-200">{description}</p>
             {children}
         </div>
     );
 }
 
 /** Rolle nur, solange der Finger draufliegt: Das Handy liegt sonst offen auf dem Tisch. */
-export function HoldRoleCard({ label, role, children }: { label: string; role: Role; children?: ReactNode }) {
+export function HoldRoleCard({ label, role, rules, children }: { label: string; role: Role; rules: Rules; children?: ReactNode }) {
     const [held, setHeld] = useState(false);
     const hide = () => setHeld(false);
     return (
@@ -35,7 +34,7 @@ export function HoldRoleCard({ label, role, children }: { label: string; role: R
             onContextMenu={(e) => e.preventDefault()}
             className="flex min-h-80 w-full touch-none select-none flex-col items-center justify-center rounded-3xl border-2 border-slate-600 bg-slate-800 p-6 text-center [-webkit-touch-callout:none]"
         >
-            {held ? <RoleFace role={role}>{children}</RoleFace> : (
+            {held ? <RoleFace role={role} rules={rules}>{children}</RoleFace> : (
                 <>
                     <EyeOff size={40} className="mb-4 text-slate-400" />
                     <span className="text-2xl font-bold">{label}</span>

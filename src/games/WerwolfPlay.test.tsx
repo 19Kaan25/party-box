@@ -220,3 +220,11 @@ describe('Abstimmung am Handy', () => {
         expect(screen.queryByRole('button', { name: 'Enthaltung' })).not.toBeInTheDocument();
     });
 });
+
+test('die eigene Karte passt zu den Sonderregeln', () => {
+    play('d', GAME, { setupRules: { ...RULES, seerExactRole: true } });
+    const el = card();
+    fireEvent.pointerDown(el);
+    expect(el).toHaveTextContent(/genaue Rolle/);
+    expect(el).not.toHaveTextContent(/Daumen/);
+});

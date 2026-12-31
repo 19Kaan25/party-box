@@ -17,6 +17,10 @@ export interface PlayerState { role: Role; alive: boolean; inLove: boolean; deat
 export interface Death { key: string; reason: string }
 export interface Rules {
     witchSelfHeal: boolean;
+    /** Retten und Vergiften nicht in derselben Nacht. */
+    witchOnePotion?: boolean;
+    /** Die Seherin sieht die Rolle selbst statt nur „Werwolf oder nicht“. */
+    seerExactRole?: boolean;
     /** Abstimmung am Handy statt in echt, nur bei „Jeder sein Handy“. */
     phoneVote?: boolean;
 }

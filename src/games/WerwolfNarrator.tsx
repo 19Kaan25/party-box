@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Eye, Heart, Moon, Skull, Sun, Undo2, Users, Volume2, X } from 'lucide-react';
-import { WERWOLF_ROLES } from '../constants/gameData';
 import { useWakeLock } from '../hooks/useWakeLock';
 import WerwolfBallot from './WerwolfBallot';
 import { HoldRoleCard } from './WerwolfRoleCard';
+import { ROLES, roleInfo } from './werwolfRoles';
 import WerwolfTimer from './WerwolfTimer';
 import {
     REASONS, announced, attacked, buildNightSteps, chooseLovers, chooseVictim, closeBallot, correct, currentStep, guard, heal, hunterShot, markByRaven, nextStep, openBallot, poison, tally, validVotes, vote, voters, winnerInfo,
@@ -29,7 +29,6 @@ interface Props {
     onAbort?: () => void;
 }
 
-const ROLES = WERWOLF_ROLES as Record<Role, { name: string; color: string; short: string }>;
 /** Was am Tisch laut gesagt wird. Ob nachts Wolf oder Hexe schuld war, bleibt geheim. */
 const DEATHS: Record<string, string> = { Voting: 'wird gehängt', Jäger: 'wird erschossen', Liebeskummer: 'stirbt aus Liebeskummer' };
 /** Schließt den vorigen Schritt ab. Die Seherin schläft schon auf ihrem eigenen Ergebnis-Bildschirm ein. */
@@ -160,6 +159,9 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
         const { healUsed, poisonUsed } = game.witchState;
         const victim = attacked(game);
         const canHeal = !!victim && !healUsed && (rules.witchSelfHeal || game.playerState[victim]?.role !== 'HEXE');
+        /** Mit der Sonderregel ist nach dem ersten Trank für diese Nacht Schluss. */
+        const done = !!rules.witchOnePotion && (game.healed || !!game.poisonVictim);
+        const offerHeal = canHeal && !done;
         if (poisoning) {
             return {
                 say: ['Hexe, wen willst du vergiften?'],
@@ -174,21 +176,22 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
             hint: [
                 `${awake('HEXE')}.`,
                 !!victim && !healUsed && !canHeal && 'Sie ist selbst das Opfer und darf sich nicht selbst retten.',
+                done && 'Es geht nur ein Trank pro Nacht.',
                 healUsed && !game.healed && 'Der Heiltrank ist leer, zeig kein Opfer.',
                 poisonUsed && !game.poisonVictim && 'Der Gifttrank ist leer.',
                 (healUsed || poisonUsed) && !game.healed && !game.poisonVictim && 'Lies trotzdem alles vor, damit es niemand merkt.',
             ].filter(Boolean).join(' '),
             info: (
                 <div className="rounded-2xl bg-slate-900/80 border border-slate-700 p-4 text-lg space-y-1">
-                    <p>{victim ? <>Opfer: <b className="text-red-400">{nameOf(victim)}</b>{canHeal && ' (zeig der Hexe, wer es ist)'}</> : `Kein Opfer in dieser Nacht${game.wolfVictim ? `: Der Leibwächter beschützt ${nameOf(game.wolfVictim)}` : ''}`}</p>
+                    <p>{victim ? <>Opfer: <b className="text-red-400">{nameOf(victim)}</b>{offerHeal && ' (zeig der Hexe, wer es ist)'}</> : `Kein Opfer in dieser Nacht${game.wolfVictim ? `: Der Leibwächter beschützt ${nameOf(game.wolfVictim)}` : ''}`}</p>
                     {game.healed && <p className="font-bold text-green-400">{nameOf(victim)} wird gerettet.</p>}
                     {game.poisonVictim && <p className="font-bold text-pink-400">{nameOf(game.poisonVictim)} wird vergiftet.</p>}
                 </div>
             ),
             main: next,
             extra: [
-                ...(canHeal ? [{ label: `${nameOf(victim)} retten`, run: () => apply(heal(game)) }] : []),
-                ...(poisonUsed ? [] : [{ label: 'Gift einsetzen', run: () => setPoisoning(true) }]),
+                ...(offerHeal ? [{ label: `${nameOf(victim)} retten`, run: () => apply(heal(game)) }] : []),
+                ...(poisonUsed || done ? [] : [{ label: 'Gift einsetzen', run: () => setPoisoning(true) }]),
             ],
         };
     };
@@ -197,7 +200,7 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
         const seen = game.seerTarget;
         if (!seen) {
             return {
-                say: [...before, 'Seherin, wach auf.', 'Zeig auf eine Person.', 'Daumen hoch heißt Werwolf, Daumen runter heißt kein Werwolf.'],
+                say: [...before, 'Seherin, wach auf.', 'Zeig auf eine Person.', rules.seerExactRole ? 'Ich zeige dir ihre Rolle.' : 'Daumen hoch heißt Werwolf, Daumen runter heißt kein Werwolf.'],
                 hint: `${awake('SEHERIN')}. Tippe an, auf wen sie zeigt.`,
                 choices: living.filter((k) => game.playerState[k].role !== 'SEHERIN'),
                 onTap: (key) => apply({ ...game, seerTarget: key }),
@@ -211,7 +214,10 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
                 <div className="rounded-2xl bg-slate-900/80 border-2 border-purple-500/60 p-4 text-center">
                     <p className="text-lg">{nameOf(seen)} ist</p>
                     <p className={`text-4xl font-black ${role.color}`}>{role.name}</p>
-                    <p className="mt-2 text-lg">Zeig ihr stumm: <b>{game.playerState[seen].role === 'WERWOLF' ? '👍 Daumen hoch: Werwolf' : '👎 Daumen runter: kein Werwolf'}</b></p>
+                    <p className="mt-2 text-lg">
+                        {rules.seerExactRole ? 'Zeig ihr stumm diesen Bildschirm.'
+                            : <>Zeig ihr stumm: <b>{game.playerState[seen].role === 'WERWOLF' ? '👍 Daumen hoch: Werwolf' : '👎 Daumen runter: kein Werwolf'}</b></>}
+                    </p>
                 </div>
             ),
             main: next,
@@ -234,7 +240,7 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
             };
         }
         const inPlay = (Object.keys(ROLES) as Role[])
-            .map((role) => ({ ...ROLES[role], role, count: Object.values(game.playerState).filter((s) => s.role === role).length }))
+            .map((role) => ({ ...roleInfo(role, rules), role, count: Object.values(game.playerState).filter((s) => s.role === role).length }))
             .filter((r) => r.count > 0);
         return {
             say: ['Diese Rollen sind im Spiel:'],
@@ -453,7 +459,7 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
             {showRoles && cardOf && game.playerState[cardOf] && (
                 <div role="dialog" aria-modal="true" aria-label={`Rolle von ${nameOf(cardOf)}`} className="fixed inset-0 z-[90] flex flex-col justify-center gap-4 bg-slate-950 p-4">
                     <p className="text-center text-xl font-bold [overflow-wrap:anywhere]">Gib das Handy {nameOf(cardOf)}</p>
-                    <HoldRoleCard label={`Rolle von ${nameOf(cardOf)}`} role={game.playerState[cardOf].role} />
+                    <HoldRoleCard label={`Rolle von ${nameOf(cardOf)}`} role={game.playerState[cardOf].role} rules={rules} />
                     <button onClick={() => setCardOf(null)} className="min-h-14 rounded-2xl bg-indigo-600 text-xl font-bold">Fertig</button>
                 </div>
             )}

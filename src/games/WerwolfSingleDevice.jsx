@@ -295,7 +295,7 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
 
                     {shown ? (
                         <div data-testid="role-card" className="flex min-h-80 flex-col items-center justify-center rounded-2xl border-2 border-slate-600 bg-slate-800 p-5">
-                            <RoleFace role={game.playerState[current.key].role} />
+                            <RoleFace role={game.playerState[current.key].role} rules={rules} />
                         </div>
                     ) : (
                         <button
