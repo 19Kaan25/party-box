@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { doc, updateDoc, arrayUnion } from '../lib/firestoreBridge';
-import { Settings, Dices, Users, Play, CheckCircle, Skull, Trophy, Home, Search, Edit3, BookOpen, Crown, PartyPopper, ArrowRight, RotateCcw } from 'lucide-react';
+import { Settings, Users, Play, CheckCircle, Skull, Trophy, Home, Search, Edit3, BookOpen, Crown, PartyPopper, ArrowRight, RotateCcw } from 'lucide-react';
 
 import GameHeader from '../components/GameHeader';
 import { shuffleArray } from '../utils/helpers';
-import { swapTarget } from './werBinIchLogic';
+import WerBinIchSetup from './WerBinIchSetup';
+import { dealWords, swapTarget } from './werBinIchLogic';
 
 // Breite Mischung aus realen Personen und bekannten fiktiven Figuren.
 const SUGGESTIONS = [
@@ -175,12 +176,9 @@ export default function WerBinIchEngine({ lobby, user, isHost, db, updateLobbySt
                 playerState[p.id] = { word, guessed: false, rank: null };
             });
         } else {
-            let allWords = [];
-            Object.values(inputsMap).forEach(wordsArr => { allWords.push(...wordsArr); });
-            allWords = shuffleArray(allWords);
-
-            players.forEach((p, idx) => {
-                playerState[p.id] = { word: allWords[idx] || 'Ein Niemand', guessed: false, rank: null };
+            const words = dealWords(inputsMap, players.map((p) => p.id));
+            players.forEach((p) => {
+                playerState[p.id] = { word: words[p.id], guessed: false, rank: null };
             });
         }
 
@@ -325,65 +323,15 @@ export default function WerBinIchEngine({ lobby, user, isHost, db, updateLobbySt
     // ==========================================
     if (gameState.phase === 'SETUP') {
         return (
-            <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8 flex flex-col relative">
-                <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} absolute={true} />
-
-                {!isHost && <p className="text-center text-sm text-slate-500 mt-14">Live-Ansicht – der Host nimmt die Einstellungen vor.</p>}
-                <div className={`max-w-4xl mx-auto w-full mt-14 ${!isHost ? 'opacity-60 pointer-events-none' : ''}`}>
-                    <div className="text-center mb-8">
-                        <h2 className="text-4xl font-black tracking-widest text-purple-400 uppercase">Wer bin ich?</h2>
-                        <p className="text-slate-400 mt-2">Wähle, wie die Zettel auf die Stirn kommen.</p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-                        <div
-                            onClick={() => updateSetupMode('POOL')}
-                            className={`p-6 rounded-3xl border-2 cursor-pointer transition-all ${setupMode === 'POOL' ? 'bg-purple-900/20 border-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.2)]' : 'bg-slate-800 border-slate-700 hover:border-slate-500'}`}
-                        >
-                            <div className="flex items-center gap-3 mb-3">
-                                <Dices size={28} className={setupMode === 'POOL' ? 'text-purple-400' : 'text-slate-400'} />
-                                <h3 className="text-xl font-bold">Zufälliger Pool</h3>
-                            </div>
-                            <p className="text-sm text-slate-400">Jeder Spieler wirft 2 Begriffe in einen unsichtbaren Topf. Das System verteilt sie beim Start zufällig auf alle Köpfe.</p>
-                        </div>
-
-                        <div
-                            onClick={() => updateSetupMode('TARGETED')}
-                            className={`p-6 rounded-3xl border-2 cursor-pointer transition-all ${setupMode === 'TARGETED' ? 'bg-indigo-900/20 border-indigo-500 shadow-[0_0_20px_rgba(99,102,241,0.2)]' : 'bg-slate-800 border-slate-700 hover:border-slate-500'}`}
-                        >
-                            <div className="flex items-center gap-3 mb-3">
-                                <Users size={28} className={setupMode === 'TARGETED' ? 'text-indigo-400' : 'text-slate-400'} />
-                                <h3 className="text-xl font-bold">Gezielte Zuweisung</h3>
-                            </div>
-                            <p className="text-sm text-slate-400">Jeder Spieler schreibt heimlich einen Begriff für eine ganz bestimmte Person. Die Zuweisung ist fair im Kreis generiert.</p>
-                        </div>
-                    </div>
-
-                    {setupMode === 'TARGETED' && (
-                        <div className="bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl mb-8 animate-in slide-in-from-top-4">
-                            <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><Edit3 size={20} className="text-indigo-400" /> Zuweisungsübersicht</h3>
-                            <div className="space-y-3">
-                                {players.map(p => (
-                                    <div key={p.id} className="flex flex-col sm:flex-row sm:items-center justify-between bg-slate-900 p-3 rounded-xl border border-slate-700">
-                                        <span className="font-bold mb-2 sm:mb-0">{p.name} <span className="text-slate-500 font-normal">schreibt für...</span></span>
-                                        <select
-                                            value={assignments[p.id] || ''}
-                                            onChange={(e) => handleSwapTarget(p.id, e.target.value)}
-                                            className="bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500 text-sm"
-                                        >
-                                            {players.filter(target => target.id !== p.id).map(target => (
-                                                <option key={target.id} value={target.id}>{target.name}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    <button onClick={startInputPhase} className="w-full bg-purple-600 hover:bg-purple-500 text-white px-8 py-4 rounded-2xl font-bold shadow-lg transition-all text-xl active:scale-95">Zur Eingabe-Phase</button>
-                </div>
-            </div>
+            <WerBinIchSetup
+                players={players}
+                isHost={isHost}
+                mode={setupMode}
+                assignments={assignments}
+                onMode={updateSetupMode}
+                onTarget={handleSwapTarget}
+                onStart={startInputPhase}
+            />
         );
     }
 

@@ -121,3 +121,34 @@ test('Mitspieler können auch per Tastatur nicht starten', async () => {
     if (start) { start.focus(); await userEvent.keyboard('{Enter}'); }
     expect(game.patches).toEqual([]);
 });
+
+test('allein geht es nicht los, ab zwei Spielern schon', async () => {
+    const alone = open({}, undefined, ['Anna']);
+    expect(next()).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('mindestens 2 Spieler');
+    await userEvent.click(next());
+    expect(alone.patches).toEqual([]);
+    alone.setPlayers(['Anna', 'Ben']);
+    await userEvent.click(next());
+    expect(alone.lobby().gameState.phase).toBe('INPUT');
+});
+
+test('jedes Auswahlfeld sagt, wer schreibt, und die gewählte Art ist erklärt', () => {
+    open({ setupMode: 'TARGETED', setupAssignments: CIRCLE });
+    for (const name of ABCD) expect(screen.getByRole('combobox', { name: `${name} schreibt für` })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gezielte Zuweisung' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/heimlich einen Begriff/)).toBeInTheDocument();
+});
+
+test('Pool: beim Verteilen bekommt niemand seinen eigenen Begriff', async () => {
+    const inputArray = [{ userId: 'a', words: ['A1', 'A2'] }, { userId: 'b', words: ['B1', 'B2'] }];
+    for (const random of [0, 0.3, 0.6, 0.99]) {
+        vi.spyOn(Math, 'random').mockReturnValue(random);
+        const game = open({ phase: 'INPUT', mode: 'POOL', assignments: null, inputArray }, undefined, ['Anna', 'Ben']);
+        await userEvent.click(screen.getByRole('button', { name: /Spiel starten/ }));
+        const { playerState } = game.lobby().gameState as { playerState: Record<string, { word: string }> };
+        expect(playerState.a.word).toMatch(/^B/);
+        expect(playerState.b.word).toMatch(/^A/);
+        cleanup();
+    }
+});

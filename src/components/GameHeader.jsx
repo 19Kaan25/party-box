@@ -48,7 +48,6 @@ const GameHeader = ({
     onReturnToLobby,
     onRestart,
     inSetup = false,
-    previousStep = null,   // { label, run }: Schritt zurück innerhalb der Einstellungen
 }) => {
     const globallyManaged = useContext(GlobalGameHeaderContext);
     const [open, setOpen] = useState(false);
@@ -127,11 +126,11 @@ const GameHeader = ({
             {inSetup ? (
                 <HeaderButton
                     icon={<ArrowLeft size={18} />}
-                    label={previousStep?.label ?? 'Lobby'}
+                    label="Lobby"
                     compact={compact}
-                    aria-label={previousStep ? `Zurück: ${previousStep.label}` : 'Zur Lobby'}
+                    aria-label="Zur Lobby"
                     disabled={busy}
-                    onClick={previousStep ? () => run(previousStep.run) : handleReturnToLobby}
+                    onClick={handleReturnToLobby}
                 />
             ) : <span />}
 
