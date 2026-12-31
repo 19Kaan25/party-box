@@ -98,5 +98,15 @@ export function createRestartGameState(gameKey, previousState = {}) {
         return defined({ ...initial, restartVersion, setup: previousState.setup });
     }
 
+    if (gameKey === 'CODENAMES') {
+        const { teams, spymasters, pinnedWords, customWords } = previousState;
+        return { ...initial, restartVersion, ...defined({ teams, spymasters, pinnedWords, customWords }) };
+    }
+
+    if (gameKey === 'WER_BIN_ICH') {
+        const { setupMode, setupAssignments } = previousState;
+        return defined({ ...initial, restartVersion, setupMode, setupAssignments });
+    }
+
     return { ...initial, restartVersion };
 }

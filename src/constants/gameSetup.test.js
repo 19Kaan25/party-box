@@ -46,3 +46,21 @@ test('Werwolf auf einem Handy: Neustart behält Liste, Erzähler, Rollen und Son
     expect(next).toMatchObject({ phase: 'SETUP', settings: { mode: 'SINGLE' } });
     expect(next.sd).toEqual({ step: 'SETUP', ...kept });
 });
+
+test('Codenames: Neustart behält Teams, Chefs und Wörter, verwirft das Spielfeld', () => {
+    const kept = {
+        teams: { red: ['a', 'b'], blue: ['c', 'd'] }, spymasters: { red: 'a', blue: 'c' },
+        pinnedWords: ['ZEBRAFINK'], customWords: ['ZEBRAFINK', 'YODA'],
+    };
+    const next = createRestartGameState('CODENAMES', { ...kept, phase: 'PLAYING', board: [{}], turn: 'RED_SPYMASTER', startingTeam: 'red', winner: null });
+    expect(next).toEqual({ ...kept, phase: 'TEAM_SETUP', restartVersion: 1 });
+    expect(createRestartGameState('CODENAMES')).toEqual({
+        phase: 'TEAM_SETUP', restartVersion: 1, teams: { red: [], blue: [] }, spymasters: { red: null, blue: null },
+    });
+});
+
+test('Wer bin ich?: Neustart behält Modus und Zuweisung, verwirft Begriffe und Stand', () => {
+    const kept = { setupMode: 'TARGETED', setupAssignments: { a: 'b', b: 'a' } };
+    const next = createRestartGameState('WER_BIN_ICH', { ...kept, phase: 'PLAYING', mode: 'TARGETED', inputArray: [{ userId: 'a', words: ['Yoda'] }], playerState: {} });
+    expect(next).toEqual({ ...kept, phase: 'SETUP', restartVersion: 1 });
+});
