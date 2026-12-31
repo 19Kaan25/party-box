@@ -196,7 +196,7 @@ describe('Auf Fernseher spielen', () => {
 
     test('Mitspieler herausnehmen und zurückholen, der feste Moderator bleibt dabei gespeichert', async () => {
         const game = open({ players: 4, setup: TV });
-        await userEvent.click(buttons('Spielt nicht mit')[1]);
+        await userEvent.click(buttons(/spielt nicht mit$/)[1]);
         expect(membersOf(await game.start())).toEqual(['a', 'd']);
         const devices = [inGroup('Fernseher-Handy', 'Cem'), inGroup('Moderator-Handy', 'Cem')];
         const back = buttons('Cem').find((b) => !devices.includes(b))!;
@@ -208,7 +208,7 @@ describe('Auf Fernseher spielen', () => {
 
     test('Reihenfolge ändern: in dieser Reihenfolge sind die Einzelspieler dran', async () => {
         const game = open({ players: 4, setup: TV });
-        await userEvent.click(buttons('Nach unten')[0]);
+        await userEvent.click(buttons(/nach unten$/)[0]);
         expect(await game.start()).toMatchObject({ order: ['c', 'a', 'd'], picker: 'c' });
     });
 
