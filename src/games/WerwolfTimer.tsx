@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Timer } from 'lucide-react';
 import { SecondsChoice } from '../components/SetupShell';
 import { SECONDARY } from '../components/ui';
@@ -12,6 +12,10 @@ export default function WerwolfTimer() {
     const [seconds, setSeconds] = useState(60);
     const [endsAt, setEndsAt] = useState<number | null>(null);
     const [left, setLeft] = useState(0);
+    const box = useRef<HTMLDivElement>(null);
+
+    // Auf kleinen Handys läge der Startknopf sonst unter der Leiste.
+    useEffect(() => { if (open) box.current?.scrollIntoView?.({ block: 'center' }); }, [open]);
 
     useEffect(() => {
         if (endsAt === null) return;
@@ -35,7 +39,7 @@ export default function WerwolfTimer() {
     if (!open) return <button onClick={() => setOpen(true)} className={`${SECONDARY} flex items-center gap-2`}><Timer size={18} aria-hidden /> Timer stellen</button>;
 
     return (
-        <div className="space-y-3 rounded-2xl border border-slate-600 bg-slate-900 p-3">
+        <div ref={box} className="space-y-3 rounded-2xl border border-slate-600 bg-slate-900 p-3">
             {endsAt === null
                 ? <SecondsChoice options={[30, 60, 120]} value={seconds} min={5} max={900} onChange={setSeconds} accent="bg-orange-700 text-white" />
                 : <p role="timer" className="text-center font-display text-5xl font-extrabold tabular-nums">{left > 0 ? clock(left) : 'Zeit ist um'}</p>}

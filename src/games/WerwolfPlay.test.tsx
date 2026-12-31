@@ -1,10 +1,10 @@
 // Was die Handys während und nach einer Partie zeigen, in beiden Modi. Kein Netzwerk.
-import { expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderEngine } from '../test/engineHarness';
 import WerwolfEngine from './WerwolfEngine';
-import { announced, newGame, nextStep, vote, type Game, type Role } from './werwolfLogic';
+import { announced, closeBallot, newGame, nextStep, openBallot, vote, type Game, type Role } from './werwolfLogic';
 
 vi.mock('../lib/firestoreBridge', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../lib/firestoreBridge')>()),
@@ -143,4 +143,80 @@ test('der Günstling sieht auf der Karte die Werwölfe, sie ihn aber nicht', () 
     const el = card();
     fireEvent.pointerDown(el);
     expect(el).not.toHaveTextContent('Cem');
+});
+
+describe('Abstimmung am Handy', () => {
+    const PHONE = { setupRules: { ...RULES, phoneVote: true } };
+    const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
+    /** Stimme von einem anderen Handy. */
+    const from = (game: ReturnType<typeof play>, uid: string, key: string | null) => {
+        const { ballot } = game.lobby().gameState.game as Game;
+        game.receive({ [`gameState.votes.${uid}`]: { ballot: ballot!.id, key } });
+    };
+
+    test('Standard ist in echt: kein Knopf zum Öffnen', () => {
+        play('a', day(GAME));
+        expect(screen.queryByRole('button', { name: /Handy/ })).not.toBeInTheDocument();
+    });
+
+    test('Erzähler öffnet, sieht nur, wer fehlt, wertet aus und bestätigt das Hängen', async () => {
+        const game = play('a', day(GAME), PHONE);
+        await click('Abstimmung am Handy öffnen');
+        expect(screen.getByText(/0 von 5/)).toBeInTheDocument();
+        from(game, 'c', 'b'); from(game, 'd', 'b'); from(game, 'b', 'e'); from(game, 'e', null);
+        expect(screen.getByText(/4 von 5/)).toBeInTheDocument();
+        expect(screen.getByText(/Es fehlt noch: Fina/)).toBeInTheDocument();
+        await click('Auswerten');
+        expect(screen.getByText('Die meisten Stimmen hat Ben.')).toBeInTheDocument();
+        await click('Ben hängen');
+        expect(game.lobby().gameState.game).toMatchObject({ winner: 'DORF', news: true });
+    });
+
+    test('Gleichstand: eine Stichwahl, danach hängt niemand', async () => {
+        const game = play('a', day(GAME), PHONE);
+        await click('Abstimmung am Handy öffnen');
+        from(game, 'c', 'b'); from(game, 'b', 'c');
+        await click('Auswerten');
+        await click('Stichwahl öffnen');
+        expect((game.lobby().gameState.game as Game).ballot).toMatchObject({ options: ['b', 'c'], runoff: true, votes: null });
+        from(game, 'c', 'b'); from(game, 'b', 'c');
+        await click('Auswerten');
+        expect(screen.queryByRole('button', { name: 'Stichwahl öffnen' })).not.toBeInTheDocument();
+        await click('Niemand wird gehängt');
+        expect(game.lobby().gameState.game).toMatchObject({ isDay: false, dayNumber: 2 });
+    });
+
+    test('streikt ein Handy, bricht der Erzähler ab und tippt das Ergebnis selbst an', async () => {
+        const game = play('a', day(GAME), PHONE);
+        await click('Abstimmung am Handy öffnen');
+        await click('Abbrechen');
+        await click('Emil');
+        await click('Emil hängen');
+        expect(game.lobby().gameState.game).toMatchObject({ recentDeaths: [{ key: 'e' }] });
+    });
+
+    test('Mitspieler wählen, ändern, enthalten sich; erst danach sieht man, wer wen gewählt hat', async () => {
+        const open = openBallot(day(GAME));
+        const game = play('c', open, PHONE);
+        expect(screen.queryByRole('button', { name: 'Cem' })).not.toBeInTheDocument();   // nicht sich selbst
+        await click('Ben');
+        expect(game.last()).toEqual({ 'gameState.votes.c': { ballot: open.ballot!.id, key: 'b' } });
+        expect(screen.getByRole('button', { name: 'Ben' })).toHaveAttribute('aria-pressed', 'true');
+        await click('Enthaltung');
+        expect(game.last()).toEqual({ 'gameState.votes.c': { ballot: open.ballot!.id, key: null } });
+        from(game, 'd', 'b');
+        expect(screen.queryByText(/Dana: Ben/)).not.toBeInTheDocument();
+        const votes = game.lobby().gameState.votes as Parameters<typeof closeBallot>[1];
+        game.receive({ 'gameState.game': closeBallot(open, votes) });
+        expect(screen.getByText('Dana: Ben')).toBeInTheDocument();
+        expect(screen.getByText('Cem: Enthaltung')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Ben' })).not.toBeInTheDocument();
+    });
+
+    test('wer tot ist, stimmt nicht mit', () => {
+        const dead = structuredClone(day(GAME));
+        dead.playerState.c.alive = false;
+        play('c', openBallot(dead), PHONE);
+        expect(screen.queryByRole('button', { name: 'Enthaltung' })).not.toBeInTheDocument();
+    });
 });

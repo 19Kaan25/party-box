@@ -15,7 +15,16 @@ export interface PlayerState { role: Role; alive: boolean; inLove: boolean; deat
     noVote?: boolean;
 }
 export interface Death { key: string; reason: string }
-export interface Rules { witchSelfHeal: boolean; amorFirstNightOnly: boolean }
+export interface Rules {
+    witchSelfHeal: boolean;
+    amorFirstNightOnly: boolean;
+    /** Abstimmung am Handy statt in echt, nur bei „Jeder sein Handy“. */
+    phoneVote?: boolean;
+}
+/** Abstimmung am Handy. Solange `votes` null ist, läuft sie, danach steht hier das Ergebnis. */
+export interface Ballot { id: string; options: string[]; runoff: boolean; votes: Record<string, string | null> | null }
+/** Was die Handys schreiben, außerhalb von `Game`, damit sich Stimmen und Erzähler nicht überschreiben. null = Enthaltung. */
+export type Votes = Record<string, { ballot: string; key: string | null }>;
 export interface Game {
     playerState: Record<string, PlayerState>;
     dayNumber: number;
@@ -37,6 +46,7 @@ export interface Game {
     saved: { key: string; by: 'LEIBWAECHTER' | 'DORFAELTESTER' | 'HEXE' } | null;
     /** Dorfdepp, der gerade gehängt werden sollte. */
     spared: string | null;
+    ballot: Ballot | null;
     /** Die Toten der letzten Ansage. */
     recentDeaths: Death[];
     /** Es ist etwas passiert, das der Erzähler noch nicht angesagt hat. Solange wissen die Handys nichts davon. */
@@ -106,7 +116,7 @@ export const newGame = (playerState: Record<string, PlayerState>): Game => ({
     playerState, dayNumber: 1, isDay: false, stepIndex: 0,
     witchState: { healUsed: false, poisonUsed: false },
     wolfVictim: null, poisonVictim: null, healed: false, seerTarget: null,
-    guarded: null, lastGuarded: null, raven: null, elderHit: false, saved: null, spared: null,
+    guarded: null, lastGuarded: null, raven: null, elderHit: false, saved: null, spared: null, ballot: null,
     recentDeaths: [], news: false, lastStep: null, pendingHunter: null, firstVictimKey: null, winner: null, over: false,
 });
 
@@ -168,7 +178,7 @@ function kill(game: Game, kills: Death[]): Game {
 function proceed(game: Game): Game {
     if (game.pendingHunter || game.winner || !game.isDay) return game;
     if (game.stepIndex === 0) return { ...game, stepIndex: 1 };
-    return game.stepIndex === 1 ? game : { ...game, isDay: false, dayNumber: game.dayNumber + 1, stepIndex: 0, lastStep: null, raven: null, saved: null, spared: null };
+    return game.stepIndex === 1 ? game : { ...game, isDay: false, dayNumber: game.dayNumber + 1, stepIndex: 0, lastStep: null, raven: null, saved: null, spared: null, ballot: null };
 }
 
 /** Der Erzähler hat die Neuigkeiten vorgelesen. */
@@ -248,6 +258,42 @@ export const vote = (game: Game, key: string | null): Game => {
     const hanged = kill(voted, [{ key, reason: 'Voting' }]);
     return player.role === 'GERBER' ? { ...hanged, winner: 'GERBER', pendingHunter: null } : hanged;
 };
+
+/** Wer abstimmen darf. */
+export const voters = (game: Game): string[] =>
+    Object.keys(game.playerState).filter((k) => game.playerState[k].alive && !game.playerState[k].noVote);
+
+/** Mit `options` ist es die Stichwahl zwischen ihnen. */
+export const openBallot = (game: Game, options?: string[]): Game => ({
+    ...game,
+    ballot: {
+        id: `${game.dayNumber}${options ? '-stich' : ''}`,
+        options: options ?? Object.keys(game.playerState).filter((k) => game.playerState[k].alive),
+        runoff: !!options,
+        votes: null,
+    },
+});
+
+/** Gültige Stimmen dieser Abstimmung, eine verspätete aus der vorigen zählt nicht. */
+export const validVotes = (game: Game, votes: Votes): Record<string, string | null> => {
+    const { id, options } = game.ballot!;
+    return Object.fromEntries(voters(game)
+        .filter((k) => votes[k]?.ballot === id && (votes[k].key === null || options.includes(votes[k].key)))
+        .map((k) => [k, votes[k].key]));
+};
+
+export const closeBallot = (game: Game, votes: Votes): Game => ({ ...game, ballot: { ...game.ballot!, votes: validVotes(game, votes) } });
+
+/** Stimmen je Person, die meisten zuerst. `top` = wer vorn liegt, leer, wenn niemand jemanden gewählt hat. */
+export function tally(game: Game): { counts: { key: string; votes: number }[]; top: string[] } {
+    const { options, runoff, votes } = game.ballot!;
+    const cast = Object.values(votes ?? {});
+    const counts = options
+        .map((key) => ({ key, votes: cast.filter((k) => k === key).length + (!runoff && game.raven === key ? 2 : 0) }))
+        .filter((c) => c.votes > 0)
+        .sort((a, b) => b.votes - a.votes);
+    return { counts, top: cast.some(Boolean) ? counts.filter((c) => c.votes === counts[0].votes).map((c) => c.key) : [] };
+}
 
 export const hunterShot = (game: Game, key: string | null): Game => {
     const shot = { ...game, pendingHunter: null };

@@ -18,12 +18,12 @@ function Holder({ roles, from, phones }: { roles: Record<string, Role>; from?: P
 }
 const tap = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 /** Einführung überspringen, alle schlafen ein. */
-const sleep = async () => { await tap('Weiter'); await tap('Alle schlafen'); };
+const sleep = async () => { await tap('Überspringen'); await tap('Alle schlafen'); };
 const DAY = { isDay: true, stepIndex: 1 };
 
 test('eine ganze Nacht: jeder Schritt sagt, was man vorliest und tippt', async () => {
     render(<Holder roles={ROLES} />);
-    await tap('Weiter');
+    await tap('Überspringen');
     expect(screen.getByText(/Es wird Nacht/)).toBeInTheDocument();
     await tap('Alle schlafen');
     expect(screen.getByText(/Seherin, wach auf/)).toBeInTheDocument();
@@ -129,7 +129,7 @@ test('der Text der Hexe ist jede Nacht gleich, auch wenn ein Trank leer ist', as
         await tap('Uwe'); await tap('Weiter');
         await tap('Vera'); await tap('Vera ist das Opfer');
     };
-    await tap('Weiter');
+    await tap('Überspringen');
     await toWitch();
     const before = spoken();
     await tap('Vera retten');
@@ -157,10 +157,12 @@ test('„Rollen“ zeigt alle und korrigiert, ein Sieg wird angesagt und lässt 
     expect(screen.getByText('Sieger: DORF')).toBeInTheDocument();
 });
 
-test('Einführung vor Nacht 1: Ablauf und nur die Rollen, die im Spiel sind', async () => {
+test('Einführung vor Nacht 1: erst der Ablauf, dann nur die Rollen, die im Spiel sind', async () => {
     render(<Holder roles={{ ...ROLES, Uwe: 'WERWOLF' }} phones />);
-    expect(screen.getByRole('heading', { name: 'Diese Rollen sind im Spiel' })).toBeInTheDocument();
-    const list = screen.getByRole('list', { name: 'Diese Rollen sind im Spiel' });
+    expect(screen.getByText(/Nachts schlafen alle/)).toBeInTheDocument();
+    await tap('Rollen erklären');
+    expect(screen.getByText('Diese Rollen sind im Spiel:')).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Rollen im Spiel' });
     expect(within(list).getByText('2 × Werwolf')).toBeInTheDocument();
     expect(within(list).getByText('Hexe')).toBeInTheDocument();
     expect(within(list).queryByText('Amor')).not.toBeInTheDocument();

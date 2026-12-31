@@ -286,6 +286,15 @@ describe.each(['MULTI', 'SINGLE'])('Rollen in beiden Modi: %s', (mode) => {
         expect(saved(game)).toMatchObject({ LEIBWAECHTER: 1 });
     });
 
+    test('Abstimmung: in echt ist Standard, am Handy geht nur, wenn jeder ein Handy hat', async () => {
+        const game = open(FIVE);
+        const choice = screen.queryByRole('group', { name: 'Abstimmung' });
+        if (mode === 'SINGLE') return expect(choice).not.toBeInTheDocument();
+        expect(within(choice!).getByRole('button', { pressed: true })).toHaveTextContent('In echt');
+        await tap('Am Handy');
+        expect(game.last()).toEqual({ 'gameState.setupRules': { witchSelfHeal: true, amorFirstNightOnly: true, phoneVote: true } });
+    });
+
     test('Sonderregeln werden im eigenen Modus gespeichert', async () => {
         const game = open(FIVE);
         await tap(/^Hexe darf sich selbst heilen/);

@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { Heart, Loader2, Moon, Skull, Sun, Target } from 'lucide-react';
+import WerwolfBallot from './WerwolfBallot';
 import { HoldRoleCard } from './WerwolfRoleCard';
-import { REASONS, hunterShot, visibleDead, type Game } from './werwolfLogic';
+import { REASONS, hunterShot, visibleDead, voters, type Game, type Votes } from './werwolfLogic';
 
 /** „Jeder sein Handy“: was Mitspieler ohne Erzähler-Rolle sehen. Neuigkeiten erst, wenn der Erzähler sie angesagt hat. */
-export default function WerwolfPlayer({ me, people, game, onGame }: {
+export default function WerwolfPlayer({ me, people, game, onGame, votes, onVote }: {
     me: string;
     /** Alle mit Rolle, die noch in der Lobby sind. */
     people: { key: string; name: string }[];
     game: Game;
     onGame: (next: Game) => Promise<void>;
+    votes?: Votes;
+    /** null = Enthaltung */
+    onVote: (key: string | null) => void;
 }) {
     const [target, setTarget] = useState<string | null>(null);
     const [shooting, setShooting] = useState(false);
@@ -67,6 +71,11 @@ export default function WerwolfPlayer({ me, people, game, onGame }: {
     const wolves = mine.role === 'WERWOLF' || mine.role === 'GUENSTLING' ? others.filter((p) => game.playerState[p.key].role === 'WERWOLF') : [];
     const lovers = mine.inLove ? others.filter((p) => game.playerState[p.key].inLove) : [];
 
+    const { ballot } = game;
+    const canVote = ballot && !ballot.votes && voters(game).includes(me);
+    const myVote = votes?.[me]?.ballot === ballot?.id ? votes?.[me]?.key : undefined;
+    const choices = canVote ? [...others.filter((p) => ballot.options.includes(p.key)), { key: null, name: 'Enthaltung' }] : [];
+
     return (
         <div className="mx-auto w-full max-w-md space-y-5 px-4 pb-8 pt-20">
             <div className="text-center">
@@ -74,6 +83,25 @@ export default function WerwolfPlayer({ me, people, game, onGame }: {
                 <h2 className="font-display text-4xl font-extrabold">{game.isDay ? 'Es ist Tag' : 'Es ist Nacht'}</h2>
                 {!game.isDay && <p className="mt-1 text-lg text-slate-300">Handy verdeckt hinlegen, Augen zu.</p>}
             </div>
+
+            {canVote && (
+                <section>
+                    <h3 className="mb-2 text-center text-xl font-bold">{ballot.runoff ? 'Stichwahl: Wen wollt ihr hängen?' : 'Wen wollt ihr hängen?'}</h3>
+                    <div className="grid grid-cols-2 gap-2.5">
+                        {choices.map((p) => (
+                            <button
+                                key={p.key ?? 'none'}
+                                onClick={() => onVote(p.key)}
+                                aria-pressed={myVote === p.key}
+                                className={`min-h-14 rounded-2xl border-2 px-3 text-lg font-bold [overflow-wrap:anywhere] ${myVote === p.key ? 'border-emerald-300 bg-emerald-700' : 'border-slate-600 bg-slate-800'} ${p.key ? '' : 'col-span-2'}`}
+                            >
+                                {p.name}
+                            </button>
+                        ))}
+                    </div>
+                </section>
+            )}
+            <WerwolfBallot game={game} nameOf={(key) => people.find((p) => p.key === key)?.name ?? 'Unbekannt'} />
 
             {dead ? (
                 <div className="rounded-3xl border-2 border-red-900 bg-red-950/40 p-6 text-center">

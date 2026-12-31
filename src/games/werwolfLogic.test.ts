@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
-    announced, attacked, capRoles, checkWinner, chooseLovers, chooseVictim, correct, currentStep, guard, heal, hunterShot, markByRaven,
-    newGame, nextStep, pointsFor, poison, setupBlock, visibleDead, vote,
+    announced, attacked, capRoles, checkWinner, chooseLovers, chooseVictim, closeBallot, correct, currentStep, guard, heal, hunterShot, markByRaven,
+    newGame, nextStep, openBallot, pointsFor, poison, setupBlock, tally, visibleDead, vote, voters,
     type Game, type Role, type Rules,
 } from './werwolfLogic';
 
@@ -213,5 +213,55 @@ describe('neue Rollen', () => {
             expect(g).toMatchObject({ winner: 'GERBER', pendingHunter: null });
             expect(g.recentDeaths.map((d) => d.key)).toEqual(['g', 'j']);
         });
+    });
+});
+
+describe('Abstimmung am Handy', () => {
+    const v = 'DORFBEWOHNER';
+    const base = day({ w: 'WERWOLF', a: v, b: v, c: v, d: 'DORFDEPP' });
+    /** Stimmen, wie die Handys sie schreiben. */
+    const cast = (g: Game, choices: Record<string, string | null>) =>
+        Object.fromEntries(Object.entries(choices).map(([k, key]) => [k, { ballot: g.ballot!.id, key }]));
+    const run = (g: Game, choices: Record<string, string | null>) => closeBallot(g, cast(g, choices));
+
+    test('die meisten Stimmen gewinnen, Enthaltungen zählen nicht', () => {
+        const g = run(openBallot(base), { w: 'a', a: 'w', b: 'w', c: null });
+        expect(tally(g)).toEqual({ counts: [{ key: 'w', votes: 2 }, { key: 'a', votes: 1 }], top: ['w'] });
+    });
+
+    test('Tote, der aufgedeckte Dorfdepp und Stimmen für Tote zählen nicht', () => {
+        const g = structuredClone(base);
+        g.playerState.c.alive = false;
+        g.playerState.d.noVote = true;
+        expect(voters(g)).toEqual(['w', 'a', 'b']);
+        expect(tally(run(openBallot(g), { a: 'c', c: 'a', d: 'a', b: 'w' })).counts).toEqual([{ key: 'w', votes: 1 }]);
+    });
+
+    test('Stimmen aus einer früheren Abstimmung gelten nicht', () => {
+        const first = openBallot(base);
+        const old = cast(first, { a: 'w', b: 'w' });
+        const second = openBallot(closeBallot(first, old), ['w', 'a']);
+        expect(tally(closeBallot(second, old)).counts).toEqual([]);
+        expect(tally(run(second, { a: 'w', b: 'c' })).counts).toEqual([{ key: 'w', votes: 1 }]);   // c steht nicht zur Stichwahl
+    });
+
+    test('Gleichstand: mehrere vorn', () => {
+        expect(tally(run(openBallot(base), { a: 'w', w: 'a' })).top).toEqual(['w', 'a']);
+    });
+
+    test('der Rabe gibt zwei Stimmen dazu, in der Stichwahl nicht noch einmal', () => {
+        const g = { ...base, raven: 'c' };
+        const first = run(openBallot(g), { a: 'w', b: 'w' });
+        expect(tally(first)).toEqual({ counts: [{ key: 'w', votes: 2 }, { key: 'c', votes: 2 }], top: ['w', 'c'] });
+        expect(tally(run(openBallot(first, ['w', 'c']), { a: 'w' })).top).toEqual(['w']);
+    });
+
+    test('stimmt niemand für jemanden, hängt auch mit Raben niemand', () => {
+        expect(tally(run(openBallot({ ...base, raven: 'c' }), { a: null })).top).toEqual([]);
+    });
+
+    test('in der nächsten Nacht ist die Abstimmung weg', () => {
+        expect(vote(run(openBallot(base), {}), null).ballot).toBeNull();
+        expect(announced(vote(run(openBallot(base), { a: 'b' }), 'b')).ballot).toBeNull();
     });
 });

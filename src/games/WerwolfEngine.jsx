@@ -134,6 +134,7 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
                     rules={rules}
                     onGame={(next) => saveGame({ ...next, playerState: { ...game.playerState, ...next.playerState } })}
                     phones
+                    votes={gameState.votes}
                     note={narratorPresent ? undefined : 'Der Erzähler ist gegangen, du übernimmst als Partyleiter.'}
                     onAbort={abortGame}
                 />
@@ -143,7 +144,10 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
         return (
             <div className={`min-h-dvh text-white ${game.isDay ? 'bg-orange-950' : 'bg-slate-950'}`}>
                 <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} absolute={true} hideHostButton={true} />
-                <WerwolfPlayer me={user.uid} people={actors} game={game} onGame={saveGame} />
+                <WerwolfPlayer me={user.uid} people={actors} game={game} onGame={saveGame}
+                    votes={gameState.votes}
+                    onVote={(key) => updateDoc(doc(db, 'lobbies', lobbyCode), { [`gameState.votes.${user.uid}`]: { ballot: game.ballot.id, key } })}
+                />
             </div>
         );
     }
