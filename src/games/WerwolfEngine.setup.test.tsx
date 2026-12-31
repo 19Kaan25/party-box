@@ -1,0 +1,214 @@
+// Regeln der Werwolf-Einstellungen in beiden Modi: Rollenzahl, Erzähler, Sperren, was geschrieben wird.
+// Kein Netzwerk: Patches landen im Halter aus test/engineHarness.
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { cleanup, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { WERWOLF_ROLES } from '../constants/gameData';
+import { createInitialGameState } from '../constants/gameSetup';
+import { buttonNear, renderEngine } from '../test/engineHarness';
+import WerwolfEngine from './WerwolfEngine';
+import type { Game } from './werwolfLogic';
+
+vi.mock('../lib/firestoreBridge', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../lib/firestoreBridge')>()),
+    updateDoc: vi.fn(),
+}));
+
+const ABCD = ['Anna', 'Ben', 'Cem', 'Dana'];
+const ROLES = Object.values(WERWOLF_ROLES).map((role) => role.name);
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const tap = (name: string | RegExp) => userEvent.click(button(name));
+
+/** Plus/Minus einer Rolle: per Name, solange die Knöpfe keinen haben über die Reihenfolge der Rollen. */
+function step(role: string, more: boolean) {
+    const all = screen.getAllByRole('button', { name: more ? /^\+$|mehr$/ : /^[-−]$|weniger$/ });
+    return all.find((b) => b.getAttribute('aria-label')?.includes(role)) ?? all[ROLES.indexOf(role)];
+}
+const add = (role: string) => userEvent.click(step(role, true));
+const remove = (role: string) => userEvent.click(step(role, false));
+const rolesOf = (game: Game) => Object.values(game.playerState).map((p) => p.role).sort();
+
+beforeEach(() => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    window.confirm = () => false;
+});
+
+describe('Jeder sein Handy', () => {
+    const open = (names = ABCD, gameState: object = {}, uid?: string) =>
+        renderEngine(WerwolfEngine, { names, uid, gameState: { ...createInitialGameState('WERWOLF'), ...gameState } });
+    const start = () => button(/starten|Rollenanzahl/);
+    const narrator = () => screen.getByRole('combobox');
+
+    test('Voreinstellung (Werwolf, Dorfbewohner, Seherin) passt genau für 4 Personen', () => {
+        for (const [names, ready] of [[ABCD.slice(0, 3), false], [ABCD, true], [[...ABCD, 'Emil'], false]] as const) {
+            open([...names]);
+            if (ready) expect(start()).toBeEnabled(); else expect(start()).toBeDisabled();
+            cleanup();
+        }
+    });
+
+    test('Start erst, wenn es genau eine Rolle pro Person ohne Erzähler gibt', async () => {
+        const game = open([...ABCD, 'Emil']);
+        await add('Hexe');
+        expect(game.last()).toEqual({ 'gameState.setupRoleCounts': expect.objectContaining({ WERWOLF: 1, DORFBEWOHNER: 1, SEHERIN: 1, HEXE: 1, AMOR: 0 }) });
+        expect(start()).toBeEnabled();
+        await add('Jäger');
+        expect(start()).toBeDisabled();
+        await remove('Dorfbewohner');
+        expect(start()).toBeEnabled();
+        game.setPlayers(ABCD);
+        expect(start()).toBeDisabled();
+    });
+
+    test('eine Rolle geht nie unter null', async () => {
+        const game = open();
+        await remove('Amor');
+        expect(game.lobby().gameState.setupRoleCounts).toMatchObject({ AMOR: 0 });
+    });
+
+    test('Erzähler: zuerst die erste Person, wählbar, geht er, rückt wieder die erste nach', async () => {
+        const game = open();
+        expect(narrator()).toHaveValue('a');
+        await userEvent.selectOptions(narrator(), 'c');
+        expect(game.last()).toEqual({ 'gameState.setupNarratorId': 'c' });
+        expect(narrator()).toHaveValue('c');
+        game.setPlayers(['Anna', 'Ben', 'Dana']);
+        expect(narrator()).toHaveValue('a');
+        await remove('Seherin');
+        await userEvent.click(start());
+        expect(game.lobby().gameState).toMatchObject({ narrator: 'a', game: { playerState: { b: {}, d: {} } } });
+    });
+
+    test('Start verteilt genau die gewählten Rollen, der Erzähler bekommt keine', async () => {
+        const game = open(ABCD, { setupNarratorId: 'c', setupRoleCounts: { WERWOLF: 1, HEXE: 1, JAEGER: 1 } });
+        await userEvent.click(start());
+        const { phase, narrator: teller, game: play } = game.lobby().gameState as { phase: string; narrator: string; game: Game };
+        expect([phase, teller]).toEqual(['PLAYING', 'c']);
+        expect(Object.keys(play.playerState).sort()).toEqual(['a', 'b', 'd']);
+        expect(rolesOf(play)).toEqual(['HEXE', 'JAEGER', 'WERWOLF']);
+        expect(play.playerState.a).toMatchObject({ alive: true, inLove: false, deathReason: null });
+        expect(play).toMatchObject({ dayNumber: 1, isDay: false, winner: null });
+    });
+
+    test('Mitspieler können Modus, Erzähler und Rollen nicht verstellen', async () => {
+        const game = open(ABCD, {}, 'b');
+        expect(narrator()).toBeDisabled();
+        expect(button(/^Ein Handy/)).toBeDisabled();
+        for (const role of ROLES) { await add(role); await remove(role); }
+        expect(game.patches).toEqual([]);
+    });
+});
+
+describe('Ein Handy', () => {
+    const open = (names = ABCD, sd: object = {}, uid?: string) =>
+        renderEngine(WerwolfEngine, { names, uid, gameState: { phase: 'SETUP', settings: { mode: 'SINGLE' }, sd: { step: 'SETUP', ...sd } } });
+    const start = () => button(/^(Rollen verteilen|.*starten)$/);
+    const suggest = () => tap(/^Vorschlag/);
+    const sd = (game: ReturnType<typeof open>) => game.lobby().gameState.sd as Record<string, never>;
+    const addGuest = (name: string) => userEvent.type(screen.getByPlaceholderText(/Name ohne Account/), `${name}{Enter}`);
+
+    test('Start nennt der Reihe nach, was fehlt: Personen, Erzähler, Rollenzahl, Werwolf', async () => {
+        open(ABCD.slice(0, 3));
+        const blocked = (reason: RegExp) => {
+            expect(start()).toBeDisabled();
+            expect(screen.getByText(reason)).toBeInTheDocument();
+        };
+        blocked(/mindestens 4/);
+        await addGuest('Gustav');              // Gäste zählen mit
+        blocked(/Bestimme .*Erzähler/);
+        await tap('Gustav');                   // auch ein Gast darf erzählen
+        blocked(/genau 3 Rollen/);
+        for (let i = 0; i < 3; i++) await add('Dorfbewohner');
+        blocked(/Ohne Werwolf/);
+        await remove('Dorfbewohner');
+        await add('Werwolf');
+        expect(start()).toBeEnabled();
+        await add('Hexe');
+        blocked(/genau 3 Rollen/);
+    });
+
+    test.each([
+        [3, { WERWOLF: 1, SEHERIN: 1, DORFBEWOHNER: 1 }],
+        [4, { WERWOLF: 1, SEHERIN: 1, DORFBEWOHNER: 2 }],
+        [5, { WERWOLF: 1, SEHERIN: 1, HEXE: 1, DORFBEWOHNER: 2 }],
+        [6, { WERWOLF: 1, SEHERIN: 1, HEXE: 1, AMOR: 1, DORFBEWOHNER: 2 }],
+        [7, { WERWOLF: 1, SEHERIN: 1, HEXE: 1, AMOR: 1, JAEGER: 1, DORFBEWOHNER: 2 }],
+        [8, { WERWOLF: 2, SEHERIN: 1, HEXE: 1, AMOR: 1, JAEGER: 1, KLEINES_MAEDCHEN: 1, DORFBEWOHNER: 1 }],
+        [12, { WERWOLF: 3, SEHERIN: 1, HEXE: 1, AMOR: 1, JAEGER: 1, KLEINES_MAEDCHEN: 1, DORFBEWOHNER: 4 }],
+    ])('Rollenvorschlag für %i Mitspieler ohne Erzähler ist sofort spielbar', async (n, expected) => {
+        const names = Array.from({ length: n + 1 }, (_, i) => `${'abcdefghijklm'[i]}-Person`);
+        const game = open(names, { narratorKey: 'a' });
+        await suggest();
+        const counts = game.last()?.['gameState.sd.roleCounts'] as Record<string, number>;
+        expect(Object.fromEntries(Object.entries(counts).filter(([, c]) => c > 0))).toEqual(expected);
+        expect(start()).toBeEnabled();
+    });
+
+    test('Rollen bleiben, wenn jemand dazukommt oder geht, der Start wartet dann auf die Anpassung', async () => {
+        const game = open(ABCD, { narratorKey: 'a' });
+        await suggest();
+        await addGuest('Gustav');
+        expect(start()).toBeDisabled();
+        await userEvent.click(buttonNear('Gustav', 'Spielt nicht mit'));
+        expect(start()).toBeEnabled();
+        expect(sd(game).roleCounts).toMatchObject({ WERWOLF: 1, SEHERIN: 1, DORFBEWOHNER: 1 });
+    });
+
+    test('wird der Erzähler herausgenommen, muss ein neuer bestimmt werden', async () => {
+        const game = open([...ABCD, 'Emil'], { narratorKey: 'e', roleCounts: { WERWOLF: 1, DORFBEWOHNER: 2, SEHERIN: 1 } });
+        expect(start()).toBeEnabled();
+        await userEvent.click(buttonNear('Emil', 'Spielt nicht mit'));
+        expect(game.last()).toMatchObject({ 'gameState.sd.narratorKey': null });
+        expect(start()).toBeDisabled();
+        expect(screen.getByText(/Bestimme .*Erzähler/)).toBeInTheDocument();
+    });
+
+    test('Sonderregeln: beide an, einzeln abschaltbar, und sie gelten für die Partie', async () => {
+        const game = open(ABCD, { narratorKey: 'd', roleCounts: { WERWOLF: 1, HEXE: 1, AMOR: 1 } });
+        await tap(/^Hexe darf sich selbst heilen/);
+        expect(game.last()).toEqual({ 'gameState.sd.rules': { witchSelfHeal: false, amorFirstNightOnly: true } });
+        await tap(/^Amor nur in der ersten Nacht/);
+        await userEvent.click(start());
+        expect(sd(game).rules).toEqual({ witchSelfHeal: false, amorFirstNightOnly: false });
+    });
+
+    test('Start schreibt Liste, Erzähler und Rollen, das Handy geht an die erste Person mit Rolle', async () => {
+        const game = open(ABCD, { narratorKey: 'a', roleCounts: { WERWOLF: 1, HEXE: 1, SEHERIN: 1 } });
+        await userEvent.click(start());
+        expect(game.lobby().gameState).toMatchObject({
+            phase: 'SINGLE_RUNNING',
+            sd: { step: 'REVEAL', narratorKey: 'a', revealIndex: 0, revealStage: 'HANDOFF', roster: ABCD.map((name) => ({ name })) },
+        });
+        const play = sd(game).game as Game;
+        expect(Object.keys(play.playerState).sort()).toEqual(['b', 'c', 'd']);
+        expect(rolesOf(play)).toEqual(['HEXE', 'SEHERIN', 'WERWOLF']);
+        expect(button('Ich bin Ben')).toBeInTheDocument();
+    });
+
+    test('Mitspieler sehen die Einstellungen live, nach dem Start weder Einstellungen noch Rollen', () => {
+        const game = open(ABCD, {}, 'b');
+        game.receive({ 'gameState.sd.narratorKey': 'a', 'gameState.sd.roleCounts': { WERWOLF: 1, DORFBEWOHNER: 2 } });
+        expect(start()).toBeEnabled();
+        const playerState = { b: { role: 'WERWOLF', alive: true } };
+        game.receive({ 'gameState.phase': 'SINGLE_RUNNING', 'gameState.sd.step': 'REVEAL', 'gameState.sd.game': { playerState } });
+        expect(screen.queryByRole('button', { name: /Rollen verteilen|starten|Ich bin/ })).not.toBeInTheDocument();
+    });
+});
+
+test('Moduswechsel: jeder Modus hat eigene Rollen und eigenen Erzähler, beide bleiben beim Hin und Zurück erhalten', async () => {
+    const game = renderEngine(WerwolfEngine, { names: ABCD, gameState: createInitialGameState('WERWOLF') });
+    await userEvent.selectOptions(screen.getByRole('combobox'), 'c');
+    await add('Hexe');
+    await remove('Seherin');
+    await tap(/^Ein Handy/);
+    expect(game.last()).toEqual({ 'gameState.settings.mode': 'SINGLE', 'gameState.sd.step': 'SETUP' });
+    expect(screen.getByText(/Bestimme .*Erzähler/)).toBeInTheDocument();
+    await tap('Ben');
+    await tap(/^Vorschlag/);
+    await tap(/^Jeder sein Handy/);
+    expect(game.lobby().gameState).toMatchObject({ phase: 'SETUP', settings: { mode: 'MULTI' }, setupNarratorId: 'c', setupRoleCounts: { HEXE: 1, SEHERIN: 0 } });
+    expect(screen.getByRole('combobox')).toHaveValue('c');
+    await tap(/^Ein Handy/);
+    expect(button('Rollen verteilen')).toBeEnabled();
+    expect(game.lobby().gameState.sd).toMatchObject({ narratorKey: 'b', roleCounts: { WERWOLF: 1, SEHERIN: 1, DORFBEWOHNER: 1 } });
+});
