@@ -2,7 +2,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { ALPHABET } from '../utils/helpers';
-import { buttons, field, fill, renderSetup, tap } from '../test/renderSetup';
+import { button, buttons, field, fill, renderSetup, tap } from '../test/renderSetup';
 import StadtLandFlussEngine from './StadtLandFlussEngine';
 
 vi.mock('../lib/firestoreBridge', async (importOriginal) => ({
@@ -12,9 +12,7 @@ vi.mock('../lib/firestoreBridge', async (importOriginal) => ({
 
 const open = (options: Parameters<typeof renderSetup>[1]) => renderSetup(StadtLandFlussEngine, options);
 const TWO = { red: ['a', 'b'], blue: ['c', 'd'] };
-// Heute heißen die Felder nur nach ihrem Platzhalter, nach einem Umbau vielleicht nach der Beschriftung.
-const rounds = () => field(/^3$|Runden/);
-const timer = () => field(/^90$|Timer|Zeit/);
+const timer = () => field(/Eigene Zeit/);
 const newCategory = () => field(/Neue Kategorie/);
 
 test('Standardwerte: 3 Runden, 90 Sekunden, jeder für sich, alle stimmen ab', async () => {
@@ -43,10 +41,27 @@ describe('Runden und Zeit', () => {
         expect((await game.start())!.timerLimit).toBe(limit);
     });
 
-    test.each([['5', 5], ['0', 3], ['', 3], ['1x2', 12]])('Runden „%s“ ergibt %i', async (typed, max) => {
+    test('was angezeigt wird, wird auch gespielt: zu kleine Zeit springt beim Verlassen auf 30', async () => {
         const game = open({ players: 2 });
-        await fill(rounds(), typed);
+        await fill(timer(), '10');
+        await userEvent.tab();
+        expect(timer()).toHaveValue('30');
+        expect((await game.start())!.timerLimit).toBe(30);
+    });
+
+    test('Runden: mindestens 1, höchstens 26', async () => {
+        const game = open({ players: 2, setup: { rounds: 2 } });
+        await tap('Runden verringern');
+        expect(button('Runden verringern')).toBeDisabled();
+        expect((await game.start())!.maxRounds).toBe(1);
+        await tap('Runden erhöhen', 'Runden erhöhen');
+        expect((await game.start())!.maxRounds).toBe(3);
+    });
+
+    test.each([['', 3], ['0', 1], ['500', 26], ['12', 12]])('alte Lobby mit Runden „%s“: gespielt werden %i', async (rounds, max) => {
+        const game = open({ players: 2, setup: { rounds } });
         expect((await game.start())!.maxRounds).toBe(max);
+        if (max === 26) expect(button('Runden erhöhen')).toBeDisabled();
     });
 });
 
@@ -57,6 +72,13 @@ describe('Buchstaben', () => {
         expect(await game.start()).toMatchObject({ letter: 'M' });
         await tap('N', 'M');
         expect(await game.start()).toMatchObject({ letter: 'N' });
+    });
+
+    test('ohne einen einzigen Buchstaben kein Start', async () => {
+        const game = open({ players: 2, setup: { excludedLetters: ALPHABET } });
+        await game.expectBlocked(/mindestens einen Buchstaben/);
+        await tap('Q');
+        expect(await game.start()).toMatchObject({ letter: 'Q' });
     });
 });
 
@@ -71,11 +93,9 @@ describe('Kategorien', () => {
 
     test('entfernen, ohne eine einzige kein Start', async () => {
         const game = open({ players: 2, setup: { categories: ['Stadt', 'Land'] } });
-        // Heute haben die Knöpfe keinen Namen.
-        const remove = () => buttons(/^$|(entfernen|löschen)$/)[0];
-        await userEvent.click(remove());
+        await tap('Stadt entfernen');
         expect((await game.start())!.categories).toEqual(['Land']);
-        await userEvent.click(remove());
+        await tap('Land entfernen');
         expect(game.saved().categories).toEqual([]);
     });
 
@@ -83,12 +103,22 @@ describe('Kategorien', () => {
         await open({ players: 2, setup: { categories: [] } }).expectBlocked(/mindestens eine Kategorie/);
     });
 
-    test('aus der Liste: mehrere auf einmal, schon gewählte nicht doppelt', async () => {
+    test('Groß und klein ist dieselbe Kategorie', async () => {
         const game = open({ players: 2 });
-        await tap('Aus Liste', 'Tier', 'Beruf', 'Stadt', 'Beruf', 'Film');
-        const add = buttons('Hinzufügen');
-        await userEvent.click(add[0]);
-        expect((await game.start())!.categories).toEqual(['Stadt', 'Land', 'Fluss', 'Tier', 'Film']);
+        await fill(newCategory(), 'stadt{Enter}');
+        await fill(newCategory(), 'TIER{Enter}');
+        await fill(newCategory(), 'tier{Enter}');
+        expect((await game.start())!.categories).toEqual(['Stadt', 'Land', 'Fluss', 'TIER']);
+    });
+
+    test('aus der Liste: zeigt an, was schon gewählt ist, Antippen wählt sofort an oder ab', async () => {
+        const game = open({ players: 2, setup: { categories: ['Stadt', 'Land', 'Eigene'] } });
+        await tap('Aus Liste');
+        expect(button('Stadt')).toHaveAttribute('aria-pressed', 'true');
+        expect(button('Tier')).toHaveAttribute('aria-pressed', 'false');
+        await tap('Tier', 'Beruf', 'Beruf', 'Film', 'Land', 'Fertig');
+        expect(buttons('Tier')).toHaveLength(0);
+        expect((await game.start())!.categories).toEqual(['Stadt', 'Eigene', 'Tier', 'Film']);
     });
 
     test('Zufall nimmt eine, die noch fehlt', async () => {
@@ -141,6 +171,10 @@ describe('Teams', () => {
         await tap('An');
         expect((await game.start())!.balance).toBe(true);
     });
+});
+
+test('allein geht es nicht los', async () => {
+    await open({ players: 1 }).expectBlocked(/mindestens 2 Spieler/);
 });
 
 test('wer entscheidet: Host oder alle', async () => {

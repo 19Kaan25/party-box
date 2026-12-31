@@ -24,6 +24,8 @@ export const MIN_PLAYERS = 3;
 export const MAX_LIE = 60;
 export const VOTE_SECONDS = 30;
 export const WRITE_PRESETS = [30, 60, 90];
+export const MIN_WRITE = 5;
+export const MAX_WRITE = 300;
 export const ROUND_PRESETS = [5, 8, 10];
 /** Erst nach Ablauf + Puffer weiterschalten, damit ein knappes „Abschicken“ noch ankommt. */
 export const TIMEOUT_GRACE_MS = 1500;
@@ -65,7 +67,7 @@ export function scoreRound(options: Option[], votes: Record<string, number>, pla
 /** Schreibzeit aus dem Setup (Knopf oder eigene Eingabe): 5–300 s, leer = 60. */
 export function clampSeconds(value: unknown): number {
     const n = parseInt(String(value ?? ''), 10);
-    return Number.isNaN(n) ? 60 : Math.min(Math.max(n, 5), 300);
+    return Number.isNaN(n) ? 60 : Math.min(Math.max(n, MIN_WRITE), MAX_WRITE);
 }
 
 export function drawQuestionIds(ids: string[], rounds: number, random = Math.random): string[] {
