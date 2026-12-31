@@ -18,9 +18,9 @@ Stand: 19.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arb
 | `currentGame` | Dateien | Min.* | Besonderheit | Regel-Datei |
 |---|---|---|---|---|
 | `STADT_LAND_FLUSS` | `StadtLandFlussEngine.jsx`, `slfLogic.ts` | – (Teams ab 4) | synchroner Timer, Abstimmung Kategorie für Kategorie, Teams mit Hochrechnung | [slf](../../.claude/rules/slf.md) |
-| `CODENAMES` | `CodenamesEngine.jsx`, Wörter in `constants/gameData.js` | – | Teams + Spymaster | – |
+| `CODENAMES` | `CodenamesEngine.jsx`, `CodenamesSetup.tsx`, `codenamesLogic.ts` (Einteilung, Startsperre), Wörter in `constants/gameData.js` | 4 | Teams + Spymaster | – |
 | `WERWOLF` | `WerwolfEngine.jsx` (Weiche), `WerwolfSingleDevice.jsx`, `WerwolfNarrator.tsx` (Erzähler, beide Modi) | `werwolfLogic.ts` | Mehrgeräte oder ein Handy | [single-device](../../.claude/rules/single-device.md) |
-| `WER_BIN_ICH` | `WerBinIchEngine.jsx`, `werBinIchLogic.ts` (Ziel tauschen) | – | Wörter schreiben, Rangfolge beim Erraten | – |
+| `WER_BIN_ICH` | `WerBinIchEngine.jsx`, `WerBinIchSetup.tsx`, `werBinIchLogic.ts` (Ziel tauschen, Pool verteilen) | 2 | Wörter schreiben, Rangfolge beim Erraten | – |
 | `IMPOSTER` | `ImposterEngine.jsx` (Weiche), `ImposterSingleDevice.jsx`, `ImposterSetupPanels.jsx`, `imposterWords.js` | 3 / 2 mit einem Handy | Wortkategorien in `constants/gameData.js` | [single-device](../../.claude/rules/single-device.md) |
 | `FINTO` | `FintoEngine.tsx`, `fintoLogic.ts`, `constants/fintoQuestions.json` | 3 | Bluff-Quiz: Lügen erfinden, Wahrheit finden, Timer | [finto](../../.claude/rules/finto.md) |
 | `ACTIVITY` | `ActivityEngine.jsx`, `ActivityBoard/Canvas/Panels/Setup.jsx`, `ActivityStatus.tsx` (Kopfband, Teamstand, Zeitbalken), `activityGuide.ts` (Texte je Rolle und Schritt), `activityLogic.js`, `activityUi.js`, `constants/activity*.json` | 3 | Zeichnung über Broadcast-Kanal, nicht im gameState | [activity](../../.claude/rules/activity.md) |
@@ -59,14 +59,17 @@ gameScores: { [uid]: number }   teamScores: { [team]: number }  (hochgerechnet, 
 Wertung in `slfLogic.ts` (`scoreRound`, `teamRound`), Regeln in [slf](../../.claude/rules/slf.md).
 
 **Codenames** (`CodenamesEngine.jsx`)
-Phasen: `TEAM_SETUP → BOARD_SETUP → PLAYING → REVIEW`
+Phasen: `TEAM_SETUP → PLAYING → REVIEW` (`BOARD_SETUP` schreibt nur noch eine ältere App-Version, zeigt denselben Bildschirm)
 ```
+picks: { [uid]: { team, chief } }       (nur Einstellungen: jeder schreibt nur seinen Eintrag, geht `teams` vor)
 teams: { red: uid[], blue: uid[] }      spymasters: { red: uid|null, blue: uid|null }
 board: [{ id, word, color: 'red'|'blue'|'neutral'|'black', isRevealed }] (25 Karten)
 turn: 'RED_SPYMASTER' | 'RED_OPERATIVE' | 'BLUE_...'
 currentClue: { word, count, guessesLeft } | null
 startingTeam, winner, customWords, pinnedWords
 ```
+In den Einstellungen leitet `currentTeams` die Einteilung aus `picks` ab, der Start schreibt sie als `teams`/`spymasters`.
+Chef ist, wer in `spymasters.<team>` steht und selbst `chief` gewählt hat: ein Platz je Team, der letzte Schreiber gewinnt.
 
 **Werwolf** (`WerwolfEngine.jsx`)
 Zwei Modi über `settings.mode`, `WerwolfEngine.jsx` ist die Weiche.
@@ -97,6 +100,7 @@ löst `kill` auf (beides in `werwolfLogic.ts`).
 **Wer bin ich?** (`WerBinIchEngine.jsx`)
 Phasen: `SETUP → INPUT → PLAYING → FINAL_RESULTS`
 ```
+setupMode, setupAssignments  (vor dem Start, bleiben beim Neustart)
 mode: 'POOL' | 'TARGETED'    assignments: { [schreiberUid]: zielUid } | null
 inputArray: [{ userId, words: string[] }]     (per arrayUnion befüllt)
 playerState: { [uid]: { word, guessed, rank } }

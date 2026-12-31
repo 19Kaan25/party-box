@@ -9,7 +9,7 @@ Stand: 11.12.2026. Kein Router, kein Redux/Context: vier Hooks in `App.jsx`, Pro
 | `src/main.jsx` | rendert `App`; im Dev-Server mit `?devLab=1` stattdessen das Entwicklungslabor |
 | `src/App.jsx` | ruft die Hooks auf, hält Profil-Dialog-Zustand, reicht alles an `GameRouter` |
 | `src/components/GameRouter.jsx` | ohne Lobby → `WelcomeScreen`; Lobby wartet → `LobbyWaitingScreen`; Spiel läuft → `switch (lobby.currentGame)` auf die Engine; Host weg → `GamePausedScreen` |
-| `src/components/GameHeader.jsx` | gemeinsamer Kopf über allen Engines: in den Einstellungen (`SETUP_PHASES` in `GameRouter`) oben links „← Lobby“ bzw. bei Codenames „← Teams“, rechts das Spielmenü (Neustart nur im laufenden Spiel). Beide Knöpfe klappen beim Scrollen auf das Symbol ein |
+| `src/components/GameHeader.jsx` | gemeinsamer Kopf über allen Engines: in den Einstellungen (`SETUP_PHASES` in `GameRouter`) oben links „← Lobby“, rechts das Spielmenü (Neustart nur im laufenden Spiel). Beide Knöpfe klappen beim Scrollen auf das Symbol ein |
 
 ## Hooks (`src/hooks/`, TypeScript)
 
