@@ -8,7 +8,7 @@ import { roleMax, totalRoles, type Role, type RoleCounts, type Rules } from './w
 const ACCENT = 'bg-indigo-600 text-white';
 const MODE_OPTIONS = [['MULTI', 'Jeder sein Handy'], ['SINGLE', 'Ein Handy']] as const;
 const VOTE_OPTIONS = [[false, 'In echt'], [true, 'Am Handy']] as const;
-const RULE_OPTIONS = [['witchSelfHeal', 'Hexe darf sich selbst heilen'], ['amorFirstNightOnly', 'Amor nur in der ersten Nacht']] as const;
+const RULE_OPTIONS = [['witchSelfHeal', 'Hexe darf sich selbst heilen']] as const;
 const ROLES = Object.values(WERWOLF_ROLES) as { id: Role; name: string; color: string; short: string; from?: number }[];
 
 /** Einstellungen beider Werwolf-Modi. Mit `single` ist es „Ein Handy“, nur dort gibt es eine Mitspielerliste. */
@@ -91,11 +91,11 @@ export default function WerwolfSetup({ isHost, people, myKey, narratorKey, onNar
             )}
 
             <MoreRules>
-                <SetupSection title="Sonderregeln" hint={!rules.amorFirstNightOnly && 'Amor darf jede Nacht ein neues Paar verlieben.'}>
+                <SetupSection title="Sonderregeln">
                     <Choice
                         options={RULE_OPTIONS}
                         value={RULE_OPTIONS.map(([key]) => key).filter((key) => rules[key])}
-                        onChange={(on: string[]) => onRules({ ...rules, witchSelfHeal: on.includes('witchSelfHeal'), amorFirstNightOnly: on.includes('amorFirstNightOnly') })}
+                        onChange={(on: string[]) => onRules({ ...rules, witchSelfHeal: on.includes('witchSelfHeal') })}
                         accent={ACCENT}
                     />
                 </SetupSection>

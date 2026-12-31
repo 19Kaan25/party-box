@@ -8,7 +8,7 @@ import WerwolfSingleDevice from './WerwolfSingleDevice';
 import WerwolfNarrator from './WerwolfNarrator';
 import WerwolfPlayer from './WerwolfPlayer';
 import WerwolfSetup from './WerwolfSetup';
-import { DEFAULT_RULES, NARRATOR_POINTS, WINNERS, capRoles, newGame, pointsFor, setupBlock, suggestRoles } from './werwolfLogic';
+import { DEFAULT_RULES, NARRATOR_POINTS, capRoles, newGame, pointsFor, setupBlock, suggestRoles, winnerInfo } from './werwolfLogic';
 import { WERWOLF_ROLES } from '../constants/gameData';
 import { createRestartGameState } from '../constants/gameSetup';
 import { shuffleArray } from '../utils/helpers';
@@ -159,7 +159,7 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
         const isNarratorOrHost = user.uid === gameState.narrator || isHost;
         const { winner: winningFaction, playerState } = gameState.game;
 
-        const { title: factionTitle, sub: factionSub, color: factionColor } = WINNERS[winningFaction];
+        const { title: factionTitle, sub: factionSub, color: factionColor } = winnerInfo(winningFaction, playerState);
 
         const scored = lobby.settings.globalLeaderboard ? {
             players: players.map((p) => ({

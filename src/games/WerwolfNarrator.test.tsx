@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import WerwolfNarrator from './WerwolfNarrator';
 import { newGame, type Game, type Role } from './werwolfLogic';
 
-const RULES = { witchSelfHeal: true, amorFirstNightOnly: true };
+const RULES = { witchSelfHeal: true };
 const ROLES: Record<string, Role> = { Wolf: 'WERWOLF', Susi: 'SEHERIN', Hexe: 'HEXE', Jan: 'JAEGER', Vera: 'DORFBEWOHNER', Theo: 'DORFBEWOHNER' };
 
 function Holder({ roles, from, phones }: { roles: Record<string, Role>; from?: Partial<Game>; phones?: boolean }) {
@@ -27,17 +27,18 @@ test('eine ganze Nacht: jeder Schritt sagt, was man vorliest und tippt', async (
     expect(screen.getByText(/Es wird Nacht/)).toBeInTheDocument();
     await tap('Alle schlafen');
     expect(screen.getByText(/Seherin, wach auf/)).toBeInTheDocument();
+    expect(screen.getByText('Daumen hoch heißt Werwolf, Daumen runter heißt kein Werwolf.')).toBeInTheDocument();
     await tap('Wolf');
     expect(screen.getByText('Werwolf')).toBeInTheDocument();          // sofort das Ergebnis, ohne Bestätigen
-    expect(screen.getByText(/Daumen runter/)).toBeInTheDocument();
+    expect(screen.getByText('👍 Daumen hoch: Werwolf')).toBeInTheDocument();
     await tap('Weiter');
 
-    expect(screen.getByText(/Werwölfe, wacht auf/)).toBeInTheDocument();
+    expect(screen.getByText('Werwolf, wach auf.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Erst antippen' })).toBeDisabled();
     await tap('Vera');
     await tap('Vera ist das Opfer');
 
-    expect(screen.getByText('Werwölfe, schlaft ein.')).toBeInTheDocument();
+    expect(screen.getByText('Werwolf, schlaf ein.')).toBeInTheDocument();
     expect(screen.getByText(/Hexe, wach auf/)).toBeInTheDocument();
     await tap('Vera retten');
     await tap('Weiter');
@@ -51,7 +52,7 @@ test('Zurück nimmt den letzten Tipp zurück', async () => {
     await tap('Wolf');
     await tap('Zurück');
     expect(screen.getByRole('button', { name: 'Vera' })).toBeInTheDocument();
-    expect(screen.queryByText(/Daumen runter/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/👍/)).not.toBeInTheDocument();
 });
 
 test('Hexe vergiftet: Gift öffnet die Auswahl, wer schon Opfer ist, steht nicht zur Wahl', async () => {
@@ -91,7 +92,7 @@ test('Jäger stirbt nachts: Erst wachen alle auf und hören, wer tot ist, dann s
     render(<Holder roles={{ Wolf: 'WERWOLF', Jan: 'JAEGER', Vera: 'DORFBEWOHNER', Theo: 'DORFBEWOHNER', Uwe: 'DORFBEWOHNER' }} />);
     await sleep();
     await tap('Jan'); await tap('Jan ist das Opfer');
-    expect(screen.getByText('Werwölfe, schlaft ein.')).toBeInTheDocument();   // auch ohne Hexe
+    expect(screen.getByText('Werwolf, schlaf ein.')).toBeInTheDocument();   // auch ohne Hexe
     expect(screen.getByText('Es wird Tag. Alle wachen auf.')).toBeInTheDocument();
     expect(screen.getByText('Jan ist gestorben. Rolle: Jäger.')).toBeInTheDocument();
     expect(screen.queryByText(/wen nimmst du mit/)).not.toBeInTheDocument();
@@ -228,9 +229,9 @@ describe('neue Rollen beim Erzählen', () => {
         render(<Holder roles={{ Wolf: 'WERWOLF', Gina: 'GUENSTLING', Leo: 'LEIBWAECHTER', Hexe: 'HEXE', Rita: 'RABE', Vera: 'DORFBEWOHNER', Theo: 'DORFBEWOHNER' }} />);
         await sleep();
         expect(screen.getByText('Günstling, wach auf.')).toBeInTheDocument();
-        expect(screen.getByText(/Werwölfe, hebt eine Hand/)).toBeInTheDocument();
+        expect(screen.getByText('Werwolf, heb eine Hand, aber lass die Augen zu.')).toBeInTheDocument();
         await tap('Weiter');
-        expect(screen.getByText('Hände runter. Günstling, schlaf ein.')).toBeInTheDocument();
+        expect(screen.getByText('Hand runter. Günstling, schlaf ein.')).toBeInTheDocument();
         await tap('Vera'); await tap('Vera beschützen');
         expect(screen.getByText('Leibwächter, schlaf ein.')).toBeInTheDocument();
         await tap('Vera'); await tap('Vera ist das Opfer');
@@ -265,4 +266,52 @@ describe('neue Rollen beim Erzählen', () => {
         await tap('Ergebnis zeigen');
         expect(screen.getByText('Sieger: GERBER')).toBeInTheDocument();
     });
+});
+
+describe('Texte passen zur Zahl der Werwölfe', () => {
+    const TWO: Record<string, Role> = { Wolf: 'WERWOLF', Wim: 'WERWOLF', Gina: 'GUENSTLING', Vera: 'DORFBEWOHNER', Theo: 'DORFBEWOHNER', Uwe: 'DORFBEWOHNER', Ida: 'DORFBEWOHNER', Leo: 'DORFBEWOHNER' };
+
+    test('zwei wachen gemeinsam auf, stirbt einer, wird nur noch einer angesprochen', async () => {
+        render(<Holder roles={TWO} />);
+        expect(screen.getByText(/wenn alle Werwölfe tot sind/)).toBeInTheDocument();
+        await sleep();
+        expect(screen.getByText('Werwölfe, hebt eine Hand, aber lasst die Augen zu.')).toBeInTheDocument();
+        await tap('Weiter');
+        expect(screen.getByText('Hände runter. Günstling, schlaf ein.')).toBeInTheDocument();
+        expect(screen.getByText('Werwölfe, wacht auf.')).toBeInTheDocument();
+        expect(screen.getByText('Einigt euch auf ein Opfer.')).toBeInTheDocument();
+        await tap('Vera'); await tap('Vera ist das Opfer');
+        expect(screen.getByText('Werwölfe, schlaft ein.')).toBeInTheDocument();
+        await tap('Zur Abstimmung');
+        await tap('Wim'); await tap('Wim hängen'); await tap('Weiter'); await tap('Alle schlafen');
+        expect(screen.getByText('Werwolf, wach auf.')).toBeInTheDocument();
+        expect(screen.getByText('Zeig auf ein Opfer.')).toBeInTheDocument();
+        await tap('Kein Opfer');
+        expect(screen.getByText('Werwolf, schlaf ein.')).toBeInTheDocument();
+    });
+
+    test('fressen zwei Wölfe einen der ihren, waren in dieser Nacht trotzdem zwei wach', async () => {
+        render(<Holder roles={{ ...TWO, Gina: 'DORFBEWOHNER' }} />);
+        await sleep();
+        await tap('Wim'); await tap('Wim ist das Opfer');
+        expect(screen.getByText('Werwölfe, schlaft ein.')).toBeInTheDocument();
+    });
+
+    test('ein einzelner Werwolf: Einführung und Sieg in der Einzahl', async () => {
+        render(<Holder roles={{ Wolf: 'WERWOLF', Vera: 'DORFBEWOHNER', Theo: 'DORFBEWOHNER' }} />);
+        expect(screen.getByText(/wenn der Werwolf tot ist/)).toBeInTheDocument();
+        await tap('Rollen erklären');
+        expect(screen.getByText('Wählt jede Nacht ein Opfer.')).toBeInTheDocument();
+        await tap('Weiter'); await tap('Alle schlafen');
+        await tap('Vera'); await tap('Vera ist das Opfer');
+        expect(screen.getByText('Der Werwolf gewinnt!')).toBeInTheDocument();
+    });
+});
+
+test('Hexe ist selbst das Opfer und darf sich nicht heilen: Der Erzähler sieht, warum der Knopf fehlt', () => {
+    const roles: Record<string, Role> = { Wolf: 'WERWOLF', Hexe: 'HEXE', Vera: 'DORFBEWOHNER', Theo: 'DORFBEWOHNER' };
+    const game: Game = { ...newGame(Object.fromEntries(Object.entries(roles).map(([k, role]) => [k, { role, alive: true, inLove: false, deathReason: null }]))), stepIndex: 1, wolfVictim: 'Hexe' };
+    render(<WerwolfNarrator actors={Object.keys(roles).map((k) => ({ key: k, name: k }))} game={game} rules={{ witchSelfHeal: false }} onGame={() => {}} />);
+    expect(screen.queryByRole('button', { name: 'Hexe retten' })).not.toBeInTheDocument();
+    expect(screen.getByText(/darf sich nicht selbst retten/)).toBeInTheDocument();
 });

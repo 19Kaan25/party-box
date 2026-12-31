@@ -152,13 +152,12 @@ describe('Ein Handy', () => {
         expect(screen.getByText(/Bestimme .*Erzähler/)).toBeInTheDocument();
     });
 
-    test('Sonderregeln: beide an, einzeln abschaltbar, und sie gelten für die Partie', async () => {
+    test('Sonderregeln: abschaltbar, und sie gelten für die Partie', async () => {
         const game = open(FIVE, { narratorKey: 'd', roleCounts: { WERWOLF: 1, HEXE: 1, AMOR: 1, SEHERIN: 1 } });
         await tap(/^Hexe darf sich selbst heilen/);
-        expect(game.last()).toEqual({ 'gameState.sd.rules': { witchSelfHeal: false, amorFirstNightOnly: true } });
-        await tap(/^Amor nur in der ersten Nacht/);
+        expect(game.last()).toEqual({ 'gameState.sd.rules': { witchSelfHeal: false } });
         await userEvent.click(start());
-        expect(sd(game).rules).toEqual({ witchSelfHeal: false, amorFirstNightOnly: false });
+        expect(sd(game).rules).toEqual({ witchSelfHeal: false });
     });
 
     test('Start schreibt Liste, Erzähler und Rollen, das Handy geht an die erste Person mit Rolle', async () => {
@@ -292,13 +291,13 @@ describe.each(['MULTI', 'SINGLE'])('Rollen in beiden Modi: %s', (mode) => {
         if (mode === 'SINGLE') return expect(choice).not.toBeInTheDocument();
         expect(within(choice!).getByRole('button', { pressed: true })).toHaveTextContent('In echt');
         await tap('Am Handy');
-        expect(game.last()).toEqual({ 'gameState.setupRules': { witchSelfHeal: true, amorFirstNightOnly: true, phoneVote: true } });
+        expect(game.last()).toEqual({ 'gameState.setupRules': { witchSelfHeal: true, phoneVote: true } });
     });
 
     test('Sonderregeln werden im eigenen Modus gespeichert', async () => {
         const game = open(FIVE);
         await tap(/^Hexe darf sich selbst heilen/);
-        const rules = { witchSelfHeal: false, amorFirstNightOnly: true };
+        const rules = { witchSelfHeal: false };
         expect(game.last()).toEqual(mode === 'MULTI' ? { 'gameState.setupRules': rules } : { 'gameState.sd.rules': rules });
     });
 
@@ -345,7 +344,7 @@ test('Ein Handy: „Weitere Regeln“ bleiben beim Mitspieler offen, wenn der Ho
         'gameState.sd.roster': [{ key: 'guest-1', name: 'Oma', userId: null }],
         'gameState.sd.narratorKey': 'guest-1',
         'gameState.sd.roleCounts': { WERWOLF: 2 },
-        'gameState.sd.rules': { witchSelfHeal: false, amorFirstNightOnly: false },
+        'gameState.sd.rules': { witchSelfHeal: false },
     });
     expect(narrator()).toHaveTextContent('Oma');
     expect(screen.getByText('Werwolf', { selector: 'span' }).closest('li')).toHaveTextContent('2');

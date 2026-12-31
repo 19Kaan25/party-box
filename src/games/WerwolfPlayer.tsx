@@ -112,7 +112,7 @@ export default function WerwolfPlayer({ me, people, game, onGame, votes, onVote 
                 </div>
             ) : (
                 <HoldRoleCard label="Deine Rolle" role={mine.role}>
-                    {wolves.length > 0 && <p className="text-lg font-bold">{mine.role === 'WERWOLF' ? 'Weitere Werwölfe' : 'Die Werwölfe'}: {names(wolves)}</p>}
+                    {wolves.length > 0 && <p className="text-lg font-bold">{mine.role === 'WERWOLF' ? 'Auch Werwolf' : wolves.length > 1 ? 'Werwölfe' : 'Werwolf'}: {names(wolves)}</p>}
                     {lovers.length > 0 && (
                         <div>
                             <p className="text-lg font-bold"><Heart size={18} className="mr-1 inline" />Verliebt in {names(lovers)}</p>

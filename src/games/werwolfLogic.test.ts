@@ -2,10 +2,9 @@ import { describe, expect, test } from 'vitest';
 import {
     announced, attacked, capRoles, checkWinner, chooseLovers, chooseVictim, closeBallot, correct, currentStep, guard, heal, hunterShot, markByRaven,
     newGame, nextStep, openBallot, pointsFor, poison, setupBlock, tally, visibleDead, vote, voters,
-    type Game, type Role, type Rules,
+    type Game, type Role,
 } from './werwolfLogic';
 
-const RULES: Rules = { witchSelfHeal: true, amorFirstNightOnly: true };
 const start = (roles: Record<string, Role>): Game =>
     newGame(Object.fromEntries(Object.entries(roles).map(([k, role]) => [k, { role, alive: true, inLove: false, deathReason: null }])));
 /** Tag 1, das Dorf stimmt ab. */
@@ -17,26 +16,26 @@ const VILLAGE: Record<string, Role> = { wolf: 'WERWOLF', seer: 'SEHERIN', witch:
 test('Nacht 1 führt der Reihe nach durch alle Rollen, Nacht 2 ohne Amor und ohne Tote', () => {
     let g = start(VILLAGE);
     const steps = [];
-    while (!g.isDay) { steps.push(currentStep(g, RULES)); g = nextStep(g, RULES); }
+    while (!g.isDay) { steps.push(currentStep(g)); g = nextStep(g); }
     expect(steps).toEqual(['AMOR', 'LOVERS_MEET', 'SEHERIN', 'WERWOLF', 'HEXE']);
     g = vote(announced(g), 'seer');
     expect(g).toMatchObject({ dayNumber: 1, isDay: true, news: true });   // erst die Ansage, dann die Nacht
     g = announced(g);
     expect(g).toMatchObject({ dayNumber: 2, isDay: false, news: false });
-    expect(currentStep(g, RULES)).toBe('WERWOLF');
+    expect(currentStep(g)).toBe('WERWOLF');
 });
 
 test('das Opfer der Wölfe stirbt erst am Morgen, geheilt gar nicht', () => {
-    const chosen = chooseVictim(start(VILLAGE), 'v1', RULES);
+    const chosen = chooseVictim(start(VILLAGE), 'v1');
     expect(alive(chosen)).toContain('v1');
     let g: Game = { ...start(VILLAGE), stepIndex: 4, wolfVictim: 'v1' };
-    expect(nextStep(g, RULES)).toMatchObject({ isDay: true, recentDeaths: [{ key: 'v1', reason: 'Wolf' }] });
+    expect(nextStep(g)).toMatchObject({ isDay: true, recentDeaths: [{ key: 'v1', reason: 'Wolf' }] });
     g = { ...g, healed: true };
-    expect(nextStep(g, RULES).recentDeaths).toEqual([]);
+    expect(nextStep(g).recentDeaths).toEqual([]);
 });
 
 test('sind die Wölfe zuletzt dran, geht das Opfer nicht verloren', () => {
-    const g = chooseVictim(start({ wolf: 'WERWOLF', a: 'DORFBEWOHNER', b: 'DORFBEWOHNER', c: 'DORFBEWOHNER' }), 'a', RULES);
+    const g = chooseVictim(start({ wolf: 'WERWOLF', a: 'DORFBEWOHNER', b: 'DORFBEWOHNER', c: 'DORFBEWOHNER' }), 'a');
     expect(g.isDay).toBe(true);
     expect(alive(g)).not.toContain('a');
 });
@@ -44,7 +43,7 @@ test('sind die Wölfe zuletzt dran, geht das Opfer nicht verloren', () => {
 test('Gift wirkt am Morgen und ist danach verbraucht', () => {
     const g = poison({ ...start(VILLAGE), stepIndex: 4 }, 'v2');
     expect(g.witchState.poisonUsed).toBe(true);
-    expect(nextStep(g, RULES).recentDeaths).toEqual([{ key: 'v2', reason: 'Hexe' }]);
+    expect(nextStep(g).recentDeaths).toEqual([{ key: 'v2', reason: 'Hexe' }]);
 });
 
 test('Liebespaar stirbt gemeinsam', () => {
@@ -77,7 +76,7 @@ describe('Jäger', () => {
         expect(hunterShot(g, null)).toMatchObject({ winner: 'WERWOLFE' });
     });
     test('stirbt er nachts, kommt erst die Ansage am Morgen, dann der Schuss, dann dessen Opfer, dann die Abstimmung', () => {
-        let g = nextStep({ ...start(VILLAGE), stepIndex: 4, wolfVictim: 'hunter' }, RULES);
+        let g = nextStep({ ...start(VILLAGE), stepIndex: 4, wolfVictim: 'hunter' });
         expect(g).toMatchObject({ isDay: true, news: true, pendingHunter: 'hunter', recentDeaths: [{ key: 'hunter' }] });
         g = announced(g);
         expect(g).toMatchObject({ news: false, pendingHunter: 'hunter' });
@@ -85,7 +84,7 @@ describe('Jäger', () => {
         expect(g).toMatchObject({ news: true, pendingHunter: null, recentDeaths: [{ key: 'v1', reason: 'Jäger' }] });
         g = announced(g);
         expect(g).toMatchObject({ news: false, isDay: true, dayNumber: 1 });
-        expect(currentStep(g, RULES)).toBe('DAY_VOTE');
+        expect(currentStep(g)).toBe('DAY_VOTE');
     });
     test('schießt er auf niemanden, geht es ohne Ansage weiter', () => {
         const g = hunterShot(announced(vote(day(VILLAGE), 'hunter')), null);
@@ -94,7 +93,7 @@ describe('Jäger', () => {
 });
 
 test('wer noch nicht angesagt ist, gilt auf den Handys als lebendig', () => {
-    const g = nextStep({ ...start(VILLAGE), stepIndex: 4, wolfVictim: 'v1' }, RULES);
+    const g = nextStep({ ...start(VILLAGE), stepIndex: 4, wolfVictim: 'v1' });
     expect(visibleDead(g, 'v1')).toBe(false);
     expect(visibleDead(announced(g), 'v1')).toBe(true);
     expect(visibleDead(g, 'v2')).toBe(false);
@@ -116,8 +115,8 @@ describe('neue Rollen', () => {
     const v = 'DORFBEWOHNER';
     /** Schritte überspringen bis zu `step`. */
     const until = (g: Game, step: string) => {
-        for (let i = 0; i < 10 && currentStep(g, RULES) !== step; i++) g = nextStep(g, RULES);
-        expect(currentStep(g, RULES)).toBe(step);
+        for (let i = 0; i < 10 && currentStep(g) !== step; i++) g = nextStep(g);
+        expect(currentStep(g)).toBe(step);
         return g;
     };
     /** Vom Morgen ohne Tote bis in die nächste Nacht. */
@@ -125,7 +124,7 @@ describe('neue Rollen', () => {
 
     test('Reihenfolge in Nacht 1, der Günstling ist danach nicht mehr dran', () => {
         let g = start({ w: 'WERWOLF', g: 'GUENSTLING', l: 'LEIBWAECHTER', s: 'SEHERIN', h: 'HEXE', r: 'RABE', a: 'AMOR', v1: v, v2: v });
-        const night = () => { const steps = []; while (!g.isDay) { steps.push(currentStep(g, RULES)); g = nextStep(g, RULES); } return steps; };
+        const night = () => { const steps = []; while (!g.isDay) { steps.push(currentStep(g)); g = nextStep(g); } return steps; };
         expect(night()).toEqual(['AMOR', 'LOVERS_MEET', 'GUENSTLING', 'LEIBWAECHTER', 'SEHERIN', 'WERWOLF', 'HEXE', 'RABE']);
         g = nextNight(g);
         expect(night()).toEqual(['LEIBWAECHTER', 'SEHERIN', 'WERWOLF', 'HEXE', 'RABE']);
@@ -134,19 +133,19 @@ describe('neue Rollen', () => {
     describe('Leibwächter', () => {
         const roles: Record<string, Role> = { w: 'WERWOLF', l: 'LEIBWAECHTER', h: 'HEXE', v1: v, v2: v };
         test('schützt vor den Wölfen, die Hexe sieht dann kein Opfer', () => {
-            const g = chooseVictim(guard(start(roles), 'v1', RULES), 'v1', RULES);
-            expect(currentStep(g, RULES)).toBe('HEXE');
+            const g = chooseVictim(guard(start(roles), 'v1'), 'v1');
+            expect(currentStep(g)).toBe('HEXE');
             expect(attacked(g)).toBeNull();
-            expect(nextStep(g, RULES)).toMatchObject({ recentDeaths: [], saved: { key: 'v1', by: 'LEIBWAECHTER' }, lastGuarded: 'v1', guarded: null });
+            expect(nextStep(g)).toMatchObject({ recentDeaths: [], saved: { key: 'v1', by: 'LEIBWAECHTER' }, lastGuarded: 'v1', guarded: null });
         });
         test('schützt nicht vor Gift', () => {
-            const g = chooseVictim(guard(start(roles), 'v1', RULES), 'v2', RULES);
-            expect(nextStep(poison(heal(g), 'v1'), RULES).recentDeaths).toEqual([{ key: 'v1', reason: 'Hexe' }]);
+            const g = chooseVictim(guard(start(roles), 'v1'), 'v2');
+            expect(nextStep(poison(heal(g), 'v1')).recentDeaths).toEqual([{ key: 'v1', reason: 'Hexe' }]);
         });
         test('merkt sich den letzten Schutz nur für eine Nacht', () => {
-            let g = nextNight(until(guard(start(roles), 'v1', RULES), 'DAY_DEATHS'));
+            let g = nextNight(until(guard(start(roles), 'v1'), 'DAY_DEATHS'));
             expect(g.lastGuarded).toBe('v1');
-            g = nextNight(until(guard(g, null, RULES), 'DAY_DEATHS'));
+            g = nextNight(until(guard(g, null), 'DAY_DEATHS'));
             expect(g.lastGuarded).toBeNull();
         });
     });
@@ -154,13 +153,13 @@ describe('neue Rollen', () => {
     describe('Dorfältester', () => {
         const roles: Record<string, Role> = { w: 'WERWOLF', o: 'DORFAELTESTER', v1: v, v2: v, v3: v };
         test('überlebt den ersten Angriff, den zweiten nicht', () => {
-            let g = chooseVictim(start(roles), 'o', RULES);
+            let g = chooseVictim(start(roles), 'o');
             expect(g).toMatchObject({ recentDeaths: [], saved: { key: 'o', by: 'DORFAELTESTER' } });
-            g = chooseVictim(nextNight(g), 'o', RULES);
+            g = chooseVictim(nextNight(g), 'o');
             expect(g).toMatchObject({ recentDeaths: [{ key: 'o', reason: 'Wolf' }], saved: null });
         });
         test('Rettung durch die Hexe verbraucht das zweite Leben nicht', () => {
-            const g = nextStep(heal(chooseVictim(start({ ...roles, h: 'HEXE' }), 'o', RULES)), RULES);
+            const g = nextStep(heal(chooseVictim(start({ ...roles, h: 'HEXE' }), 'o')));
             expect(g).toMatchObject({ recentDeaths: [], saved: { by: 'HEXE' }, elderHit: false });
         });
         test('hängen kann man ihn sofort', () => {
@@ -178,13 +177,13 @@ describe('neue Rollen', () => {
             expect(vote({ ...g, isDay: true, stepIndex: 1 }, 'd').recentDeaths).toEqual([{ key: 'd', reason: 'Voting' }]);
         });
         test('gegen die Wölfe hilft das nicht', () => {
-            expect(alive(chooseVictim(start(roles), 'd', RULES))).not.toContain('d');
+            expect(alive(chooseVictim(start(roles), 'd'))).not.toContain('d');
         });
     });
 
     test('Rabe: Die Markierung gilt am nächsten Tag und ist in der Nacht danach weg', () => {
         let g = until(start({ w: 'WERWOLF', r: 'RABE', v1: v, v2: v }), 'RABE');
-        g = markByRaven(g, 'v1', RULES);
+        g = markByRaven(g, 'v1');
         expect(g).toMatchObject({ isDay: true, raven: 'v1' });
         expect(nextNight(g).raven).toBeNull();
     });
@@ -205,10 +204,10 @@ describe('neue Rollen', () => {
             expect(pointsFor(g.playerState.g, 'DORF')).toBe(0);
         });
         test('nachts gefressen gewinnt er nicht', () => {
-            expect(chooseVictim(start(roles), 'g', RULES).winner).toBeNull();
+            expect(chooseVictim(start(roles), 'g').winner).toBeNull();
         });
         test('sein Liebespartner stirbt mit, auch als Jäger ohne Schuss, denn das Spiel ist vorbei', () => {
-            const paired = chooseLovers(start({ ...roles, a: 'AMOR' }), ['g', 'j'], RULES);
+            const paired = chooseLovers(start({ ...roles, a: 'AMOR' }), ['g', 'j']);
             const g = vote({ ...paired, isDay: true, stepIndex: 1 }, 'g');
             expect(g).toMatchObject({ winner: 'GERBER', pendingHunter: null });
             expect(g.recentDeaths.map((d) => d.key)).toEqual(['g', 'j']);

@@ -12,12 +12,12 @@ vi.mock('../lib/firestoreBridge', async (importOriginal) => ({
 }));
 
 const NAMES = ['Anna', 'Ben', 'Cem', 'Dana', 'Emil', 'Fina'];
-const RULES = { witchSelfHeal: true, amorFirstNightOnly: true };
+const RULES = { witchSelfHeal: true };
 const start = (roles: Record<string, Role>): Game =>
     newGame(Object.fromEntries(Object.entries(roles).map(([k, role]) => [k, { role, alive: true, inLove: false, deathReason: null }])));
 /** Anna erzählt, Ben ist der Wolf. */
 const GAME = start({ b: 'WERWOLF', c: 'JAEGER', d: 'SEHERIN', e: 'DORFBEWOHNER', f: 'DORFBEWOHNER' });
-const morning = (victim: string) => nextStep({ ...GAME, stepIndex: 1, wolfVictim: victim }, RULES);
+const morning = (victim: string) => nextStep({ ...GAME, stepIndex: 1, wolfVictim: victim });
 const day = (game: Game): Game => ({ ...game, isDay: true, stepIndex: 1 });
 
 const play = (uid: string, game: Game, extra: object = {}, settings: object = {}) => renderEngine(WerwolfEngine, {
@@ -55,7 +55,7 @@ test('das Opfer erfährt erst nach der Ansage, dass es tot ist', () => {
     expect(screen.queryByText('Du bist tot.')).not.toBeInTheDocument();
     game.receive({ 'gameState.game': announced(morning('e')) });
     expect(screen.getByText('Du bist tot.')).toBeInTheDocument();
-    expect(screen.getByText(/von den Werwölfen gefressen/)).toBeInTheDocument();
+    expect(screen.getByText('Du wurdest nachts gefressen.')).toBeInTheDocument();
 });
 
 test('auch die anderen sehen Tote erst nach der Ansage', () => {
@@ -119,7 +119,7 @@ test('Punkte: Sieger 5, Erzähler 2', async () => {
 });
 
 test('Noch eine Runde: Punkte werden verteilt, Erzähler, Rollen und Regeln bleiben', async () => {
-    const rules = { witchSelfHeal: false, amorFirstNightOnly: true };
+    const rules = { witchSelfHeal: false };
     const game = play('a', { ...vote(day(GAME), 'b'), over: true }, { phase: 'FINAL_RESULTS', setupRules: rules }, { globalLeaderboard: true });
     await userEvent.click(screen.getByRole('button', { name: 'Noch eine Runde' }));
     expect(game.lobby()).toMatchObject({ status: 'GAME_IN_PROGRESS', gameState: { phase: 'SETUP', setupNarratorId: 'a', setupRoleCounts: { WERWOLF: 1, DORFBEWOHNER: 4 }, setupRules: rules } });
@@ -129,7 +129,7 @@ test('Noch eine Runde: Punkte werden verteilt, Erzähler, Rollen und Regeln blei
 
 test('Sonderregeln gelten auch bei „Jeder sein Handy“', () => {
     const witch = { ...start({ b: 'WERWOLF', c: 'HEXE', d: 'DORFBEWOHNER', e: 'DORFBEWOHNER', f: 'DORFBEWOHNER' }), stepIndex: 1, wolfVictim: 'c' };
-    play('a', witch, { setupRules: { witchSelfHeal: false, amorFirstNightOnly: true } });
+    play('a', witch, { setupRules: { witchSelfHeal: false } });
     expect(screen.queryByRole('button', { name: 'Cem retten' })).not.toBeInTheDocument();
 });
 
@@ -137,7 +137,7 @@ test('der Günstling sieht auf der Karte die Werwölfe, sie ihn aber nicht', () 
     const game = start({ b: 'WERWOLF', c: 'GUENSTLING', d: 'DORFBEWOHNER', e: 'DORFBEWOHNER', f: 'DORFBEWOHNER' });
     play('c', game);
     fireEvent.pointerDown(card());
-    expect(screen.getByText('Die Werwölfe: Ben')).toBeInTheDocument();
+    expect(screen.getByText('Werwolf: Ben')).toBeInTheDocument();
     cleanup();
     play('b', game);
     const el = card();

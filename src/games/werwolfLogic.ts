@@ -17,7 +17,6 @@ export interface PlayerState { role: Role; alive: boolean; inLove: boolean; deat
 export interface Death { key: string; reason: string }
 export interface Rules {
     witchSelfHeal: boolean;
-    amorFirstNightOnly: boolean;
     /** Abstimmung am Handy statt in echt, nur bei „Jeder sein Handy“. */
     phoneVote?: boolean;
 }
@@ -60,19 +59,25 @@ export interface Game {
     over: boolean;
 }
 
-export const DEFAULT_RULES: Rules = { witchSelfHeal: true, amorFirstNightOnly: true };
+export const DEFAULT_RULES: Rules = { witchSelfHeal: true };
 
-export const WINNERS: Record<Winner, { title: string; sub: string; color: string }> = {
-    DORF: { title: 'Das Dorf gewinnt!', sub: 'Alle Werwölfe sind tot.', color: 'text-blue-400' },
-    WERWOLFE: { title: 'Die Werwölfe gewinnen!', sub: 'Sie sind so viele wie der Rest des Dorfes.', color: 'text-red-400' },
+const WINNERS: Record<Winner, { title: string; sub: string; color: string }> = {
+    DORF: { title: 'Das Dorf gewinnt!', sub: 'Kein Werwolf lebt mehr.', color: 'text-blue-400' },
+    WERWOLFE: { title: 'Die Werwölfe gewinnen!', sub: 'Das Dorf kann nicht mehr gewinnen.', color: 'text-red-400' },
     LIEBESPAAR: { title: 'Das Liebespaar gewinnt!', sub: 'Nur die beiden sind übrig.', color: 'text-rose-400' },
     GERBER: { title: 'Der Gerber gewinnt!', sub: 'Vom Dorf gehängt zu werden, war genau der Plan.', color: 'text-orange-300' },
     UNENTSCHIEDEN: { title: 'Niemand gewinnt', sub: 'Es sind alle tot.', color: 'text-slate-300' },
 };
 
+/** Überschrift und Satz zum Ergebnis. War von Anfang an nur ein Werwolf dabei, steht er in der Einzahl. */
+export const winnerInfo = (winner: Winner, playerState: Record<string, PlayerState>) => ({
+    ...WINNERS[winner],
+    ...(winner === 'WERWOLFE' && Object.values(playerState).filter((s) => s.role === 'WERWOLF').length === 1 && { title: 'Der Werwolf gewinnt!' }),
+});
+
 /** Todesursachen in Worten, passend hinter einen Namen. */
 export const REASONS: Record<string, string> = {
-    Wolf: 'von den Werwölfen gefressen', Hexe: 'von der Hexe vergiftet', Voting: 'vom Dorf gehängt',
+    Wolf: 'nachts gefressen', Hexe: 'von der Hexe vergiftet', Voting: 'vom Dorf gehängt',
     Liebeskummer: 'vom Liebeskummer dahingerafft', Jäger: 'vom Jäger erschossen',
 };
 
@@ -189,10 +194,10 @@ export const visibleDead = (game: Game, key: string): boolean =>
     !game.playerState[key]?.alive && !(game.news && game.recentDeaths.some((d) => d.key === key));
 
 /** Schrittfolge der aktuellen Nacht. Tote Rollen fallen automatisch raus. */
-export function buildNightSteps(game: Game, rules: Rules): Step[] {
+export function buildNightSteps(game: Game): Step[] {
     const alive = new Set(Object.values(game.playerState).filter((s) => s.alive).map((s) => s.role));
     const steps: Step[] = [];
-    if (alive.has('AMOR') && (game.dayNumber === 1 || !rules.amorFirstNightOnly)) steps.push('AMOR', 'LOVERS_MEET');
+    if (alive.has('AMOR') && game.dayNumber === 1) steps.push('AMOR', 'LOVERS_MEET');
     if (alive.has('GUENSTLING') && game.dayNumber === 1) steps.push('GUENSTLING');
     if (alive.has('LEIBWAECHTER')) steps.push('LEIBWAECHTER');
     if (alive.has('SEHERIN')) steps.push('SEHERIN');
@@ -203,9 +208,9 @@ export function buildNightSteps(game: Game, rules: Rules): Step[] {
 }
 
 /** DAWN fängt eine Nacht ohne wache Rollen ab, damit der Bildschirm nie leer ist. */
-export const currentStep = (game: Game, rules: Rules): Step => (game.isDay
+export const currentStep = (game: Game): Step => (game.isDay
     ? (game.stepIndex === 0 ? 'DAY_DEATHS' : 'DAY_VOTE')
-    : buildNightSteps(game, rules)[game.stepIndex] ?? 'DAWN');
+    : buildNightSteps(game)[game.stepIndex] ?? 'DAWN');
 
 /** Opfer der Wölfe, wenn der Leibwächter es nicht schützt. */
 export const attacked = (game: Game): string | null => (game.wolfVictim === game.guarded ? null : game.wolfVictim);
@@ -219,29 +224,29 @@ function savedVictim(game: Game): Game['saved'] {
 }
 
 /** Weiter; nach dem letzten Schritt der Nacht wird es Morgen, und erst dann sterben die Opfer. */
-export function nextStep(game: Game, rules: Rules): Game {
-    if (game.stepIndex + 1 < buildNightSteps(game, rules).length) return { ...game, stepIndex: game.stepIndex + 1 };
+export function nextStep(game: Game): Game {
+    if (game.stepIndex + 1 < buildNightSteps(game).length) return { ...game, stepIndex: game.stepIndex + 1 };
     const kills: Death[] = [];
     const saved = savedVictim(game);
     if (game.wolfVictim && !saved) kills.push({ key: game.wolfVictim, reason: 'Wolf' });
     if (game.poisonVictim) kills.push({ key: game.poisonVictim, reason: 'Hexe' });
     return kill({
-        ...game, isDay: true, stepIndex: 0, lastStep: currentStep(game, rules),
+        ...game, isDay: true, stepIndex: 0, lastStep: currentStep(game),
         wolfVictim: null, poisonVictim: null, healed: false, seerTarget: null,
         guarded: null, lastGuarded: game.guarded, saved, elderHit: game.elderHit || saved?.by === 'DORFAELTESTER',
     }, kills);
 }
 
-export const chooseLovers = (game: Game, lovers: string[], rules: Rules): Game => nextStep({
+export const chooseLovers = (game: Game, lovers: string[]): Game => nextStep({
     ...game,
     playerState: Object.fromEntries(Object.entries(game.playerState).map(([k, s]) => [k, { ...s, inLove: lovers.includes(k) }])),
-}, rules);
+});
 
-export const chooseVictim = (game: Game, key: string | null, rules: Rules): Game => nextStep({ ...game, wolfVictim: key }, rules);
+export const chooseVictim = (game: Game, key: string | null): Game => nextStep({ ...game, wolfVictim: key });
 
-export const guard = (game: Game, key: string | null, rules: Rules): Game => nextStep({ ...game, guarded: key }, rules);
+export const guard = (game: Game, key: string | null): Game => nextStep({ ...game, guarded: key });
 
-export const markByRaven = (game: Game, key: string | null, rules: Rules): Game => nextStep({ ...game, raven: key }, rules);
+export const markByRaven = (game: Game, key: string | null): Game => nextStep({ ...game, raven: key });
 
 export const heal = (game: Game): Game => ({ ...game, healed: true, witchState: { ...game.witchState, healUsed: true } });
 

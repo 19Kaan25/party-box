@@ -54,7 +54,8 @@ Rollenanzahl muss exakt der Mitspielerzahl entsprechen. Ohne Änderung des Hosts
 - **Erst ansagen, dann zeigen:** Was passiert, setzt `news`. Handys zeigen Tote und Jäger-Schuss erst nach `announced`
   (`visibleDead`), das Ergebnis erst mit `over`, nicht schon mit `winner`. Bis dahin geht „Zurück“.
 - **Nichts verraten:** Rollenkarten haben alle dieselbe Farbe ([WerwolfRoleCard.tsx](../../src/games/WerwolfRoleCard.tsx)), vorgelesene Texte
-  hängen nie davon ab, was der Tisch nicht weiß (leere Tränke). So etwas steht im `hint`. Wer wach war, schläft über `CLOSING` ein.
+  hängen nie davon ab, was der Tisch nicht weiß (leere Tränke). So etwas steht im `hint`. Wer wach war, schläft über `closing` ein.
+  Texte an die Werwölfe laufen über `pack(einzahl, mehrzahl)`, Rollentexte in `gameData.js` passen für einen wie für mehrere.
 - Neue Rolle: `Role` und Text in `gameData.js` (`description` = Karte, `short` = Vorlesen und i), Schritt in `buildNightSteps`, Seite in `pointsFor`.
 - Abstimmung am Handy (`rules.phoneVote`, nur MULTI): Stimmen in `gameState.votes`, Auswertung mit `closeBallot` und `tally`.
 - Opfer sterben erst am Morgen (`nextStep`). Liebespaar- und Jäger-Ketten laufen in `kill` automatisch, ein sterbender

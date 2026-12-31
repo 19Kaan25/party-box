@@ -31,7 +31,7 @@ import { seedRoster } from '../utils/roster';
 import WerwolfNarrator from './WerwolfNarrator';
 import WerwolfSetup from './WerwolfSetup';
 import { RoleFace } from './WerwolfRoleCard';
-import { DEFAULT_RULES, NARRATOR_POINTS, WINNERS, capRoles, newGame, pointsFor, setupBlock, suggestRoles } from './werwolfLogic';
+import { DEFAULT_RULES, NARRATOR_POINTS, capRoles, newGame, pointsFor, setupBlock, suggestRoles, winnerInfo } from './werwolfLogic';
 
 export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby }) {
     const { gameState, players, id: lobbyCode } = lobby;
@@ -360,7 +360,7 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
         const { winner, playerState } = game;
 
         const isWinner = (key) => pointsFor(playerState[key], winner) > 0;
-        const banner = WINNERS[winner];
+        const banner = winnerInfo(winner, playerState);
 
         // Statistik: welche Todesursache hat am meisten Leute geholt.
         const causeCount = {};

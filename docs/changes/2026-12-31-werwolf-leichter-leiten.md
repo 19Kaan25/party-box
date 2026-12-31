@@ -4,7 +4,9 @@
 - **Ansagen vor Bildschirmen:** Tote, Jäger-Schuss und Sieg erscheinen auf den Handys erst, wenn der Erzähler sie angesagt hat. Stirbt der Jäger nachts, wachen erst alle auf. Auch der letzte Tipp vor dem Spielende lässt sich zurücknehmen. Die Rolle wird beim Tod immer mit angesagt.
 - **Nichts verraten:** Die eigene Karte ist nur beim Gedrückthalten zu sehen, alle Karten haben dieselbe Farbe, und der Text der Hexe bleibt gleich, auch wenn ein Trank leer ist.
 - **Erzähler:** Einführung zum Vorlesen (Ablauf, dann die Rollen im Spiel, überspringbar), Timer zur Orientierung, einzelne Karte zeigen, wenn jemand die Rolle vergessen hat.
-- **Einstellungen:** Rollen folgen der Spielerzahl, bis der Host sie ändert. Das i hinter jeder Rolle erklärt sie, auch für Mitspieler. Sonderregeln gibt es in beiden Modi. Mindestens 5 Personen, und kein Start, wenn den Wölfen ein einziges Opfer zum Sieg reicht.
+- **Einstellungen:** Rollen folgen der Spielerzahl, bis der Host sie ändert. Das i hinter jeder Rolle erklärt sie, auch für Mitspieler. Die Regel „Hexe darf sich selbst heilen“ gibt es in beiden Modi, Amor verliebt nur noch in der ersten Nacht (die Regel dazu ist weg). Mindestens 5 Personen, und kein Start, wenn den Wölfen ein einziges Opfer zum Sieg reicht.
+- **Seherin:** Daumen hoch heißt Werwolf, Daumen runter kein Werwolf (vorher umgekehrt). Das steht auf der Karte, in der Erklärung und in jeder Nacht zum Vorlesen.
+- **Einzahl und Mehrzahl:** Lebt nur noch ein Werwolf, heißt es „Werwolf, wach auf. Zeig auf ein Opfer.“ Rollentexte gelten für einen wie für mehrere.
 - **Neue Rollen:** Leibwächter, Dorfältester, Dorfdepp, Rabe, Günstling, Gerber. Der Vorschlag setzt sie nie von selbst ein, bei zweien steht nur eine Empfehlung.
 - **Abstimmung am Handy** als Option bei „Jeder sein Handy“, Standard bleibt in echt. Bei Gleichstand gibt es eine Stichwahl, das Hängen bestätigt immer der Erzähler.
 - **Noch eine Runde** bei „Jeder sein Handy“, mit gleichem Erzähler und gleichen Rollen.

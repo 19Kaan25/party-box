@@ -61,7 +61,7 @@ test('Werwolf, jeder sein Handy: Der Erzähler wird durch Nacht und Tag geführt
     await host.getByRole('button', { name: 'Alle schlafen' }).click();
     await expect(host.getByText('Seherin, wach auf.')).toBeVisible();
     await host.getByRole('button', { name: wolf, exact: true }).click();
-    await expect(host.getByText('👎 Daumen runter')).toBeVisible();
+    await expect(host.getByText('👍 Daumen hoch: Werwolf')).toBeVisible();
     await host.getByRole('button', { name: 'Weiter' }).click();
     await host.getByRole('button', { name: villager, exact: true }).click();
     await host.getByRole('button', { name: `${villager} ist das Opfer` }).click();
