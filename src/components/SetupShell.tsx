@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { Check, ChevronDown, Minus, Plus } from 'lucide-react';
+import { ChevronDown, Minus, Plus, Square, SquareCheck } from 'lucide-react';
 import { GAMES } from '../constants/games';
 
 /** Rahmen der Spieleinstellungen: Spielname oben, Startknopf mit Hinweis immer sichtbar unten. */
@@ -45,21 +45,37 @@ export default function SetupShell({ game, accent, isHost, blockReason, onStart,
     );
 }
 
-export function SetupSection({ title, hint, children }: { title: ReactNode; hint?: ReactNode; children?: ReactNode }) {
+export function SetupSection({ title, hint, action, children }: {
+    title: ReactNode;
+    hint?: ReactNode;
+    /** Rechts neben dem Titel, zum Beispiel `AllOrNone`. */
+    action?: ReactNode;
+    children?: ReactNode;
+}) {
     const id = useId();
     return (
         <div role="group" aria-labelledby={id} className="py-5">
-            <h3 id={id} className="mb-3 font-bold">{title}</h3>
+            <div className="mb-3 flex items-center justify-between gap-3">
+                <h3 id={id} className="font-bold">{title}</h3>
+                {action}
+            </div>
             {children}
             {hint && <p className="mt-2 text-sm text-slate-400">{hint}</p>}
         </div>
     );
 }
 
+/** Der Bereich klappt ganz unten auf, ohne Scrollen läge er unsichtbar hinter der Leiste mit dem Startknopf. */
+function showOpened({ currentTarget }: { currentTarget: HTMLDetailsElement }) {
+    if (!currentTarget.open) return;
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    currentTarget.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+}
+
 /** Selten geänderte Regeln, eingeklappt. Mitspieler können sie auch aufklappen. */
 export function MoreRules({ children }: { children: ReactNode }) {
     return (
-        <details className="group">
+        <details className="group scroll-mt-20" onToggle={showOpened}>
             <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between py-3 font-bold [&::-webkit-details-marker]:hidden">
                 Weitere Regeln
                 <ChevronDown size={20} className="text-slate-400 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
@@ -69,7 +85,7 @@ export function MoreRules({ children }: { children: ReactNode }) {
     );
 }
 
-/** Auswahl zum Antippen. Ist `value` eine Liste, geht mehreres gleichzeitig (mit Haken). */
+/** Auswahl zum Antippen. Ist `value` eine Liste, geht mehreres gleichzeitig (mit Kästchen, an und aus gleich breit). */
 export function Choice<T extends string | number | boolean>({ options, value, onChange, accent }: {
     options: readonly (readonly [T, string, ...unknown[]])[];
     value: T | T[];
@@ -81,6 +97,7 @@ export function Choice<T extends string | number | boolean>({ options, value, on
         <div className="flex flex-wrap gap-2">
             {options.map(([key, label]) => {
                 const on = multi ? value.includes(key) : value === key;
+                const Box = on ? SquareCheck : Square;
                 const next = !multi ? key : on ? value.filter((v) => v !== key) : [...value, key];
                 return (
                     <button
@@ -90,10 +107,21 @@ export function Choice<T extends string | number | boolean>({ options, value, on
                         onClick={() => onChange(next as never)}
                         className={`flex min-h-11 items-center gap-1.5 rounded-xl px-4 font-medium ${on ? accent : 'bg-slate-800 text-slate-300 enabled:hover:bg-slate-700'} ${PRESS}`}
                     >
-                        {multi && on && <Check size={16} className="-ml-1" />}{label}
+                        {multi && <Box size={18} className="-ml-1 shrink-0" />}{label}
                     </button>
                 );
             })}
+        </div>
+    );
+}
+
+/** Alles an oder alles aus, für lange Mehrfachauswahlen. */
+export function AllOrNone<T extends string | number>({ all, value, onChange }: { all: T[]; value: T[]; onChange: (next: T[]) => void }) {
+    const button = `min-h-11 rounded-xl px-3 font-medium text-slate-300 enabled:hover:bg-slate-800 disabled:text-slate-500 ${PRESS}`;
+    return (
+        <div className="-my-2 flex shrink-0">
+            <button type="button" onClick={() => onChange(all)} disabled={value.length === all.length} className={button}>Alle</button>
+            <button type="button" onClick={() => onChange([])} disabled={value.length === 0} className={button}>Keine</button>
         </div>
     );
 }

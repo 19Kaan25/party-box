@@ -1,5 +1,5 @@
 import React from 'react';
-import SetupShell, { Choice, MoreRules, SetupSection, Stepper } from '../components/SetupShell';
+import SetupShell, { AllOrNone, Choice, MoreRules, SetupSection, Stepper } from '../components/SetupShell';
 import { TeamSection } from './ActivitySetup';
 import { teamLayout } from './activityUi';
 import { MIN_PLAYERS, MIN_TEAM_PLAYERS } from './tabuLogic';
@@ -93,7 +93,10 @@ export default function TabuSetup({ players, setup: rawSetup, isHost, updateSetu
                 <Choice options={DIFFICULTIES} value={setup.difficulties} onChange={choose('difficulties')} accent={ACCENT} />
             </SetupSection>
 
-            <SetupSection title={`Kategorien (${poolSize} Karten)`}>
+            <SetupSection
+                title={`Kategorien (${poolSize} Karten)`}
+                action={<AllOrNone all={Object.keys(CATEGORY_NAMES)} value={setup.categories} onChange={choose('categories')} />}
+            >
                 <Choice options={Object.entries(CATEGORY_NAMES)} value={setup.categories} onChange={choose('categories')} accent={ACCENT} />
             </SetupSection>
 

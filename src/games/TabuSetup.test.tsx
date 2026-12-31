@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import TabuSetup from './TabuSetup';
+import { CATEGORY_NAMES } from './tabuUi';
 
 const players = ['Kaan', 'Anna', 'Ben', 'Lena'].map((name, i) => ({ id: `p${i}`, name }));
 const teams = { red: ['p0', 'p1'], blue: ['p2', 'p3'] };
@@ -95,5 +96,35 @@ describe('TabuSetup', () => {
         expect(updateSetup).toHaveBeenLastCalledWith('skips', 4);
         await userEvent.click(screen.getByRole('button', { name: 'Unbegrenzt' }));
         expect(updateSetup).toHaveBeenLastCalledWith('skips', -1);
+    });
+
+    it('holt aufgeklappte Regeln ins Bild, sonst liegen sie hinter dem Startknopf', async () => {
+        const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+        show();
+        await userEvent.click(screen.getByText('Weitere Regeln'));
+        await vi.waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
+        expect(scroll.mock.contexts[0]).toBe(screen.getByText('Weitere Regeln').closest('details'));
+        await userEvent.click(screen.getByText('Weitere Regeln'));
+        await new Promise((done) => setTimeout(done, 20));
+        expect(scroll).toHaveBeenCalledTimes(1);
+    });
+
+    it('Kategorien bleiben gleich groß: das Kästchen ist an und aus da', () => {
+        show({ setup: { teams, difficulties: [3] } });
+        for (const name of ['Leicht', 'Mittel']) {
+            expect(group('Schwierigkeit').getByRole('button', { name }).querySelectorAll('svg')).toHaveLength(1);
+        }
+    });
+
+    it('wählt alle Kategorien auf einmal ab und wieder an', async () => {
+        const all = show();
+        expect(group(/^Kategorien/).getByRole('button', { name: 'Alle' })).toBeDisabled();
+        await userEvent.click(group(/^Kategorien/).getByRole('button', { name: 'Keine' }));
+        expect(all.updateSetup).toHaveBeenLastCalledWith('categories', []);
+        cleanup();
+        const none = show({ setup: { teams, categories: [] } });
+        expect(group(/^Kategorien/).getByRole('button', { name: 'Keine' })).toBeDisabled();
+        await userEvent.click(group(/^Kategorien/).getByRole('button', { name: 'Alle' }));
+        expect(none.updateSetup).toHaveBeenLastCalledWith('categories', Object.keys(CATEGORY_NAMES));
     });
 });
