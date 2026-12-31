@@ -266,6 +266,22 @@ describe.each(['MULTI', 'SINGLE'])('Rollen in beiden Modi: %s', (mode) => {
         }
     });
 
+    test('jede Rolle hat ein i mit kurzer Erklärung, das auch Mitspieler öffnen können', () => {
+        renderEngine(WerwolfEngine, { names: FIVE, uid: 'b', gameState: { phase: 'SETUP', settings: { mode }, sd: { step: 'SETUP' } } });
+        for (const { name, short } of Object.values(WERWOLF_ROLES)) {
+            const summary = screen.getByLabelText(`Was macht die Rolle ${name}?`);
+            expect(summary.tagName).toBe('SUMMARY');   // im Gegensatz zu Knöpfen nicht gesperrt
+            expect(summary.closest('details')).toHaveTextContent(short);
+        }
+    });
+
+    test('Sonderregeln werden im eigenen Modus gespeichert', async () => {
+        const game = open(FIVE);
+        await tap(/^Hexe darf sich selbst heilen/);
+        const rules = { witchSelfHeal: false, amorFirstNightOnly: true };
+        expect(game.last()).toEqual(mode === 'MULTI' ? { 'gameState.setupRules': rules } : { 'gameState.sd.rules': rules });
+    });
+
     test('Sonderrollen gibt es höchstens einmal, Werwölfe und Dorfbewohner mehrmals', async () => {
         open(FIVE, { WERWOLF: 1, DORFBEWOHNER: 1 });
         for (const role of ['Seherin', 'Hexe', 'Amor', 'Jäger', 'Kleines Mädchen']) {

@@ -29,13 +29,15 @@ const card = () => screen.getByRole('button', { name: /^Deine Rolle/ });
 test('die eigene Rolle ist nur zu sehen, solange man die Karte gedrückt hält', () => {
     play('b', GAME);
     expect(screen.queryByText('Werwolf')).not.toBeInTheDocument();
-    fireEvent.pointerDown(card());
+    const el = card();
+    fireEvent.pointerDown(el);
     expect(screen.getByText('Werwolf')).toBeInTheDocument();
-    fireEvent.pointerUp(card());
+    expect(el).toHaveAccessibleName(/Werwolf/);   // auch für Vorleseprogramme
+    fireEvent.pointerUp(el);
     expect(screen.queryByText('Werwolf')).not.toBeInTheDocument();
-    fireEvent.keyDown(card(), { key: ' ' });
+    fireEvent.keyDown(el, { key: ' ' });
     expect(screen.getByText('Werwolf')).toBeInTheDocument();
-    fireEvent.keyUp(card(), { key: ' ' });
+    fireEvent.keyUp(el, { key: ' ' });
     expect(screen.queryByText('Werwolf')).not.toBeInTheDocument();
 });
 
@@ -114,4 +116,19 @@ test('Punkte: Sieger 5, Erzähler 2', async () => {
     await userEvent.click(screen.getByRole('button', { name: /zurück zur Lobby/i }));
     expect(game.last()).toMatchObject({ status: 'LOBBY_WAITING' });
     expect(game.lobby().players.map((p) => p.globalScore)).toEqual([2, 0, 5, 5, 5, 5]);
+});
+
+test('Noch eine Runde: Punkte werden verteilt, Erzähler, Rollen und Regeln bleiben', async () => {
+    const rules = { witchSelfHeal: false, amorFirstNightOnly: true };
+    const game = play('a', { ...vote(day(GAME), 'b'), over: true }, { phase: 'FINAL_RESULTS', setupRules: rules }, { globalLeaderboard: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Noch eine Runde' }));
+    expect(game.lobby()).toMatchObject({ status: 'GAME_IN_PROGRESS', gameState: { phase: 'SETUP', setupNarratorId: 'a', setupRoleCounts: { WERWOLF: 1, DORFBEWOHNER: 4 }, setupRules: rules } });
+    expect(game.lobby().gameState.game).toBeUndefined();
+    expect(game.lobby().players.map((p) => p.globalScore)).toEqual([2, 0, 5, 5, 5, 5]);
+});
+
+test('Sonderregeln gelten auch bei „Jeder sein Handy“', () => {
+    const witch = { ...start({ b: 'WERWOLF', c: 'HEXE', d: 'DORFBEWOHNER', e: 'DORFBEWOHNER', f: 'DORFBEWOHNER' }), stepIndex: 1, wolfVictim: 'c' };
+    play('a', witch, { setupRules: { witchSelfHeal: false, amorFirstNightOnly: true } });
+    expect(screen.queryByRole('button', { name: 'Cem retten' })).not.toBeInTheDocument();
 });

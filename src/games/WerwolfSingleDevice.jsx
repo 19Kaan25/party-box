@@ -211,6 +211,8 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
                 autoRoles={!chosenRoles}
                 onRoles={change(setRoleCounts, 'roleCounts')}
                 blockReason={blockReason}
+                rules={rules}
+                onRules={change(setRules, 'rules')}
                 onSwitchMode={switchToMultiDevice}
                 onStart={startRound}
                 single={{
@@ -224,8 +226,6 @@ export default function WerwolfSingleDevice({ lobby, user, isHost, db, updateLob
                             badgeOf={(item) => (item.key === narratorKey ? 'Erzähler' : null)}
                         />
                     ),
-                    rules,
-                    onRules: change(setRules, 'rules'),
                 }}
             />
         );

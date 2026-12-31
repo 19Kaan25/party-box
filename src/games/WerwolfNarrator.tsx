@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Heart, Moon, Skull, Sun, Undo2, Users, Volume2, X } from 'lucide-react';
+import { ArrowRight, Eye, Heart, Moon, Skull, Sun, Undo2, Users, Volume2, X } from 'lucide-react';
 import { WERWOLF_ROLES } from '../constants/gameData';
 import { useWakeLock } from '../hooks/useWakeLock';
+import { HoldRoleCard } from './WerwolfRoleCard';
+import WerwolfTimer from './WerwolfTimer';
 import {
     REASONS, WINNERS, announced, buildNightSteps, chooseLovers, chooseVictim, correct, currentStep, heal, hunterShot, nextStep, poison, vote,
     type Death, type Game, type Role, type Rules, type Step,
@@ -24,7 +26,7 @@ interface Props {
     onAbort?: () => void;
 }
 
-const ROLES = WERWOLF_ROLES as Record<Role, { name: string; color: string }>;
+const ROLES = WERWOLF_ROLES as Record<Role, { name: string; color: string; short: string }>;
 /** Was am Tisch laut gesagt wird. Ob nachts Wolf oder Hexe schuld war, bleibt geheim. */
 const DEATHS: Record<string, string> = { Voting: 'wird gehängt', Jäger: 'wird erschossen', Liebeskummer: 'stirbt aus Liebeskummer' };
 /** Schließt den vorigen Schritt ab. Die Seherin schläft schon auf ihrem eigenen Ergebnis-Bildschirm ein. */
@@ -51,6 +53,10 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
     const [pick, setPick] = useState<{ screen: string; keys: string[] }>({ screen: '', keys: [] });
     const [poisoning, setPoisoning] = useState(false);
     const [showRoles, setShowRoles] = useState(false);
+    /** Wessen Karte gerade allein zu sehen ist, weil jemand die Rolle vergessen hat. */
+    const [cardOf, setCardOf] = useState<string | null>(null);
+    /** Rein lokal: Lädt der Erzähler vor der ersten Nacht neu, kommt die Einführung noch einmal. */
+    const [introDone, setIntroDone] = useState(false);
     const [history, setHistory] = useState<Game[]>([]);
     /** Nacht, in der schon alle schlafen. Rein lokal: nach einem Neuladen kommt die Ansage noch einmal. */
     const [asleep, setAsleep] = useState(0);
@@ -83,7 +89,8 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
     const nightSteps = buildNightSteps(game, rules);
     // Eigener Schritt vor jeder Nacht, in dem alle einschlafen.
     const nightfall = !game.isDay && !game.news && !game.pendingHunter && !game.winner && game.stepIndex === 0 && !game.seerTarget && asleep !== game.dayNumber;
-    const screen = [game.dayNumber, step, game.news, game.seerTarget, game.pendingHunter, game.winner, nightfall, poisoning].join();
+    const intro = nightfall && game.dayNumber === 1 && !introDone;
+    const screen = [game.dayNumber, step, game.news, game.seerTarget, game.pendingHunter, game.winner, nightfall, intro, poisoning].join();
     const picked = pick.screen === screen ? pick.keys : [];
     const target = picked[0] ?? null;
     const next: Action = { label: 'Weiter', run: () => apply(nextStep(game, rules)) };
@@ -180,6 +187,33 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
         };
     };
 
+    const introView = (): View => {
+        const inPlay = (Object.keys(ROLES) as Role[])
+            .map((role) => ({ ...ROLES[role], role, count: Object.values(game.playerState).filter((s) => s.role === role).length }))
+            .filter((r) => r.count > 0);
+        return {
+            say: [
+                'Nachts schlafen alle. Ich rufe einzelne Rollen auf, nur sie öffnen die Augen.',
+                'Tagsüber beratet ihr euch und hängt eine Person.',
+                'Das Dorf gewinnt, wenn alle Werwölfe tot sind. Die Werwölfe gewinnen, sobald sie so viele sind wie alle anderen.',
+            ],
+            info: (
+                <section>
+                    <h2 id="roles-in-play" className="mb-2 text-lg font-bold">Diese Rollen sind im Spiel</h2>
+                    <ul aria-labelledby="roles-in-play" className="space-y-3">
+                        {inPlay.map((r) => (
+                            <li key={r.role}>
+                                <p className={`text-xl font-bold ${r.color}`}>{r.count > 1 ? `${r.count} × ${r.name}` : r.name}</p>
+                                <p className="text-lg leading-snug">{r.short}</p>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ),
+            main: { label: 'Weiter', run: () => setIntroDone(true) },
+        };
+    };
+
     const stepView = (): View => {
         if (game.news || (step === 'DAY_DEATHS' && !game.pendingHunter && !game.winner)) return newsView();
         if (game.pendingHunter) {
@@ -195,8 +229,11 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
             const { lines, main } = finish();
             return { say: lines, main };
         }
+        if (intro) return introView();
         if (nightfall) {
-            return { say: ['Es wird Nacht.', 'Alle schließen die Augen.'], main: { label: 'Alle schlafen', run: () => setAsleep(game.dayNumber) } };
+            const phonesDown = !phones ? [] : game.dayNumber === 1
+                ? ['Schaut euch jetzt eure Rolle an.', 'Legt die Handys verdeckt hin.'] : ['Handys verdeckt hinlegen.'];
+            return { say: [...phonesDown, 'Es wird Nacht.', 'Alle schließen die Augen.'], main: { label: 'Alle schlafen', run: () => setAsleep(game.dayNumber) } };
         }
         switch (step) {
             case 'AMOR': return {
@@ -221,7 +258,9 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
             };
             case 'HEXE': return witchView();
             case 'DAY_VOTE': return {
-                say: ['Beratet euch und stimmt ab.', 'Wen wollt ihr hängen?'],
+                say: ['Beratet euch: Wen wollt ihr hängen?', 'Auf drei zeigen alle gleichzeitig auf eine Person.'],
+                hint: 'Gleichstand: noch einmal nur zwischen den beiden abstimmen. Bleibt es dabei, hängt niemand.',
+                info: <WerwolfTimer />,
                 choices: living,
                 main: act((n) => `${n} hängen`, (k) => vote(game, k)),
                 extra: [{ label: 'Niemand wird gehängt', run: () => apply(vote(game, null)) }],
@@ -309,7 +348,14 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
                 </div>
             </div>
 
-            {showRoles && (
+            {showRoles && cardOf && game.playerState[cardOf] && (
+                <div role="dialog" aria-modal="true" aria-label={`Rolle von ${nameOf(cardOf)}`} className="fixed inset-0 z-[90] flex flex-col justify-center gap-4 bg-slate-950 p-4">
+                    <p className="text-center text-xl font-bold [overflow-wrap:anywhere]">Gib das Handy {nameOf(cardOf)}</p>
+                    <HoldRoleCard label={`Rolle von ${nameOf(cardOf)}`} role={game.playerState[cardOf].role} />
+                    <button onClick={() => setCardOf(null)} className="min-h-14 rounded-2xl bg-indigo-600 text-xl font-bold">Fertig</button>
+                </div>
+            )}
+            {showRoles && !cardOf && (
                 <div role="dialog" aria-modal="true" aria-label="Alle Rollen" className="fixed inset-0 z-[90] bg-slate-950 overflow-y-auto">
                     <div className="max-w-xl mx-auto p-4 space-y-2">
                         <div className="flex items-center justify-between mb-2">
@@ -321,11 +367,14 @@ export default function WerwolfNarrator({ actors, game, rules, onGame, phones = 
                             const s = game.playerState[a.key];
                             if (!s) return null;
                             return (
-                                <div key={a.key} className="rounded-2xl bg-slate-800 border border-slate-700 p-3 flex items-center gap-2">
-                                    <div className="flex-1 min-w-0">
+                                <div key={a.key} className="rounded-2xl bg-slate-800 border border-slate-700 p-3 flex flex-wrap items-center gap-2">
+                                    <div className="basis-full min-w-0">
                                         <p className={`text-lg font-bold flex items-center gap-1.5 [overflow-wrap:anywhere] ${s.alive ? '' : 'line-through text-slate-400'}`}>{a.name}{!s.alive && <Skull size={16} className="shrink-0 text-red-400" />}</p>
                                         <p className={`font-bold ${ROLES[s.role]?.color}`}>{ROLES[s.role]?.name}</p>
                                     </div>
+                                    <button onClick={() => setCardOf(a.key)} aria-label={`Karte von ${a.name} zeigen`} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-600 text-sm font-bold">
+                                        <Eye size={18} /> Karte zeigen
+                                    </button>
                                     <button
                                         onClick={() => apply(correct(game, a.key, { inLove: !s.inLove }))}
                                         aria-label={`${a.name}: verliebt`}

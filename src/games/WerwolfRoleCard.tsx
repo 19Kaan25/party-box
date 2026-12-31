@@ -23,7 +23,8 @@ export function HoldRoleCard({ label, role, children }: { label: string; role: R
     return (
         <button
             type="button"
-            aria-label={`${label}, zum Ansehen gedrückt halten`}
+            // Offen liest das Vorleseprogramm den Inhalt vor, also die Rolle.
+            aria-label={held ? undefined : `${label}, zum Ansehen gedrückt halten`}
             onPointerDown={() => setHeld(true)}
             onPointerUp={hide}
             onPointerLeave={hide}

@@ -1,25 +1,29 @@
 // Der Erzähler tippt sich mit einem kleinen Halter durch Nacht und Tag. Kein Netzwerk.
 import { useState } from 'react';
-import { expect, test } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import WerwolfNarrator from './WerwolfNarrator';
-import { newGame, type Role } from './werwolfLogic';
+import { newGame, type Game, type Role } from './werwolfLogic';
 
 const RULES = { witchSelfHeal: true, amorFirstNightOnly: true };
 const ROLES: Record<string, Role> = { Wolf: 'WERWOLF', Susi: 'SEHERIN', Hexe: 'HEXE', Jan: 'JAEGER', Vera: 'DORFBEWOHNER', Theo: 'DORFBEWOHNER' };
 
-function Holder({ roles }: { roles: Record<string, Role> }) {
-    const [game, setGame] = useState(() => newGame(Object.fromEntries(
+function Holder({ roles, from, phones }: { roles: Record<string, Role>; from?: Partial<Game>; phones?: boolean }) {
+    const [game, setGame] = useState(() => ({ ...newGame(Object.fromEntries(
         Object.entries(roles).map(([k, role]) => [k, { role, alive: true, inLove: false, deathReason: null }]),
-    )));
+    )), ...from }));
     if (game.over) return <p>Sieger: {game.winner}</p>;
-    return <WerwolfNarrator actors={Object.keys(roles).map((k) => ({ key: k, name: k }))} game={game} rules={RULES} onGame={setGame} />;
+    return <WerwolfNarrator actors={Object.keys(roles).map((k) => ({ key: k, name: k }))} game={game} rules={RULES} onGame={setGame} phones={phones} />;
 }
 const tap = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
+/** Einführung überspringen, alle schlafen ein. */
+const sleep = async () => { await tap('Weiter'); await tap('Alle schlafen'); };
+const DAY = { isDay: true, stepIndex: 1 };
 
 test('eine ganze Nacht: jeder Schritt sagt, was man vorliest und tippt', async () => {
     render(<Holder roles={ROLES} />);
+    await tap('Weiter');
     expect(screen.getByText(/Es wird Nacht/)).toBeInTheDocument();
     await tap('Alle schlafen');
     expect(screen.getByText(/Seherin, wach auf/)).toBeInTheDocument();
@@ -43,7 +47,7 @@ test('eine ganze Nacht: jeder Schritt sagt, was man vorliest und tippt', async (
 test('Zurück nimmt den letzten Tipp zurück', async () => {
     render(<Holder roles={ROLES} />);
     expect(screen.queryByRole('button', { name: 'Zurück' })).not.toBeInTheDocument();
-    await tap('Alle schlafen');
+    await sleep();
     await tap('Wolf');
     await tap('Zurück');
     expect(screen.getByRole('button', { name: 'Vera' })).toBeInTheDocument();
@@ -52,7 +56,7 @@ test('Zurück nimmt den letzten Tipp zurück', async () => {
 
 test('Hexe vergiftet: Gift öffnet die Auswahl, wer schon Opfer ist, steht nicht zur Wahl', async () => {
     render(<Holder roles={ROLES} />);
-    await tap('Alle schlafen');
+    await sleep();
     await tap('Theo'); await tap('Weiter');
     await tap('Vera'); await tap('Vera ist das Opfer');
     await tap('Gift einsetzen');
@@ -65,7 +69,7 @@ test('Hexe vergiftet: Gift öffnet die Auswahl, wer schon Opfer ist, steht nicht
 
 test('Abstimmung trifft den Jäger: Ansage, Schuss, Ansage, dann erst die Nacht', async () => {
     render(<Holder roles={{ ...ROLES, Uwe: 'DORFBEWOHNER', Ida: 'DORFBEWOHNER' }} />);
-    await tap('Alle schlafen');
+    await sleep();
     await tap('Theo'); await tap('Weiter');
     await tap('Kein Opfer'); await tap('Weiter');
     await tap('Zur Abstimmung');
@@ -85,7 +89,7 @@ test('Abstimmung trifft den Jäger: Ansage, Schuss, Ansage, dann erst die Nacht'
 
 test('Jäger stirbt nachts: Erst wachen alle auf und hören, wer tot ist, dann schießt er', async () => {
     render(<Holder roles={{ Wolf: 'WERWOLF', Jan: 'JAEGER', Vera: 'DORFBEWOHNER', Theo: 'DORFBEWOHNER', Uwe: 'DORFBEWOHNER' }} />);
-    await tap('Alle schlafen');
+    await sleep();
     await tap('Jan'); await tap('Jan ist das Opfer');
     expect(screen.getByText('Werwölfe, schlaft ein.')).toBeInTheDocument();   // auch ohne Hexe
     expect(screen.getByText('Es wird Tag. Alle wachen auf.')).toBeInTheDocument();
@@ -101,7 +105,7 @@ test('Jäger stirbt nachts: Erst wachen alle auf und hören, wer tot ist, dann s
 
 test('das letzte Opfer wird angesagt, und ein Fehltipp lässt sich auch dann noch zurücknehmen', async () => {
     render(<Holder roles={ROLES} />);
-    await tap('Alle schlafen');
+    await sleep();
     await tap('Theo'); await tap('Weiter');
     await tap('Kein Opfer'); await tap('Weiter');
     await tap('Zur Abstimmung');
@@ -125,6 +129,7 @@ test('der Text der Hexe ist jede Nacht gleich, auch wenn ein Trank leer ist', as
         await tap('Uwe'); await tap('Weiter');
         await tap('Vera'); await tap('Vera ist das Opfer');
     };
+    await tap('Weiter');
     await toWitch();
     const before = spoken();
     await tap('Vera retten');
@@ -150,4 +155,68 @@ test('„Rollen“ zeigt alle und korrigiert, ein Sieg wird angesagt und lässt 
     await tap('Schließen');
     await tap('Ergebnis zeigen');
     expect(screen.getByText('Sieger: DORF')).toBeInTheDocument();
+});
+
+test('Einführung vor Nacht 1: Ablauf und nur die Rollen, die im Spiel sind', async () => {
+    render(<Holder roles={{ ...ROLES, Uwe: 'WERWOLF' }} phones />);
+    expect(screen.getByRole('heading', { name: 'Diese Rollen sind im Spiel' })).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Diese Rollen sind im Spiel' });
+    expect(within(list).getByText('2 × Werwolf')).toBeInTheDocument();
+    expect(within(list).getByText('Hexe')).toBeInTheDocument();
+    expect(within(list).queryByText('Amor')).not.toBeInTheDocument();
+    await tap('Weiter');
+    expect(screen.getByText(/Schaut euch jetzt eure Rolle an/)).toBeInTheDocument();
+    expect(screen.getByText(/Legt die Handys verdeckt hin/)).toBeInTheDocument();
+});
+
+test('hat jemand die Rolle vergessen, zeigt der Erzähler nur diese eine Karte', async () => {
+    render(<Holder roles={ROLES} />);
+    await tap('Rollen');
+    await tap('Karte von Susi zeigen');
+    const dialog = within(screen.getByRole('dialog', { name: 'Rolle von Susi' }));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(dialog.queryByText('Seherin')).not.toBeInTheDocument();
+    const card = dialog.getByRole('button', { name: /^Rolle von Susi/ });
+    fireEvent.pointerDown(card);
+    expect(dialog.getByText('Seherin')).toBeInTheDocument();
+    fireEvent.pointerUp(card);
+    expect(dialog.queryByText('Seherin')).not.toBeInTheDocument();
+    await tap('Fertig');
+    expect(screen.getByRole('dialog', { name: 'Alle Rollen' })).toBeInTheDocument();
+});
+
+describe('Timer zur Orientierung', () => {
+    afterEach(() => { vi.useRealTimers(); });
+    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    const wait = (s: number) => act(() => { vi.advanceTimersByTime(s * 1000); });
+    const left = () => screen.getByRole('timer').textContent;
+
+    test('30 Sekunden starten, ablaufen lassen, neu starten, abbrechen; die Abstimmung bleibt immer offen', () => {
+        vi.useFakeTimers();
+        render(<Holder roles={ROLES} from={DAY} />);
+        expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+        click('Timer stellen');
+        click('30 s');
+        click('Timer starten');
+        expect(left()).toBe('0:30');
+        wait(10);
+        expect(left()).toBe('0:20');
+        wait(25);
+        expect(left()).toBe('Zeit ist um');
+        fireEvent.click(screen.getByRole('button', { name: 'Vera' }));
+        expect(screen.getByRole('button', { name: 'Vera hängen' })).toBeEnabled();
+        click('Neu starten');
+        expect(left()).toBe('0:30');
+        click('Timer beenden');
+        expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+    });
+
+    test('eigene Dauer', () => {
+        vi.useFakeTimers();
+        render(<Holder roles={ROLES} from={DAY} />);
+        click('Timer stellen');
+        fireEvent.change(screen.getByRole('textbox', { name: /Eigene Zeit/ }), { target: { value: '95' } });
+        click('Timer starten');
+        expect(left()).toBe('1:35');
+    });
 });

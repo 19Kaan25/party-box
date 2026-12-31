@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { doc, updateDoc } from '../lib/firestoreBridge';
 import { serverNowMs } from '../lib/supabase';
 import { createRestartGameState } from '../constants/gameSetup';
+import { beep, unlockAudio } from '../utils/sound';
 import {
     Check, SkipForward, Play, Pause, HelpCircle, Trophy, Crown, ArrowRight, Hourglass, Megaphone, Square, Flag, X, RotateCcw,
 } from 'lucide-react';
@@ -45,29 +46,6 @@ const RESULT_INFO = {
     TABU: { label: 'Tabu', sign: '✗', cls: 'text-red-400', flash: 'rgba(239,68,68,0.55)' },
 };
 
-// ---- Ton ohne Asset (Web Audio). Ein Kontext pro Seite, beim ersten Antippen entsperrt. ----
-let audioCtx = null;
-function audio() {
-    try {
-        audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-    } catch { audioCtx = null; }
-    return audioCtx;
-}
-function beep(freq, ms, type = 'square') {
-    const ctx = audio();
-    if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    const t = ctx.currentTime;
-    osc.type = type;
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.18, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + ms / 1000);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + ms / 1000);
-}
 const vibrate = (ms) => { try { navigator.vibrate?.(ms); } catch { /* nicht überall erlaubt */ } };
 
 function TabuCard({ card, shown }) {
@@ -295,7 +273,7 @@ export default function TabuEngine({ lobby, user, isHost, db, updateLobbyStatus,
 
     const go = () => {
         if (turn?.explainer !== me || turn.stage !== 'READY') return;
-        audio();
+        unlockAudio();
         const startAt = serverNowMs() + COUNTDOWN_MS;
         writeSynced({
             'gameState.turn.stage': 'RUNNING',
@@ -506,7 +484,7 @@ export default function TabuEngine({ lobby, user, isHost, db, updateLobbyStatus,
     else role = { text: `${sideName(turn.side)} ist dran`, cls: 'bg-slate-700 text-slate-200' };
 
     return (
-        <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center p-3 sm:p-6 pb-24" onPointerDown={audio}>
+        <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center p-3 sm:p-6 pb-24" onPointerDown={unlockAudio}>
             <div ref={flashRef} className="fixed inset-0 pointer-events-none z-30" />
             <div className="w-full max-w-xl mt-14 space-y-3">
                 {/* Spielstand */}

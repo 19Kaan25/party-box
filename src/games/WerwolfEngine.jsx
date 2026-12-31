@@ -1,14 +1,16 @@
 import React from 'react';
 import { doc, updateDoc } from '../lib/firestoreBridge';
-import { Skull, Heart, Trophy, Users, Home } from 'lucide-react';
+import { Skull, Heart, Trophy, Users, Home, RotateCcw } from 'lucide-react';
 
 import GameHeader from '../components/GameHeader';
+import { SECONDARY } from '../components/ui';
 import WerwolfSingleDevice from './WerwolfSingleDevice';
 import WerwolfNarrator from './WerwolfNarrator';
 import WerwolfPlayer from './WerwolfPlayer';
 import WerwolfSetup from './WerwolfSetup';
 import { DEFAULT_RULES, NARRATOR_POINTS, WINNERS, capRoles, newGame, pointsFor, setupBlock, suggestRoles } from './werwolfLogic';
 import { WERWOLF_ROLES } from '../constants/gameData';
+import { createRestartGameState } from '../constants/gameSetup';
 import { shuffleArray } from '../utils/helpers';
 
 export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby }) {
@@ -19,6 +21,7 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
         : (players[0]?.id || user?.uid || '');
     // Solange der Host nichts ändert, folgen die Rollen der Spielerzahl.
     const roleCounts = gameState.setupRoleCounts ? capRoles(gameState.setupRoleCounts) : suggestRoles(players.length - 1);
+    const rules = gameState.setupRules || DEFAULT_RULES;
 
     // ==========================================
     // MODUS-WEICHE: alles auf einem Handy laeuft in einer eigenen Komponente.
@@ -87,6 +90,8 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
                 autoRoles={!gameState.setupRoleCounts}
                 onRoles={(next) => save({ 'gameState.setupRoleCounts': next })}
                 blockReason={blockReason}
+                rules={rules}
+                onRules={(next) => save({ 'gameState.setupRules': next })}
                 onSwitchMode={() => save({ 'gameState.settings.mode': 'SINGLE', 'gameState.sd.step': 'SETUP' })}
                 onStart={startGame}
             />
@@ -126,7 +131,7 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
                 <WerwolfNarrator
                     actors={actors}
                     game={{ ...game, playerState: present }}
-                    rules={DEFAULT_RULES}
+                    rules={rules}
                     onGame={(next) => saveGame({ ...next, playerState: { ...game.playerState, ...next.playerState } })}
                     phones
                     note={narratorPresent ? undefined : 'Der Erzähler ist gegangen, du übernimmst als Partyleiter.'}
@@ -152,20 +157,15 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
 
         const { title: factionTitle, sub: factionSub, color: factionColor } = WINNERS[winningFaction];
 
-        const distributePointsAndReturnToLobby = async () => {
-            const lobbyRef = doc(db, 'lobbies', lobbyCode);
-
-            if (lobby.settings.globalLeaderboard) {
-                const newPlayers = players.map((p) => ({
-                    ...p,
-                    globalScore: (p.globalScore || 0) + (p.id === gameState.narrator ? NARRATOR_POINTS : pointsFor(playerState[p.id], winningFaction)),
-                }));
-
-                await updateDoc(lobbyRef, { status: 'LOBBY_WAITING', players: newPlayers, 'gameState': {} });
-            } else {
-                await updateDoc(lobbyRef, { status: 'LOBBY_WAITING', 'gameState': {} });
-            }
-        };
+        const scored = lobby.settings.globalLeaderboard ? {
+            players: players.map((p) => ({
+                ...p,
+                globalScore: (p.globalScore || 0) + (p.id === gameState.narrator ? NARRATOR_POINTS : pointsFor(playerState[p.id], winningFaction)),
+            })),
+        } : {};
+        const backToLobby = () => updateLobbyStatus('LOBBY_WAITING', null, { ...scored, gameState: {} });
+        /** Zurück zu den Einstellungen, Erzähler und Rollen bleiben. */
+        const playAgain = () => updateLobbyStatus(null, null, { ...scored, gameState: createRestartGameState('WERWOLF', gameState) });
 
         return (
             <div className="min-h-screen bg-slate-950 text-white p-4 sm:p-8 relative flex flex-col items-center">
@@ -227,12 +227,17 @@ export default function WerwolfEngine({ lobby, user, isHost, db, updateLobbyStat
                     </div>
 
                     {isNarratorOrHost ? (
-                        <button onClick={distributePointsAndReturnToLobby} className="w-full sm:w-auto bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white px-10 py-4 rounded-2xl font-bold text-xl shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2 mx-auto">
-                            <Home size={24} /> Punkte verteilen & Zurück zur Lobby
-                        </button>
+                        <div className="mx-auto max-w-md space-y-3">
+                            <button onClick={playAgain} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 text-xl font-bold hover:bg-indigo-500">
+                                <RotateCcw size={22} /> Noch eine Runde
+                            </button>
+                            <button onClick={backToLobby} className={`${SECONDARY} flex min-h-14 w-full items-center justify-center gap-2`}>
+                                <Home size={20} /> {lobby.settings.globalLeaderboard ? 'Punkte verteilen und zurück zur Lobby' : 'Zurück zur Lobby'}
+                            </button>
+                        </div>
                     ) : (
                         <p className="text-slate-500 italic text-lg text-center bg-slate-900 p-4 rounded-xl border border-slate-800">
-                            Warte auf den Host oder Erzähler für die Rückkehr zur Lobby...
+                            Der Host oder der Erzähler macht weiter.
                         </p>
                     )}
                 </div>

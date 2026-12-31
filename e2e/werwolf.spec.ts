@@ -35,12 +35,15 @@ test('Werwolf, jeder sein Handy: Der Erzähler wird durch Nacht und Tag geführt
         const card = guest.getByRole('button', { name: /^Deine Rolle/ });
         await card.focus();
         await guest.keyboard.down('Space');   // gedrückt halten
-        const role = (await card.getByRole('heading', { level: 3 }).textContent())!.trim();
+        const role = (await guest.locator('button h3').textContent())!.trim();
         await guest.keyboard.up('Space');
         return role;
     }));
     const wolf = names[roles.indexOf('Werwolf')];
     const villager = names[roles.indexOf('Dorfbewohner')];
+
+    await expect(host.getByRole('heading', { name: 'Diese Rollen sind im Spiel' })).toBeVisible();
+    await host.getByRole('button', { name: 'Weiter' }).click();
 
     // Nacht: Seherin, Werwölfe. Erst am Morgen erfährt das Opfer, dass es tot ist.
     await host.getByRole('button', { name: 'Alle schlafen' }).click();
