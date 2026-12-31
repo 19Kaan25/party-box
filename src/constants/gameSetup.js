@@ -18,7 +18,6 @@ export function createInitialGameState(gameKey) {
                 phase: 'SETUP',
                 settings: {
                     imposterCount: 1,
-                    timerDuration: 180,
                     selectedCategories: ['orte'],
                     mode: 'MULTI',
                     imposterHint: 'none',
@@ -71,6 +70,8 @@ export function createRestartGameState(gameKey, previousState = {}) {
             phase: 'SETUP',
             restartVersion,
             settings,
+            setupNarratorId: previousState.setupNarratorId,
+            setupRoleCounts: previousState.setupRoleCounts,
             sd: settings.mode === 'SINGLE' ? defined({
                 step: 'SETUP',
                 roster: sd.roster,

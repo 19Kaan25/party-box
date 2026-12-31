@@ -28,7 +28,7 @@ test('Werwolf, jeder sein Handy: Der Erzähler wird durch Nacht und Tag geführt
 
     // Voreingestellt sind Werwolf, Dorfbewohner, Seherin; für vier Mitspieler ein Dorfbewohner mehr.
     await host.getByRole('heading', { name: 'Werwolf', level: 4 }).click();
-    await host.getByText('Dorfbewohner', { exact: true }).locator('xpath=../..').getByRole('button', { name: '+' }).click();
+    await host.getByRole('button', { name: 'Dorfbewohner erhöhen' }).click();
     await host.getByRole('button', { name: 'Spiel starten' }).click();
 
     // Jedes Handy kennt seine Rolle.
