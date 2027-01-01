@@ -35,7 +35,7 @@ Login: `anna@partybox.local` / `partybox-demo`. Weitere Abläufe: [RUNBOOK.md](R
 ## Konventionen in Kürze
 
 - UI-Texte, Kommentare, Commits deutsch; Bezeichner englisch.
-- Einrückung der Datei beibehalten (meist 4, Codenames/Stadt Land Fluss 2).
+- Einrückung der Datei beibehalten (meist 4, Stadt Land Fluss 2).
 - Schreibzugriffe nur über RPCs bzw. die Bridge, nie direkt auf Tabellen.
 - Phasenwechsel über `gameState.phase` (gemeinsamer Moment).
 - Profilbilder nur über `components/friends/Avatar.jsx`.

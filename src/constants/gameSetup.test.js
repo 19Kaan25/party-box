@@ -53,12 +53,13 @@ test('Werwolf auf einem Handy: Neustart behält Liste, Erzähler, Rollen und Son
     expect(next.sd).toEqual({ step: 'SETUP', ...kept });
 });
 
-test('Codenames: Neustart behält Teams, Chefs und Wörter, verwirft das Spielfeld', () => {
+test('Codenames: Neustart behält Teams, Chefs, Wörter und Einstellungen, verwirft das Spielfeld', () => {
     const kept = {
         teams: { red: ['a', 'b'], blue: ['c', 'd'] }, spymasters: { red: 'a', blue: 'c' },
-        pinnedWords: ['ZEBRAFINK'], customWords: ['ZEBRAFINK', 'YODA'],
+        pinnedWords: ['Zebrafink'], customWords: ['Zebrafink', 'Yogi'], usedWords: ['Apfel'],
+        setup: { packs: ['MARVEL'], chiefSeconds: 60 },
     };
-    const next = createRestartGameState('CODENAMES', { ...kept, phase: 'PLAYING', board: [{}], turn: 'RED_SPYMASTER', startingTeam: 'red', winner: null });
+    const next = createRestartGameState('CODENAMES', { ...kept, phase: 'PLAYING', board: [{}], moves: [{}], marks: { b: {} }, startingTeam: 'red', startedAt: 1 });
     expect(next).toEqual({ ...kept, phase: 'TEAM_SETUP', restartVersion: 1 });
     expect(createRestartGameState('CODENAMES')).toEqual({
         phase: 'TEAM_SETUP', restartVersion: 1, teams: { red: [], blue: [] }, spymasters: { red: null, blue: null },

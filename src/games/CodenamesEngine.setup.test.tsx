@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { CODENAMES_WORDS } from '../constants/gameData';
+import { WORD_PACKS } from '../constants/codenamesWords';
 import { createInitialGameState } from '../constants/gameSetup';
 import { applyLegacyPatch } from '../lib/legacyPatch';
 import { renderEngine } from '../test/engineHarness';
@@ -17,7 +17,8 @@ vi.mock('../lib/firestoreBridge', async (importOriginal) => ({
 
 const ABCD = ['Anna', 'Ben', 'Cem', 'Dana'];
 const FULL = { teams: { red: ['a', 'b'], blue: ['c', 'd'] }, spymasters: { red: 'a', blue: 'c' } };
-const CATALOG = CODENAMES_WORDS.map((word) => word.toUpperCase());
+const CATALOG = WORD_PACKS[0].words;
+const wordsOf = (id: string) => WORD_PACKS.find((pack) => pack.id === id)!.words;
 const open = (gameState: object = {}, uid?: string) =>
     renderEngine(CodenamesEngine, { names: ABCD, uid, gameState: { ...createInitialGameState('CODENAMES'), ...gameState } });
 const tap = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
@@ -118,7 +119,7 @@ describe.each(['TEAM_SETUP', 'BOARD_SETUP'])('Wörter und Start (Phase %s, die z
         const { pinnedWords = [], customWords = [] } = game.lobby().gameState as { pinnedWords?: string[]; customWords?: string[] };
         return { pinnedWords, customWords };
     };
-    type Card = { id: number; word: string; color: string; isRevealed: boolean };
+    type Card = { word: string; color: string };
 
     test('Wort suchen, anpinnen und wieder lösen', async () => {
         const game = board();
@@ -129,46 +130,45 @@ describe.each(['TEAM_SETUP', 'BOARD_SETUP'])('Wörter und Start (Phase %s, die z
         expect(words(game).pinnedWords).toEqual([]);
     });
 
-    test('eigenes Wort: groß geschrieben und gleich angepinnt, nichts doppelt, nichts Leeres', async () => {
+    test('eigenes Wort: beginnt groß und ist gleich angepinnt, nichts doppelt, nichts Leeres', async () => {
         const game = board();
-        await userEvent.type(own(), ' Zebrafink {Enter}');
-        expect(words(game)).toEqual({ pinnedWords: ['ZEBRAFINK'], customWords: ['ZEBRAFINK'] });
-        for (const again of ['zebrafink', CATALOG[0].toLowerCase(), '  ']) await userEvent.type(own(), `${again}{Enter}`);
+        await userEvent.type(own(), ' zebrafink {Enter}');
+        expect(words(game)).toEqual({ pinnedWords: ['Zebrafink'], customWords: ['Zebrafink'] });
+        for (const again of ['ZEBRAFINK', CATALOG[0].toLowerCase(), '  ']) await userEvent.type(own(), `${again}{Enter}`);
         expect(game.patches).toHaveLength(1);
-        await userEvent.click(word('ZEBRAFINK'));      // gelöst bleibt es im Katalog
-        expect(words(game)).toEqual({ pinnedWords: [], customWords: ['ZEBRAFINK'] });
+        await userEvent.click(word('Zebrafink'));      // gelöst bleibt es im Katalog
+        expect(words(game)).toEqual({ pinnedWords: [], customWords: ['Zebrafink'] });
     });
 
     test('höchstens 25 angepinnt, weitere eigene Wörter kommen nur in den Katalog', async () => {
         const pinnedWords = CATALOG.slice(0, 25);
         const game = board({ pinnedWords });
         await userEvent.type(own(), 'Zebrafink{Enter}');
-        expect(words(game)).toEqual({ pinnedWords, customWords: ['ZEBRAFINK'] });
+        expect(words(game)).toEqual({ pinnedWords, customWords: ['Zebrafink'] });
         await userEvent.type(screen.getByPlaceholderText(/suchen/), 'zebrafink');
-        await userEvent.click(word('ZEBRAFINK'));
+        await userEvent.click(word('Zebrafink'));
         expect(words(game).pinnedWords).toEqual(pinnedWords);
     });
 
     test.each([[0, 'red', 'blue'], [0.9, 'blue', 'red']])('Start (Zufall %d): 25 verschiedene Karten, Team %s beginnt mit 9, das andere hat 8', async (random, first, second) => {
         vi.spyOn(Math, 'random').mockReturnValue(random);
-        const pinnedWords = [...CATALOG.slice(-3), 'ZEBRAFINK'];
-        const game = board({ pinnedWords, customWords: ['ZEBRAFINK'] });
+        const pinnedWords = [...CATALOG.slice(-3), 'Zebrafink'];
+        const game = board({ pinnedWords, customWords: ['Zebrafink'] });
         await start();
         const state = game.lobby().gameState as { board: Card[] };
         const count = (color: string) => state.board.filter((card) => card.color === color).length;
         expect(new Set(state.board.map((card) => card.word)).size).toBe(25);
         expect(state.board.map((card) => card.word)).toEqual(expect.arrayContaining(pinnedWords));
-        expect(state.board.some((card) => card.isRevealed)).toBe(false);
         expect([first, second, 'neutral', 'black'].map(count)).toEqual([9, 8, 7, 1]);
         expect(state).toMatchObject({
-            ...FULL, phase: 'PLAYING', startingTeam: first, turn: `${first.toUpperCase()}_SPYMASTER`, currentClue: null, winner: null,
+            ...FULL, phase: 'PLAYING', startingTeam: first, startedAt: expect.any(Number), moves: [], marks: {}, usedWords: state.board.map((card) => card.word),
         });
     });
 
     test('eigenes Wort löschen: weg aus Katalog und Spielfeld', async () => {
-        const game = board({ pinnedWords: ['YODA', 'ZEBRAFINK'], customWords: ['YODA', 'ZEBRAFINK'] });
-        await tap('Wort ZEBRAFINK löschen');
-        expect(words(game)).toEqual({ pinnedWords: ['YODA'], customWords: ['YODA'] });
+        const game = board({ pinnedWords: ['Yogi', 'Zebrafink'], customWords: ['Yogi', 'Zebrafink'] });
+        await tap('Wort Zebrafink löschen');
+        expect(words(game)).toEqual({ pinnedWords: ['Yogi'], customWords: ['Yogi'] });
         expect(screen.queryByRole('button', { name: `Wort ${CATALOG[0]} löschen` })).not.toBeInTheDocument();
     });
 
@@ -187,12 +187,45 @@ describe.each(['TEAM_SETUP', 'BOARD_SETUP'])('Wörter und Start (Phase %s, die z
     });
 
     test('Mitspieler sehen zu, können aber außer ihrem Team nichts ändern', async () => {
-        const game = board({ pinnedWords: ['ZEBRAFINK'], customWords: ['ZEBRAFINK'] }, 'b');
-        expect(word('ZEBRAFINK')).toBeInTheDocument();
+        const game = board({ pinnedWords: ['Zebrafink'], customWords: ['Zebrafink'] }, 'b');
+        expect(word('Zebrafink')).toBeInTheDocument();
         expect(own()).toBeDisabled();
         const teams = screen.getByRole('group', { name: 'Teams' });
         for (const each of screen.getAllByRole('button')) if (!teams.contains(each)) await userEvent.click(each);
         expect(game.patches).toEqual([]);
         expect(within(teams).getAllByRole('button').length).toBeGreaterThan(0);
+    });
+
+    test('Wortpakete: Klassisch ist voreingestellt, mehrere mischen sich, ohne Paket kein Start', async () => {
+        const game = board();
+        expect(word('Klassisch')).toHaveAttribute('aria-pressed', 'true');
+        await tap('Marvel');
+        expect(game.last()).toEqual({ 'gameState.setup.packs': ['KLASSISCH', 'MARVEL'] });
+        await tap('Klassisch');
+        await start();
+        const cards = (game.lobby().gameState as { board: Card[] }).board;
+        expect(cards.filter((card) => !wordsOf('MARVEL').includes(card.word))).toEqual([]);
+        cleanup();
+        board({ setup: { packs: [] } });
+        expect(screen.getByRole('button', { name: NEXT })).toBeDisabled();
+        expect(screen.getByRole('status')).toHaveTextContent('Wortpaket');
+    });
+
+    test('Zeit ist voreingestellt aus und für Chef und Ermittler getrennt wählbar', async () => {
+        const game = board();
+        const time = (title: string) => within(screen.getByRole('group', { name: title }));
+        expect(time('Zeit für den Chef').getByRole('button', { name: 'Aus' })).toHaveAttribute('aria-pressed', 'true');
+        await userEvent.click(time('Zeit für die Ermittler').getByRole('button', { name: '120 s' }));
+        expect(game.lobby().gameState.setup).toEqual({ agentSeconds: 120 });
+    });
+
+    test('schon gespielte Wörter kommen nicht gleich wieder und werden weiter gesammelt', async () => {
+        const usedWords = CATALOG.slice(0, 200);
+        const game = board({ usedWords });
+        await start();
+        const state = game.lobby().gameState as { board: Card[]; usedWords: string[] };
+        const fresh = state.board.map((card) => card.word);
+        expect(fresh.filter((each) => usedWords.includes(each))).toEqual([]);
+        expect(state.usedWords).toEqual([...usedWords, ...fresh]);
     });
 });

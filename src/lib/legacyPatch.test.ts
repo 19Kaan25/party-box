@@ -25,6 +25,7 @@ describe('isSyncedMoment: gemeinsame Momente werden nicht optimistisch gezeigt',
         [{ currentGame: 'TABU' }],
         [{ gameState: { phase: 'SETUP' } }],
         [{ 'gameState.phase': 'RESULT', 'gameState.votes.a': 'b' }],
+        [{ 'gameState.moves': arrayUnion({ type: 'end', turn: 1 }) }],
     ] as LegacyPatch[][])('%j ist ein gemeinsamer Moment', (patch) => {
         expect(isSyncedMoment(patch)).toBe(true);
     });
