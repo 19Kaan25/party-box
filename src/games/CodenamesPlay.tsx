@@ -82,11 +82,14 @@ export default function CodenamesPlay({ players, me, isHost, board, round, lineu
         Object.entries(myTeam ? marksOf(marks, turn, lineup.teams[myTeam]) : {}).map(([card, ids]) => [card, ids.map(nameOf)]),
     );
 
+    // Ein Fehltipp beendet den Zug, also heißt „schon aufgedeckt“: Zu diesem Hinweis ist etwas gefunden.
+    const mustGuess = !!clue && !rescuing && round.clues[round.clues.length - 1].found === 0;
+
     let status;
     if (!clue) status = acting ? 'Gib deinem Team einen Hinweis' : `${actors.map(nameOf).join('') || TEAM_NAMES[team]} überlegt einen Hinweis`;
     else {
         const rest = clue.guesses === Infinity ? 'beliebig viele Karten' : clue.guesses === 1 ? 'noch 1 Karte' : `noch ${clue.guesses} Karten`;
-        status = acting ? `Ratet: ${rest}` : `${listNames(actors.map(nameOf)) || TEAM_NAMES[team]} ${actors.length > 1 ? 'raten' : 'rät'}: ${rest}`;
+        status = acting ? `Ratet: ${rest}${mustGuess ? ', mindestens eine' : ''}` : `${listNames(actors.map(nameOf)) || TEAM_NAMES[team]} ${actors.length > 1 ? 'raten' : 'rät'}: ${rest}`;
     }
 
     return (
@@ -130,6 +133,7 @@ export default function CodenamesPlay({ players, me, isHost, board, round, lineu
                 {!clue && acting && (
                     <ClueForm
                         key={turn}
+                        expert={!!setup.expertClues}
                         problemOf={(word) => clueProblem(word, board, revealed)}
                         onSubmit={(word, count) => { send({ type: 'clue', turn, word, count, by: me, at: serverNowMs() }); }}
                     />
@@ -159,7 +163,7 @@ export default function CodenamesPlay({ players, me, isHost, board, round, lineu
                         >
                             {selected ? `„${selected.word}“ aufdecken` : 'Karte antippen'}
                         </button>
-                        <button type="button" onClick={() => { send({ type: 'end', turn, by: me, at: serverNowMs() }); }} className={`${SECONDARY} shrink-0`}>Zug beenden</button>
+                        <button type="button" disabled={mustGuess} onClick={() => { send({ type: 'end', turn, by: me, at: serverNowMs() }); }} className={`${SECONDARY} shrink-0`}>Zug beenden</button>
                     </div>
                 )}
 
@@ -169,7 +173,7 @@ export default function CodenamesPlay({ players, me, isHost, board, round, lineu
     );
 }
 
-function ClueForm({ problemOf, onSubmit }: { problemOf: (word: string) => string | null; onSubmit: (word: string, count: number | null) => void }) {
+function ClueForm({ expert, problemOf, onSubmit }: { expert: boolean; problemOf: (word: string) => string | null; onSubmit: (word: string, count: number | null) => void }) {
     const [word, setWord] = useState('');
     const [count, setCount] = useState(1);
     const problem = problemOf(word);
@@ -183,7 +187,7 @@ function ClueForm({ problemOf, onSubmit }: { problemOf: (word: string) => string
                 type="text" aria-label="Dein Hinweis" placeholder="Dein Hinweis" maxLength={MAX_CLUE} autoComplete="off" enterKeyHint="send"
                 value={word} onChange={(e) => setWord(e.target.value)} className={`${FIELD} sm:flex-1`}
             />
-            <Stepper label="Anzahl" value={count} min={0} max={UNLIMITED} onChange={setCount} text={count === UNLIMITED ? '∞' : count} />
+            <Stepper label="Anzahl" value={count} min={expert ? 0 : 1} max={expert ? UNLIMITED : UNLIMITED - 1} onChange={setCount} text={count === UNLIMITED ? '∞' : count} />
             <button type="submit" disabled={!word.trim() || !!problem} className="min-h-11 flex-1 rounded-xl bg-green-700 px-5 font-bold text-white hover:bg-green-600 disabled:bg-slate-800 disabled:text-slate-400 sm:flex-none">Senden</button>
             {problem && <p role="alert" className="w-full text-sm font-bold text-amber-300">{problem}</p>}
         </form>

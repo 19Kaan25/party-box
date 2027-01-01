@@ -219,6 +219,14 @@ describe.each(['TEAM_SETUP', 'BOARD_SETUP'])('Wörter und Start (Phase %s, die z
         expect(game.lobby().gameState.setup).toEqual({ agentSeconds: 120 });
     });
 
+    test('Expertenhinweise (0 und ∞) sind voreingestellt aus', async () => {
+        const game = board();
+        const experts = within(screen.getByRole('group', { name: 'Expertenhinweise' }));
+        expect(experts.getByRole('button', { name: 'Aus' })).toHaveAttribute('aria-pressed', 'true');
+        await userEvent.click(experts.getByRole('button', { name: 'An' }));
+        expect(game.lobby().gameState.setup).toEqual({ expertClues: true });
+    });
+
     test('schon gespielte Wörter kommen nicht gleich wieder und werden weiter gesammelt', async () => {
         const usedWords = CATALOG.slice(0, 200);
         const game = board({ usedWords });

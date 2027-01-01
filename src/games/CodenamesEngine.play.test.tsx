@@ -74,13 +74,22 @@ describe('Hinweis', () => {
         expect(screen.getByRole('status')).toHaveTextContent('Ben und Emil raten');
     });
 
-    test('0 und ∞ gehen auch', async () => {
-        const zero = open('a');
+    test('ohne Expertenhinweise geht die Zahl von 1 bis 9', async () => {
+        open('a');
+        expect(button('Anzahl verringern')).toBeDisabled();
+        for (let i = 0; i < 8; i++) await tap('Anzahl erhöhen');
+        expect(screen.getByText('9', { selector: 'form *' })).toBeInTheDocument();
+        expect(button('Anzahl erhöhen')).toBeDisabled();
+    });
+
+    test('mit Expertenhinweisen gehen auch 0 und ∞', async () => {
+        const setup = { expertClues: true };
+        const zero = open('a', [], { setup });
         await tap('Anzahl verringern');
         await userEvent.type(word(), 'Tier{Enter}');
         expect(movesOf(zero)[0]).toMatchObject({ count: 0 });
         cleanup();
-        const all = open('a');
+        const all = open('a', [], { setup });
         for (let i = 0; i < 9; i++) await tap('Anzahl erhöhen');
         expect(screen.getByText('∞')).toBeInTheDocument();
         await userEvent.type(word(), 'Tier{Enter}');
@@ -114,6 +123,22 @@ describe('Raten', () => {
         expect(movesOf(game).at(-1)).toEqual({ type: 'reveal', turn: 1, card: 0, by: 'b', at: NOW });
         expect(button('Karte antippen')).toBeDisabled();
         expect(screen.getByRole('status')).toHaveTextContent('noch 2 Karten');
+    });
+
+    test('eine Karte ist Pflicht: „Zug beenden“ geht erst nach dem Aufdecken, in jedem Zug neu', () => {
+        const game = open('b', [clue]);
+        expect(button('Zug beenden')).toBeDisabled();
+        expect(screen.getByRole('status')).toHaveTextContent('Ratet: noch 3 Karten, mindestens eine');
+        game.receive({ 'gameState.moves': [clue, reveal(0)] });
+        expect(button('Zug beenden')).toBeEnabled();
+        expect(screen.getByRole('status')).not.toHaveTextContent('mindestens');
+        game.receive({ 'gameState.moves': [clue, reveal(0), reveal(17), { ...clue, turn: 2 }, reveal(18, 2), { ...clue, turn: 3 }] });
+        expect(button('Zug beenden')).toBeDisabled();
+    });
+
+    test('springt der Host für fehlende Ermittler ein, muss er keine Karte für sie aufdecken', () => {
+        open('a', [clue, reveal(17), { ...clue, turn: 2 }], {}, ['Anna', 'Ben', 'Cem', 'Emil']);
+        expect(button('Zug beenden')).toBeEnabled();
     });
 
     test('ohne Hinweis und für alle anderen geht nichts', async () => {

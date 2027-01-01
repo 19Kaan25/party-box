@@ -7,7 +7,9 @@
 - **Spielbildschirm:** eigene Rolle, wer dran ist, größere Schrift, deutliche Farben für den Chef, bisherige Hinweise.
 - **Vormerken:** Knopf oben rechts an jeder Karte, sichtbar für das eigene Team, gilt für einen Zug.
 - **Aufdecken in zwei Schritten**, damit ein Fehltipp nicht das Spiel beendet.
-- **Zeit auf Wunsch**, getrennt für Chef und Ermittler. Hinweise auch mit 0 und ∞. „Nochmal“ mit denselben Teams.
+- **Zeit auf Wunsch**, getrennt für Chef und Ermittler. „Nochmal“ mit denselben Teams.
+- **Expertenhinweise** mit 0 und ∞, normal aus. Ohne sie geht die Zahl von 1 bis 9, geraten wird höchstens Zahl + 1.
+- **Mindestens eine Karte pro Zug**, wie in der Anleitung: Vorher geht „Zug beenden“ nicht.
 
 **Behoben**
 - Deckten zwei gleichzeitig auf, überschrieb das spätere Handy das frühere. Jetzt hängt jeder seine Aktion an `gameState.moves` an.

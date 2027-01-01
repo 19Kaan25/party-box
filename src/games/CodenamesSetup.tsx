@@ -11,6 +11,7 @@ const CATALOG = [...new Set(WORD_PACKS.flatMap((pack) => pack.words))];
 const PACK_OPTIONS = WORD_PACKS.map((pack) => [pack.id, pack.label] as const);
 /** 0 = aus. */
 const SECOND_OPTIONS = [0, 60, 120, 180];
+const ON_OFF = [[false, 'Aus'], [true, 'An']] as const;
 const SHOWN = 50;
 const TEAM_STYLE: Record<Team, { border: string; text: string; mine: string }> = {
     red: { border: 'border-red-500', text: 'text-red-400', mine: 'bg-red-700 text-white' },
@@ -29,7 +30,7 @@ interface Props {
     pinnedWords: string[];
     customWords: string[];
     onJoin: (team: Team, chief: boolean) => void;
-    onSetup: (key: keyof Setup, value: string[] | number) => void;
+    onSetup: (key: keyof Setup, value: string[] | number | boolean) => void;
     onWords: (words: { pinnedWords?: string[]; customWords?: string[] }) => void;
     onStart: () => void;
 }
@@ -75,6 +76,9 @@ export default function CodenamesSetup({ players, me, isHost, lineup, packs, set
                 </SetupSection>
                 <SetupSection title="Zeit für die Ermittler" hint="Ist sie um, endet der Zug.">
                     <SecondsChoice options={SECOND_OPTIONS} value={setup.agentSeconds ?? 0} min={10} max={900} onChange={(s) => onSetup('agentSeconds', s)} accent={ACCENT} />
+                </SetupSection>
+                <SetupSection title="Expertenhinweise" hint="0 heißt: Keins unserer Wörter passt dazu. ∞ hilft, offene Wörter aus früheren Zügen nachzuholen. Bei beiden gibt es keine Höchstzahl.">
+                    <Choice options={ON_OFF} value={setup.expertClues ?? false} onChange={(on: boolean) => onSetup('expertClues', on)} accent={ACCENT} />
                 </SetupSection>
                 <SetupSection title={`Wörter anpinnen (${pinnedWords.length}/${MAX_PINNED})`} hint="Angepinnte Wörter kommen sicher vor, der Rest ist zufällig. Paket Klassisch nach dem Codenames-Wiki (codenames.miraheze.org), CC BY-SA 4.0.">
                     <form onSubmit={addWord} className="mb-2 flex gap-2">

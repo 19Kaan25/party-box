@@ -166,8 +166,14 @@ export function replay({ board, startingTeam, startedAt, moves = [] }: PlayState
     return round;
 }
 
-/** 0 oder nicht gesetzt = ohne Zeit. */
-export interface Setup { packs?: string[]; chiefSeconds?: number; agentSeconds?: number }
+export interface Setup {
+    packs?: string[];
+    /** 0 oder nicht gesetzt = ohne Zeit. */
+    chiefSeconds?: number;
+    agentSeconds?: number;
+    /** Hinweise mit 0 und ∞, laut Anleitung „für Experten“. */
+    expertClues?: boolean;
+}
 
 /** Sekunden bis zum Ablauf, null = gerade läuft keine Zeit. */
 export function timeLeft(round: Round, { chiefSeconds, agentSeconds }: Setup, now: number): number | null {

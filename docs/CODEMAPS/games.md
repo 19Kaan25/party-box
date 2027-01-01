@@ -63,7 +63,7 @@ Phasen: `TEAM_SETUP → PLAYING` (`BOARD_SETUP` und `REVIEW` schreibt nur noch e
 ```
 picks: { [uid]: { team, chief } }       (nur Einstellungen: jeder schreibt nur seinen Eintrag, geht `teams` vor)
 teams: { red: uid[], blue: uid[] }      spymasters: { red: uid|null, blue: uid|null }
-setup: { packs: string[], chiefSeconds, agentSeconds }   (Sekunden 0 oder fehlend = ohne Zeit)
+setup: { packs: string[], chiefSeconds, agentSeconds, expertClues }   (Sekunden 0 oder fehlend = ohne Zeit; expertClues = Hinweise mit 0 und ∞)
 customWords, pinnedWords, usedWords     (usedWords: in dieser Lobby-Runde schon gespielt, überlebt „Nochmal“)
 board: [{ word, color: 'red'|'blue'|'neutral'|'black' }] (25 Karten, ändert sich nach dem Start nicht mehr)
 lineup: { teams, spymasters }           (Einteilung ab dem Start; `teams`/`spymasters` liest nur noch der nächste Einstellungsbildschirm)
@@ -74,7 +74,8 @@ marks: { [uid]: { turn, cards: number[] } }   (vorgemerkt, gilt nur für diesen 
 **Jede Aktion wird nur per `arrayUnion` an `moves` angehängt**, nie das Spielfeld überschrieben. Der Server reiht gleichzeitige
 Aktionen ein, jedes Handy berechnet mit `replay` denselben Stand. `turn` zählt ab 1 bei jedem Teamwechsel: Was zu einem schon
 beendeten Zug gehört oder doppelt ankommt, fällt dort heraus. `gameState.moves` gilt als gemeinsamer Moment (`isSyncedMoment`): sonst sähe,
-wer zu spät den Attentäter antippt, kurz die Auflösung. `count` null = ∞, bei 0 und ∞ gibt es keine Grenze beim Raten.
+wer zu spät den Attentäter antippt, kurz die Auflösung. `count` null = ∞, bei 0 und ∞ gibt es keine Grenze beim Raten,
+sonst Zahl + 1. „Zug beenden“ geht erst nach einer aufgedeckten Karte (Pflicht laut Anleitung; nur der einspringende Host darf sofort).
 Läuft die Zeit der Ermittler ab, melden ihre Handys und der Host `timeout`; beim Chef piept es nur.
 In den Einstellungen leitet `currentTeams` die Einteilung aus `picks` ab, der Start schreibt sie als `teams`/`spymasters`.
 Chef ist, wer in `spymasters.<team>` steht und selbst `chief` gewählt hat: ein Platz je Team, der letzte Schreiber gewinnt.
