@@ -95,6 +95,7 @@ export function isSyncedMoment(patch: LegacyPatch): boolean {
             || key === 'currentGame'
             || key === 'gameState'          // vollstaendiger Ersatz, traegt praktisch immer eine neue Phase
             || key === 'gameState.phase'
+            || key === 'gameState.moves'    // Codenames: erst der Server entscheidet, ob ein Zug noch galt
     );
 }
 

@@ -18,7 +18,7 @@ Stand: 19.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arb
 | `currentGame` | Dateien | Min.* | Besonderheit | Regel-Datei |
 |---|---|---|---|---|
 | `STADT_LAND_FLUSS` | `StadtLandFlussEngine.jsx`, `SlfSetup.tsx`, `slfLogic.ts` | – (Teams ab 4) | synchroner Timer, Abstimmung Kategorie für Kategorie, Teams mit Hochrechnung | [slf](../../.claude/rules/slf.md) |
-| `CODENAMES` | `CodenamesEngine.jsx`, `CodenamesSetup.tsx`, `codenamesLogic.ts` (Einteilung, Startsperre), Wörter in `constants/gameData.js` | 4 | Teams + Spymaster | – |
+| `CODENAMES` | `CodenamesEngine.tsx` (schreibt), `CodenamesSetup.tsx`, `CodenamesPlay.tsx` (Spielbildschirm), `CodenamesBoard.tsx` (Karten), `CodenamesResult.tsx`, `codenamesLogic.ts` (Einteilung, Spielfeld, `replay`), Wortpakete in `constants/codenamesWords.ts` | 4 | Teams + Chef, Wortpakete, Vormerken, Zeit auf Wunsch | – |
 | `WERWOLF` | `WerwolfEngine.jsx` (Weiche), `WerwolfSingleDevice.jsx`, `WerwolfSetup.tsx` (Einstellungen, beide Modi), `WerwolfNarrator.tsx` (Erzähler, beide Modi), `WerwolfTimer.tsx`, `WerwolfPlayer.tsx` (Handy der Mitspieler), `WerwolfRoleCard.tsx` (Karte zum Gedrückthalten), `WerwolfBallot.tsx` (Ergebnis der Abstimmung am Handy) | `werwolfLogic.ts`, `werwolfRoles.ts` (Rollentexte passend zu den Sonderregeln) | Mehrgeräte oder ein Handy | [single-device](../../.claude/rules/single-device.md) |
 | `WER_BIN_ICH` | `WerBinIchEngine.jsx`, `WerBinIchSetup.tsx`, `werBinIchLogic.ts` (Ziel tauschen, Pool verteilen) | 2 | Wörter schreiben, Rangfolge beim Erraten | – |
 | `IMPOSTER` | `ImposterEngine.jsx` (Weiche), `ImposterSingleDevice.jsx`, `ImposterSetup.tsx` (Einstellungen, beide Modi), `imposterWords.js` | 3 / 2 mit einem Handy | Wortkategorien in `constants/gameData.js` | [single-device](../../.claude/rules/single-device.md) |
@@ -58,16 +58,25 @@ gameScores: { [uid]: number }   teamScores: { [team]: number }  (hochgerechnet, 
 ```
 Wertung in `slfLogic.ts` (`scoreRound`, `teamRound`), Regeln in [slf](../../.claude/rules/slf.md).
 
-**Codenames** (`CodenamesEngine.jsx`)
-Phasen: `TEAM_SETUP → PLAYING → REVIEW` (`BOARD_SETUP` schreibt nur noch eine ältere App-Version, zeigt denselben Bildschirm)
+**Codenames** (`CodenamesEngine.tsx`)
+Phasen: `TEAM_SETUP → PLAYING` (`BOARD_SETUP` und `REVIEW` schreibt nur noch eine ältere App-Version). Das Ende ist keine Phase, sondern folgt aus `moves`.
 ```
 picks: { [uid]: { team, chief } }       (nur Einstellungen: jeder schreibt nur seinen Eintrag, geht `teams` vor)
 teams: { red: uid[], blue: uid[] }      spymasters: { red: uid|null, blue: uid|null }
-board: [{ id, word, color: 'red'|'blue'|'neutral'|'black', isRevealed }] (25 Karten)
-turn: 'RED_SPYMASTER' | 'RED_OPERATIVE' | 'BLUE_...'
-currentClue: { word, count, guessesLeft } | null
-startingTeam, winner, customWords, pinnedWords
+setup: { packs: string[], chiefSeconds, agentSeconds, expertClues }   (Sekunden 0 oder fehlend = ohne Zeit; expertClues = Hinweise mit 0 und ∞)
+customWords, pinnedWords, usedWords     (usedWords: in dieser Lobby-Runde schon gespielt, überlebt „Nochmal“)
+board: [{ word, color: 'red'|'blue'|'neutral'|'black' }] (25 Karten, ändert sich nach dem Start nicht mehr)
+lineup: { teams, spymasters }           (Einteilung ab dem Start; `teams`/`spymasters` liest nur noch der nächste Einstellungsbildschirm)
+startingTeam, startedAt
+moves: [{ type: 'clue'|'reveal'|'end'|'timeout', turn, … }]
+marks: { [uid]: { turn, cards: number[] } }   (vorgemerkt, gilt nur für diesen Zug)
 ```
+**Jede Aktion wird nur per `arrayUnion` an `moves` angehängt**, nie das Spielfeld überschrieben. Der Server reiht gleichzeitige
+Aktionen ein, jedes Handy berechnet mit `replay` denselben Stand. `turn` zählt ab 1 bei jedem Teamwechsel: Was zu einem schon
+beendeten Zug gehört oder doppelt ankommt, fällt dort heraus. `gameState.moves` gilt als gemeinsamer Moment (`isSyncedMoment`): sonst sähe,
+wer zu spät den Attentäter antippt, kurz die Auflösung. `count` null = ∞, bei 0 und ∞ gibt es keine Grenze beim Raten,
+sonst Zahl + 1. „Zug beenden“ geht erst nach einer aufgedeckten Karte (Pflicht laut Anleitung; nur der einspringende Host darf sofort).
+Läuft die Zeit der Ermittler ab, melden ihre Handys und der Host `timeout`; beim Chef piept es nur.
 In den Einstellungen leitet `currentTeams` die Einteilung aus `picks` ab, der Start schreibt sie als `teams`/`spymasters`.
 Chef ist, wer in `spymasters.<team>` steht und selbst `chief` gewählt hat: ein Platz je Team, der letzte Schreiber gewinnt.
 

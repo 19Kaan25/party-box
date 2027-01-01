@@ -139,7 +139,7 @@ export function SecondsChoice({ options, value, min, max, onChange, accent }: {
     const [draft, setDraft] = useState<string | null>(null); // nur während des Tippens
     return (
         <div className="flex flex-wrap gap-2">
-            <Choice options={options.map((s) => [s, `${s} s`] as const)} value={value} onChange={onChange} accent={accent} />
+            <Choice options={options.map((s) => [s, s === 0 ? 'Aus' : `${s} s`] as const)} value={value} onChange={onChange} accent={accent} />
             <label className={`flex min-h-11 items-center gap-2 rounded-xl py-1 pl-4 pr-3 font-medium ${custom ? accent : 'bg-slate-800 text-slate-300'}`}>
                 Eigene
                 <input

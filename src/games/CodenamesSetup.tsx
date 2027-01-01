@@ -1,13 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { Plus, Search, Trash2, X } from 'lucide-react';
-import SetupShell, { MoreRules, SetupSection } from '../components/SetupShell';
-import { CODENAMES_WORDS } from '../constants/gameData';
+import SetupShell, { Choice, MoreRules, SecondsChoice, SetupSection } from '../components/SetupShell';
+import { WORD_PACKS } from '../constants/codenamesWords';
 import type { LobbyPlayer } from '../lib/legacyPatch';
 import { TeamToken } from './ActivityBoard';
-import { MAX_PINNED, MAX_WORD, MIN_PLAYERS, TEAMS, TEAM_NAMES, startBlock, withoutTeam, type Lineup, type Team } from './codenamesLogic';
+import { MAX_PINNED, MAX_WORD, MIN_PLAYERS, TEAMS, TEAM_NAMES, startBlock, withoutTeam, wordKey, type Lineup, type Setup, type Team } from './codenamesLogic';
 
 const ACCENT = 'bg-red-700 text-white';
-const CATALOG = CODENAMES_WORDS.map((w) => w.toUpperCase());
+const CATALOG = [...new Set(WORD_PACKS.flatMap((pack) => pack.words))];
+const PACK_OPTIONS = WORD_PACKS.map((pack) => [pack.id, pack.label] as const);
+/** 0 = aus. */
+const SECOND_OPTIONS = [0, 60, 120, 180];
+const ON_OFF = [[false, 'Aus'], [true, 'An']] as const;
 const SHOWN = 50;
 const TEAM_STYLE: Record<Team, { border: string; text: string; mine: string }> = {
     red: { border: 'border-red-500', text: 'text-red-400', mine: 'bg-red-700 text-white' },
@@ -21,18 +25,21 @@ interface Props {
     me: string;
     isHost: boolean;
     lineup: Lineup;
+    packs: string[];
+    setup: Setup;
     pinnedWords: string[];
     customWords: string[];
     onJoin: (team: Team, chief: boolean) => void;
+    onSetup: (key: keyof Setup, value: string[] | number | boolean) => void;
     onWords: (words: { pinnedWords?: string[]; customWords?: string[] }) => void;
     onStart: () => void;
 }
 
-export default function CodenamesSetup({ players, me, isHost, lineup, pinnedWords, customWords, onJoin, onWords, onStart }: Props) {
+export default function CodenamesSetup({ players, me, isHost, lineup, packs, setup, pinnedWords, customWords, onJoin, onSetup, onWords, onStart }: Props) {
     const [search, setSearch] = useState('');
     const [draft, setDraft] = useState('');
     const full = pinnedWords.length >= MAX_PINNED;
-    const found = [...customWords, ...CATALOG].filter((w) => w.includes(search.trim().toUpperCase())).slice(0, SHOWN);
+    const found = [...customWords, ...CATALOG].filter((w) => wordKey(w).includes(wordKey(search))).slice(0, SHOWN);
 
     const togglePin = (word: string) => {
         if (pinnedWords.includes(word)) onWords({ pinnedWords: pinnedWords.filter((w) => w !== word) });
@@ -40,9 +47,10 @@ export default function CodenamesSetup({ players, me, isHost, lineup, pinnedWord
     };
     const addWord = (e: FormEvent) => {
         e.preventDefault();
-        const word = draft.trim().toUpperCase();
+        const text = draft.trim();
+        const word = text.charAt(0).toLocaleUpperCase('de-DE') + text.slice(1);
         setDraft('');
-        if (!word || customWords.includes(word) || CATALOG.includes(word)) return;
+        if (!word || [...customWords, ...CATALOG].some((w) => wordKey(w) === wordKey(word))) return;
         onWords({ customWords: [...customWords, word], ...(!full && { pinnedWords: [...pinnedWords, word] }) });
     };
     const removeWord = (word: string) => onWords({
@@ -55,12 +63,24 @@ export default function CodenamesSetup({ players, me, isHost, lineup, pinnedWord
             game="CODENAMES"
             accent={ACCENT}
             isHost={isHost}
-            blockReason={startBlock(players, lineup)}
+            blockReason={startBlock(players, lineup) ?? (packs.length === 0 ? 'Wählt mindestens ein Wortpaket.' : null)}
             onStart={onStart}
             everyone={<TeamPicker players={players} me={me} isHost={isHost} lineup={lineup} onJoin={onJoin} />}
         >
+            <SetupSection title="Wortpakete">
+                <Choice options={PACK_OPTIONS} value={packs} onChange={(next: string[]) => onSetup('packs', next)} accent={ACCENT} grid />
+            </SetupSection>
             <MoreRules>
-                <SetupSection title={`Wörter anpinnen (${pinnedWords.length}/${MAX_PINNED})`} hint="Angepinnte Wörter kommen sicher vor, der Rest ist zufällig.">
+                <SetupSection title="Zeit für den Chef" hint="Ist sie um, piept es nur.">
+                    <SecondsChoice options={SECOND_OPTIONS} value={setup.chiefSeconds ?? 0} min={10} max={900} onChange={(s) => onSetup('chiefSeconds', s)} accent={ACCENT} />
+                </SetupSection>
+                <SetupSection title="Zeit für die Ermittler" hint="Ist sie um, endet der Zug.">
+                    <SecondsChoice options={SECOND_OPTIONS} value={setup.agentSeconds ?? 0} min={10} max={900} onChange={(s) => onSetup('agentSeconds', s)} accent={ACCENT} />
+                </SetupSection>
+                <SetupSection title="Expertenhinweise" hint="0 heißt: Keins unserer Wörter passt dazu. ∞ hilft, offene Wörter aus früheren Zügen nachzuholen. Bei beiden gibt es keine Höchstzahl.">
+                    <Choice options={ON_OFF} value={setup.expertClues ?? false} onChange={(on: boolean) => onSetup('expertClues', on)} accent={ACCENT} />
+                </SetupSection>
+                <SetupSection title={`Wörter anpinnen (${pinnedWords.length}/${MAX_PINNED})`} hint="Angepinnte Wörter kommen sicher vor, der Rest ist zufällig. Paket Klassisch nach dem Codenames-Wiki (codenames.miraheze.org), CC BY-SA 4.0.">
                     <form onSubmit={addWord} className="mb-2 flex gap-2">
                         <input
                             type="text" aria-label="Eigenes Wort" placeholder="Eigenes Wort" maxLength={MAX_WORD}

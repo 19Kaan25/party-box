@@ -101,8 +101,8 @@ export function createRestartGameState(gameKey, previousState = {}) {
     }
 
     if (gameKey === 'CODENAMES') {
-        const { teams, spymasters, pinnedWords, customWords } = previousState;
-        return { ...initial, restartVersion, ...defined({ teams, spymasters, pinnedWords, customWords }) };
+        const { teams, spymasters, pinnedWords, customWords, usedWords, setup } = previousState;
+        return { ...initial, restartVersion, ...defined({ teams, spymasters, pinnedWords, customWords, usedWords, setup }) };
     }
 
     if (gameKey === 'WER_BIN_ICH') {

@@ -27,7 +27,7 @@ Aktuell: #11 Tabu/Activity Mehrfach-Meldung, #13 Pantomime, #14 Jeopardy/Quizdue
 
 - **Firebase-Deploy-Workflow** ist vorbereitet, aber inaktiv, bis Secret und Variablen gesetzt sind
   ([RUNBOOK](docs/RUNBOOK.md) „Firebase-Deploy per GitHub Actions einrichten“). Danach den Abschnitt „Hosting“ unten anpassen.
-- **E2E deckt nur Imposter, Stadt Land Fluss, Finto, Werwolf, Activity und Jeopardy am Fernseher ab** (`e2e/*.spec.ts`); die anderen 3 Spiele haben keinen Mehrspieler-Test.
+- **E2E deckt nur Imposter, Stadt Land Fluss, Finto, Werwolf, Activity, Codenames und Jeopardy am Fernseher ab** (`e2e/*.spec.ts`); Tabu und „Wer bin ich?“ haben keinen Mehrspieler-Test.
 - Grund für das zweite Hosting (Firebase) in [ARCHITECTURE.md](docs/ARCHITECTURE.md) §7 nachtragen.
 
 ## Identität: es gibt genau zwei Namen
@@ -183,7 +183,7 @@ ohnehin neu geschrieben werden (Engines: Supabase-Phasen 1–5). `pnpm typecheck
 - **Bestätigungen:** `window.confirm(...)` für destruktive Aktionen.
 - **Styling:** Tailwind inline, dunkles `slate-900`-Theme, `rounded-3xl`-Karten, einfarbige Buttons (keine Verläufe),
   Überschriften mit `font-display`, Spielfarben aus `constants/games.ts`.
-- **Einrückung** pro Datei beibehalten (meist 4 Space, `CodenamesEngine.jsx`/`StadtLandFlussEngine.jsx` 2 Space).
+- **Einrückung** pro Datei beibehalten (meist 4 Space, `StadtLandFlussEngine.jsx` 2 Space).
 
 ## Multiplayer-Modell
 
@@ -194,7 +194,7 @@ ohnehin neu geschrieben werden (Engines: Supabase-Phasen 1–5). `pnpm typecheck
   sofort lokal an, bis ein Refetch sie bestätigt. Ohne das ging bei zwei schnellen Klicks auf
   dieselbe Liste der erste verloren. Alle Patch-Operationen sind idempotent.
 - **Gemeinsame Momente sind ausgenommen** (`isSyncedMoment`): Patches mit `status`, `currentGame`,
-  komplettem `gameState` oder `gameState.phase` werden **nicht** optimistisch angezeigt — sonst
+  komplettem `gameState`, `gameState.phase` oder `gameState.moves` werden **nicht** optimistisch angezeigt — sonst
   hätte der Auslöser bei Schnelligkeitsspielen einen Vorsprung. **Neue Phasenwechsel immer über
   einen dieser Keys schreiben.**
 - **Schreibzugriffe** laufen über RPCs bzw. `legacy_apply_patch`, nie über direkte Tabellen-Updates.
