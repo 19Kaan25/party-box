@@ -38,21 +38,29 @@ test('Host und zwei Spieler: Lobby, Beitritt per Code, Imposter verteilt die Rol
     }
     await host.getByRole('button', { name: 'Spiel starten' }).click();
 
-    // Jeder deckt seine Rolle auf: genau ein Imposter, die anderen kennen dasselbe Wort.
-    const roles: string[] = [];
+    // Jeder hält seine Karte gedrückt: genau ein Imposter mit Hilfswort, die anderen kennen dasselbe Wort.
+    const words: string[] = [];
+    let imposters = 0;
     for (const page of [host, ...guests]) {
-        await page.getByText('Klicken zum Aufdecken').click();
-        const imposter = page.getByText('IMPOSTER', { exact: true });
-        const innocent = page.getByText('UNSCHULDIG', { exact: true });
-        await expect(imposter.or(innocent)).toBeVisible();
-        roles.push(await imposter.isVisible()
-            ? 'IMPOSTER'
-            : (await page.getByText('Das Geheimwort lautet:').locator('xpath=following-sibling::div').textContent())!.trim());
+        const card = page.getByRole('button', { name: /gedrückt halten/ });
+        await card.hover();
+        await page.mouse.down();
+        const below = page.getByText(/^(Das ist das Geheimwort|Hilfswort: .+)$/);
+        const big = (await below.locator('xpath=preceding-sibling::span').textContent())!.trim();
+        expect(big).not.toBe('');
+        if (await below.textContent() === 'Das ist das Geheimwort') words.push(big);
+        else { expect(big).toBe('Imposter'); imposters += 1; }
+        await page.mouse.up();
+        await expect(card).toBeVisible();
     }
-
-    expect(roles.filter((r) => r === 'IMPOSTER')).toHaveLength(1);
-    const words = roles.filter((r) => r !== 'IMPOSTER');
+    expect(imposters).toBe(1);
     expect(words).toHaveLength(2);
     expect(words[0]).toBe(words[1]);
-    expect(words[0]).not.toBe('');
+
+    // Die Zählung und die nächsten Schritte kommen bei allen an.
+    for (const page of [host, ...guests]) await expect(page.getByText('3 von 3 haben geschaut')).toBeVisible();
+    await host.getByRole('button', { name: 'Startspieler anzeigen' }).click();
+    await host.getByRole('button', { name: 'Abstimmung öffnen' }).click();
+    await guests[0].getByRole('button', { name: 'Hosti' }).click();
+    await expect(guests[1].getByText('Es fehlen noch: Hosti, Cem')).toBeVisible();
 });

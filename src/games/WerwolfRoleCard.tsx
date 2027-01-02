@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { EyeOff } from 'lucide-react';
+import type { ReactNode } from 'react';
+import HoldCard from '../components/HoldCard';
 import type { Role, Rules } from './werwolfLogic';
 import { roleInfo } from './werwolfRoles';
 
@@ -15,32 +15,6 @@ export function RoleFace({ role, rules, children }: { role: Role; rules: Rules; 
     );
 }
 
-/** Rolle nur, solange der Finger draufliegt: Das Handy liegt sonst offen auf dem Tisch. */
 export function HoldRoleCard({ label, role, rules, children }: { label: string; role: Role; rules: Rules; children?: ReactNode }) {
-    const [held, setHeld] = useState(false);
-    const hide = () => setHeld(false);
-    return (
-        <button
-            type="button"
-            // Offen liest das Vorleseprogramm den Inhalt vor, also die Rolle.
-            aria-label={held ? undefined : `${label}, zum Ansehen gedrückt halten`}
-            onPointerDown={() => setHeld(true)}
-            onPointerUp={hide}
-            onPointerLeave={hide}
-            onPointerCancel={hide}
-            onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setHeld(true); } }}
-            onKeyUp={hide}
-            onBlur={hide}
-            onContextMenu={(e) => e.preventDefault()}
-            className="flex min-h-80 w-full touch-none select-none flex-col items-center justify-center rounded-3xl border-2 border-slate-600 bg-slate-800 p-6 text-center [-webkit-touch-callout:none]"
-        >
-            {held ? <RoleFace role={role} rules={rules}>{children}</RoleFace> : (
-                <>
-                    <EyeOff size={40} className="mb-4 text-slate-400" />
-                    <span className="text-2xl font-bold">{label}</span>
-                    <span className="mt-1 text-lg text-slate-300">Zum Ansehen gedrückt halten</span>
-                </>
-            )}
-        </button>
-    );
+    return <HoldCard label={label}><RoleFace role={role} rules={rules}>{children}</RoleFace></HoldCard>;
 }

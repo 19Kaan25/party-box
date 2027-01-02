@@ -2,22 +2,19 @@ import { useState, type ReactNode } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import SetupShell, { AllOrNone, Choice, MoreRules, SetupSection, Stepper } from '../components/SetupShell';
 import { FIELD, ICON } from '../components/ui';
-import { IMPOSTER_CATEGORIES } from '../constants/gameData';
-import { arrayUnion, db, doc, updateDoc } from '../lib/firestoreBridge';
+import { IMPOSTER_CATEGORIES } from '../constants/imposterCategories';
+import { db, doc, updateDoc } from '../lib/firestoreBridge';
 import type { LegacyPatch, LobbyView } from '../lib/legacyPatch';
-import { buildWordPool, maxImposters } from './imposterWords';
+import { buildWordPool, maxImposters, ownWords, type ImposterSettings } from './imposterWords';
 
 const ACCENT = 'bg-emerald-700 text-white';
 const MODE_OPTIONS = [['MULTI', 'Jeder sein Handy'], ['SINGLE', 'Ein Handy']] as const;
-const HINT_OPTIONS = [['none', 'Nichts'], ['category', 'Kategorie']] as const;
+const HINT_OPTIONS = [['word', 'Hilfswort'], ['category', 'Kategorie'], ['none', 'Nichts']] as const;
 const CATEGORY_OPTIONS = [
-    // Weiches Trennzeichen: „Alltagsgegenstände“ passt auf schmalen Handys nicht in eine Spalte.
-    ...Object.values(IMPOSTER_CATEGORIES).map((c) => [c.id, c.name.replace('Alltags', 'Alltags\u00AD')] as const),
+    ...Object.values(IMPOSTER_CATEGORIES).map((c) => [c.id, c.name] as const),
     ['custom', 'Eigene Wörter'] as const,
 ];
 const MIN_PLAYERS = 3;
-
-interface Settings { imposterCount?: number; allImposterChance?: number; selectedCategories?: string[]; imposterHint?: string }
 
 /** Einstellungen beider Imposter-Modi. Mit `roster` (Mitspielerliste) ist es „Ein Handy“. */
 export default function ImposterSetup({ lobby, isHost, people, onSwitchMode, onStart, roster }: {
@@ -29,10 +26,12 @@ export default function ImposterSetup({ lobby, isHost, people, onSwitchMode, onS
     onStart: () => void;
     roster?: ReactNode;
 }) {
-    const settings = (lobby.gameState.settings ?? {}) as Settings;
-    const words = lobby.customImposterWords as string[];
-    const selected = settings.selectedCategories ?? [];
-    const [draft, setDraft] = useState('');
+    const settings = (lobby.gameState.settings ?? {}) as ImposterSettings;
+    const words = ownWords(lobby.customImposterWords).map(({ word, hint }) => ({ word, hint }));
+    // Ältere Lobbys haben noch Kategorien gewählt, die es nicht mehr gibt.
+    const selected = (settings.selectedCategories ?? []).filter((id) => CATEGORY_OPTIONS.some(([key]) => key === id));
+    const [draft, setDraft] = useState({ word: '', hint: '' });
+    const own = { word: draft.word.trim(), hint: draft.hint.trim() };
 
     const mode = roster ? 'SINGLE' : 'MULTI';
     const max = maxImposters(people);
@@ -43,18 +42,16 @@ export default function ImposterSetup({ lobby, isHost, people, onSwitchMode, onS
     const save = async (patch: LegacyPatch) => {
         if (isHost) await updateDoc(doc(db, 'lobbies', lobby.id), patch);
     };
-    const choose = (key: keyof Settings) => (value: unknown) => save({ [`gameState.settings.${key}`]: value });
+    const choose = (key: keyof ImposterSettings) => (value: unknown) => save({ [`gameState.settings.${key}`]: value });
 
     const addWord = async () => {
-        const word = draft.trim();
-        if (!word) return;
-        if (!words.includes(word)) {
-            await save({
-                customImposterWords: arrayUnion(word),
-                ...(!selected.includes('custom') && { 'gameState.settings.selectedCategories': [...selected, 'custom'] }),
-            });
-        }
-        setDraft('');
+        if (!own.word || !own.hint) return;
+        await save({
+            // Ganze Liste statt arrayUnion: Das vergleicht Objekte nicht nach Inhalt. Dasselbe Wort bekommt das neue Hilfswort.
+            customImposterWords: [...words.filter((w) => w.word !== own.word), own],
+            ...(!selected.includes('custom') && { 'gameState.settings.selectedCategories': [...selected, 'custom'] }),
+        });
+        setDraft({ word: '', hint: '' });
     };
 
     let blockReason = null;
@@ -72,6 +69,10 @@ export default function ImposterSetup({ lobby, isHost, people, onSwitchMode, onS
 
             <SetupSection title="Anzahl Imposter">
                 <Stepper label="Anzahl Imposter" value={imposterCount} min={1} max={max} onChange={choose('imposterCount')} />
+            </SetupSection>
+
+            <SetupSection title="Der Imposter sieht">
+                <Choice options={HINT_OPTIONS} value={settings.imposterHint ?? 'word'} onChange={choose('imposterHint')} accent={ACCENT} />
             </SetupSection>
 
             <SetupSection
@@ -94,37 +95,36 @@ export default function ImposterSetup({ lobby, isHost, people, onSwitchMode, onS
                     />
                 </SetupSection>
 
-                <SetupSection title="Der Imposter sieht">
-                    <Choice options={HINT_OPTIONS} value={settings.imposterHint || 'none'} onChange={choose('imposterHint')} accent={ACCENT} />
-                </SetupSection>
-
                 <SetupSection
                     title="Eigene Wörter"
                     hint={words.length > 0 && !selected.includes('custom') && 'Sie zählen erst, wenn bei den Kategorien „Eigene Wörter“ gewählt ist.'}
                 >
                     <div className="flex gap-2">
-                        <input
-                            type="text"
-                            aria-label="Eigenes Wort"
-                            value={draft}
-                            maxLength={40}
-                            onChange={(e) => setDraft(e.target.value)}
-                            onKeyDown={(e) => { if (e.key === 'Enter') addWord(); }}
-                            placeholder="Wort hinzufügen..."
-                            className={FIELD}
-                        />
-                        <button type="button" onClick={addWord} disabled={!draft.trim()} aria-label="Wort hinzufügen" className={`${ICON} h-12 bg-slate-800`}>
+                        {([['word', 'Eigenes Wort', 'Wort'], ['hint', 'Hilfswort dazu', 'Hilfswort']] as const).map(([key, label, placeholder]) => (
+                            <input
+                                key={key}
+                                type="text"
+                                aria-label={label}
+                                value={draft[key]}
+                                maxLength={40}
+                                onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+                                onKeyDown={(e) => { if (e.key === 'Enter') addWord(); }}
+                                placeholder={placeholder}
+                                className={FIELD}
+                            />
+                        ))}
+                        <button type="button" onClick={addWord} disabled={!own.word || !own.hint} aria-label="Wort hinzufügen" className={`${ICON} h-12 bg-slate-800`}>
                             <Plus size={20} />
                         </button>
                     </div>
                     {words.length > 0 && (
                         <ul className="mt-3 flex flex-wrap gap-2">
-                            {words.map((word) => (
+                            {words.map(({ word, hint }) => (
                                 <li key={word} className="flex max-w-full items-center rounded-xl bg-slate-800 pl-3">
-                                    <span className="min-w-0 [overflow-wrap:anywhere]">{word}</span>
+                                    <span className="min-w-0 py-2 leading-tight [overflow-wrap:anywhere]">{word}<span className="block text-sm text-slate-400">{hint}</span></span>
                                     <button
                                         type="button"
-                                        onClick={() => save({ customImposterWords: words.filter((w) => w !== word) })}
+                                        onClick={() => save({ customImposterWords: words.filter((w) => w.word !== word) })}
                                         aria-label={`Wort ${word} löschen`}
                                         className={ICON}
                                     >

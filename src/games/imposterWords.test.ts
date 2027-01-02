@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { IMPOSTER_CATEGORIES } from '../constants/gameData';
-import { drawRound, maxImposters } from './imposterWords';
+import { buildWordPool, drawRound, imposterHint, maxImposters, type ImposterSettings } from './imposterWords';
 
-const POOL = IMPOSTER_CATEGORIES.tiere.words as string[];
-const draw = (settings: object, used: string[] = []) =>
-    drawRound({ playerKeys: ['a', 'b', 'c', 'd'], settings: { selectedCategories: ['tiere'], ...settings }, pool: POOL, used });
+const POOL = buildWordPool(['tiere'], []);
+const draw = (settings: ImposterSettings, used: string[] = []) =>
+    drawRound({ playerKeys: ['a', 'b', 'c', 'd'], settings, pool: POOL, used });
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -13,18 +12,42 @@ test('einer bleibt immer unschuldig, solange die Runde nicht zufällig allen den
     expect(draw({ imposterCount: 9 }).imposterKeys).toHaveLength(3);
 });
 
+describe('Wortpool', () => {
+    test('jedes Wort kommt mit Hilfswort und Kategorie, abgeschaffte Kategorien zählen nicht', () => {
+        expect(POOL).toContainEqual({ word: 'Hund', hint: 'Leine', categoryName: 'Tiere' });
+        expect(buildWordPool(['berufe', 'fahrzeuge', 'internet'], [])).toEqual([]);
+    });
+
+    test('eigene Wörter: mit Hilfswort, alte ohne zeigen „Eigene Wörter“', () => {
+        expect(buildWordPool(['custom'], ['Zebra', { word: 'Yak', hint: 'Tibet' }])).toEqual([
+            { word: 'Zebra', hint: 'Eigene Wörter', categoryName: 'Eigene Wörter' },
+            { word: 'Yak', hint: 'Tibet', categoryName: 'Eigene Wörter' },
+        ]);
+        expect(buildWordPool(['tiere'], ['Zebra'])).toHaveLength(POOL.length);
+    });
+});
+
+test('was der Imposter sieht, hängt an der Einstellung, ohne Einstellung das Hilfswort', () => {
+    const round = { hint: 'Leine', categoryName: 'Tiere' };
+    expect(imposterHint(undefined, round)).toBe('Hilfswort: Leine');
+    expect(imposterHint('word', round)).toBe('Hilfswort: Leine');
+    expect(imposterHint('category', round)).toBe('Kategorie: Tiere');
+    expect(imposterHint('none', round)).toBe('Ohne Hilfswort');
+});
+
 describe('Runden, in denen zufällig alle Imposter sind', () => {
     test('ohne Einstellung nie, sonst ungefähr so oft wie eingestellt', () => {
-        const share = (settings: object) => Array.from({ length: 4000 }, () => draw(settings)).filter((r) => r.imposterKeys.length === 4).length / 4000;
+        const share = (settings: ImposterSettings) => Array.from({ length: 4000 }, () => draw(settings)).filter((r) => r.imposterKeys.length === 4).length / 4000;
         expect(share({})).toBe(0);
         expect(share({ allImposterChance: 0 })).toBe(0);
         expect(share({ allImposterChance: 25 })).toBeGreaterThan(0.2);
         expect(share({ allImposterChance: 25 })).toBeLessThan(0.3);
     });
 
-    test('kein Geheimwort, aber eine Kategorie: ohne sie verriete der Hinweis auf der Karte die Runde', () => {
+    test('kein Geheimwort, aber Hilfswort und Kategorie: ohne sie verriete die Karte die Runde', () => {
         vi.spyOn(Math, 'random').mockReturnValue(0);
-        expect(draw({ allImposterChance: 5 })).toMatchObject({ word: null, categoryName: 'Tiere' });
-        expect(draw({ allImposterChance: 0 })).toMatchObject({ word: POOL[0], categoryName: 'Tiere' });
+        const { word, ...rest } = POOL[0];
+        expect(draw({ allImposterChance: 5 })).toMatchObject({ word: null, ...rest });
+        expect(draw({ allImposterChance: 0 })).toMatchObject({ word, ...rest });
     });
 });
