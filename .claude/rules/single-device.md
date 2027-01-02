@@ -2,7 +2,9 @@
 paths:
   - "src/games/Imposter*"
   - "src/games/Werwolf*"
-  - "src/games/imposterWords.js"
+  - "src/games/imposterWords.ts"
+  - "src/games/ImposterScreens.tsx"
+  - "src/constants/imposterCategories.ts"
   - "src/components/RosterPanel.jsx"
   - "src/utils/roster.ts"
 ---
@@ -42,6 +44,14 @@ Freundeskreis akzeptiert).
 **Falle:** Ein Patch mit `status: 'LOBBY_WAITING'` beendet die `games`-Zeile und verwirft
 alle `gameState`-Keys desselben Patches. "Nächste Runde" und "Einstellungen ändern" dürfen
 die Lobby deshalb nie anfassen, sonst ist die Mitspielerliste weg.
+
+**Imposter-spezifisch:**
+
+- **Nichts verraten:** Jede Karte ist gleich aufgebaut und gefärbt (`CardFace` in [ImposterScreens.tsx](../../src/games/ImposterScreens.tsx)) und nur offen,
+  solange der Finger draufliegt ([HoldCard](../../src/components/HoldCard.tsx), auch von Werwolf genutzt). Kein Text außerhalb der Karte hängt von der Rolle ab.
+- **Jedes Wort hat ein Hilfswort** ([imposterCategories.ts](../../src/constants/imposterCategories.ts)): genau ein Wort, das auch zu anderen Begriffen passt
+  und nicht im Geheimwort steckt. Eigene Wörter sind `{ word, hint }`, alte ohne Hilfswort nur ein Text (`ownWords`).
+- Beim Raten kommt das Wort erst auf Knopfdruck: Ist der Host selbst Imposter, kennt er es nicht.
 
 **Werwolf-spezifisch:** Der Erzähler wird im Setup bestimmt und bekommt keine Rolle; die
 Rollenanzahl muss exakt der Mitspielerzahl entsprechen. Ohne Änderung des Hosts (`roleCounts` null) passt sie sich an.

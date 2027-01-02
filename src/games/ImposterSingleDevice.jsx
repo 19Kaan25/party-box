@@ -26,12 +26,14 @@
  * ===================================================================== */
 
 import React, { useState } from 'react';
-import { VenetianMask, Ghost, Shield, Crown, Trophy, Check, Smartphone } from 'lucide-react';
+import { Crown, VenetianMask } from 'lucide-react';
 
 import { doc, updateDoc, arrayUnion } from '../lib/firestoreBridge';
 import GameHeader from '../components/GameHeader';
+import HoldCard from '../components/HoldCard';
 import RosterPanel from '../components/RosterPanel';
 import ImposterSetup from './ImposterSetup';
+import { CardFace, GO, GuessScreen, NextRound, RedealButton, ResultScreen, Screen } from './ImposterScreens';
 import { buildWordPool, calculateImposterPoints, drawRound } from './imposterWords';
 import { seedRoster } from '../utils/roster';
 
@@ -50,6 +52,7 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
     const [revealStage, setRevealStage] = useState(saved.revealStage || 'HANDOFF');
     const [votedOutKey, setVotedOutKey] = useState(saved.votedOutKey || null);
     const [sessionUsed, setSessionUsed] = useState(saved.sessionUsed || []);
+    const [wordShown, setWordShown] = useState(false);   // nur lokal: nach einem Reload tippt der Host noch einmal
     const [summary, setSummary] = useState(saved.summary || null);
 
     // Mitspieler sehen in den Einstellungen immer den gespeicherten Stand, der lokale State gehört dem Host.
@@ -175,6 +178,7 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
         setRevealStage('HANDOFF');
         setVotedOutKey(null);
         setSummary(null);
+        setWordShown(false);
         setStep('REVEAL');
 
         await persist(
@@ -286,181 +290,81 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
     // Ohne Runde gibt es nichts zu rendern (z.B. nach einem Reload mitten im Spiel).
     if (!round) {
         return (
-            <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center p-6">
-                <div className="max-w-md w-full bg-slate-800 rounded-3xl p-8 border border-slate-700 text-center">
-                    <Ghost size={48} className="mx-auto text-slate-500 mb-4" />
-                    <p className="text-slate-300 mb-6">Die Runde ist nicht mehr verfügbar.</p>
-                    <button onClick={backToSetup} className="bg-white text-slate-900 font-bold px-6 py-3 rounded-xl hover:bg-slate-200 transition-all">
-                        Zurück zum Setup
-                    </button>
-                </div>
-            </div>
+            <Screen actions={<button type="button" onClick={backToSetup} className={GO}>Zu den Einstellungen</button>}>
+                <p className="my-auto text-lg text-slate-300">Die Runde ist nicht mehr verfügbar.</p>
+            </Screen>
         );
     }
 
+    const redeal = <RedealButton onRedeal={startRound} />;
+
     // ---------------------------------------------------------
-    // RENDERING: KARTEN AUFDECKEN (Handy wandert)
+    // RENDERING: KARTEN ANSEHEN (Handy wandert)
     // ---------------------------------------------------------
-    if (step === 'REVEAL') {
-        const current = roster[revealIndex];
-        const isLast = revealIndex === roster.length - 1;
-        const isImposter = current ? round.imposterKeys.includes(current.key) : false;
-
-        if (!current) {
-            return (
-                <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center p-6">
-                    <button onClick={() => { setStep('ORDER'); persist({ step: 'ORDER' }); }} className="bg-white text-slate-900 font-bold px-6 py-3 rounded-xl">
-                        Weiter
-                    </button>
-                </div>
-            );
-        }
-
-        // Bildschirm 1: Uebergabe. Hier steht nichts Geheimes.
-        if (revealStage === 'HANDOFF') {
-            return (
-                <div className="min-h-screen bg-slate-900 flex items-center justify-center p-6">
-                    <div className="max-w-md w-full bg-slate-800 rounded-3xl p-8 border border-slate-700 shadow-2xl text-center">
-                        <p className="text-xs uppercase font-bold tracking-widest text-slate-500 mb-6">
-                            Spieler {revealIndex + 1} von {roster.length}
-                        </p>
-                        <Smartphone size={56} className="mx-auto text-emerald-400 mb-4 animate-bounce" />
-                        <p className="text-slate-400">Gib das Handy weiter an</p>
-                        <h2 className="text-4xl font-black text-white mt-2 mb-8 [overflow-wrap:anywhere]">{current.name}</h2>
-
-                        <button
-                            onClick={() => { setRevealStage('HIDDEN'); persist({ revealStage: 'HIDDEN' }); }}
-                            className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-4 rounded-2xl shadow-lg transition-all active:scale-95"
-                        >
-                            Ich bin {current.name}
-                        </button>
-                        <p className="text-xs text-slate-500 mt-6 italic">Achte darauf, dass niemand mitschaut!</p>
-                    </div>
-                </div>
-            );
-        }
-
-        // Bildschirm 2: die Karte. Imposter- und Unschuldig-Karte haben exakt
-        // dasselbe Layout, damit ein Blick von der Seite nichts verraet.
-        const shown = revealStage === 'SHOWN';
+    const current = step === 'REVEAL' && roster[revealIndex];
+    if (current) {
+        const next = roster[revealIndex + 1];
+        // Erst schauen, dann weitergeben: Ein versehentlicher Doppeltipp überspringt niemanden.
+        const seen = revealStage === 'SHOWN';
+        const passOn = () => {
+            if (next) setRevealIndex(revealIndex + 1); else setStep('ORDER');
+            setRevealStage('HANDOFF');
+            persist({ step: next ? 'REVEAL' : 'ORDER', revealIndex: next ? revealIndex + 1 : revealIndex, revealStage: 'HANDOFF' });
+        };
         return (
-            <div className="min-h-screen bg-slate-900 flex items-center justify-center p-6">
-                <div className="max-w-md w-full bg-slate-800 rounded-3xl p-8 border border-slate-700 shadow-2xl text-center">
-                    <h2 className="text-2xl font-bold mb-6 text-white [overflow-wrap:anywhere]">{current.name}</h2>
-
-                    <div
-                        onClick={() => { if (!shown) { setRevealStage('SHOWN'); persist({ revealStage: 'SHOWN' }); } }}
-                        className={`aspect-square rounded-2xl flex flex-col items-center justify-center p-4 transition-all duration-500 transform border-4 border-dashed ${
-                            shown
-                                ? (isImposter ? 'bg-red-500/20 border-red-500' : 'bg-emerald-500/20 border-emerald-500')
-                                : 'bg-slate-700 border-slate-600 cursor-pointer'
-                        }`}
-                    >
-                        {!shown ? (
-                            <>
-                                <Ghost size={64} className="text-slate-500 mb-4 animate-bounce" />
-                                <p className="font-bold text-slate-400">Tippen zum Aufdecken</p>
-                            </>
-                        ) : (
-                            <div className="animate-in zoom-in-50">
-                                {isImposter ? (
-                                    <>
-                                        <VenetianMask size={72} className="text-red-500 mb-3 mx-auto" />
-                                        <h3 className="text-4xl font-black text-red-500 uppercase tracking-tighter">IMPOSTER</h3>
-                                        {(settings.imposterHint || 'none') === 'category' ? (
-                                            <>
-                                                <p className="text-slate-400 text-sm mt-4">Kategorie:</p>
-                                                <div className="text-xl font-black text-white mt-1 bg-slate-900 px-4 py-2 rounded-xl border border-red-500/30">
-                                                    {round.categoryName}
-                                                </div>
-                                            </>
-                                        ) : (
-                                            <p className="text-slate-300 mt-4 px-2 text-sm font-medium">
-                                                Tu so, als kenntest du das Wort!
-                                            </p>
-                                        )}
-                                    </>
-                                ) : (
-                                    <>
-                                        <Shield size={72} className="text-emerald-500 mb-3 mx-auto" />
-                                        <h3 className="text-2xl font-bold text-emerald-400 mb-2">UNSCHULDIG</h3>
-                                        <p className="text-slate-400 text-sm">Das Geheimwort lautet:</p>
-                                        <div className="text-2xl font-black text-white mt-1 bg-slate-900 px-4 py-2 rounded-xl border border-emerald-500/30 [overflow-wrap:anywhere]">
-                                            {round.word}
-                                        </div>
-                                    </>
-                                )}
-                            </div>
-                        )}
-                    </div>
-
-                    <button
-                        onClick={() => {
-                            const nextIndex = isLast ? revealIndex : revealIndex + 1;
-                            const nextStep = isLast ? 'ORDER' : 'REVEAL';
-                            if (isLast) setStep('ORDER'); else setRevealIndex(nextIndex);
-                            setRevealStage('HANDOFF');
-                            persist({ step: nextStep, revealIndex: nextIndex, revealStage: 'HANDOFF' });
-                        }}
-                        disabled={!shown}
-                        className="w-full mt-8 bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:cursor-not-allowed text-white py-4 rounded-2xl font-bold transition-all active:scale-95"
-                    >
-                        {isLast ? 'Gesehen – alle sind fertig' : 'Gesehen – weitergeben'}
+            <Screen actions={(
+                <>
+                    <button type="button" onClick={passOn} disabled={!seen} className={`${GO} py-2 [overflow-wrap:anywhere]`}>
+                        {next ? `Weitergeben an ${next.name}` : 'Alle haben geschaut'}
                     </button>
+                    {redeal}
+                </>
+            )}
+            >
+                <div>
+                    <p className="text-slate-300">Gib das Handy an ({revealIndex + 1} von {roster.length})</p>
+                    <h2 className="font-display text-4xl font-extrabold [overflow-wrap:anywhere]">{current.name}</h2>
                 </div>
-            </div>
+                <HoldCard
+                    key={current.key}
+                    label="Deine Karte"
+                    onSeen={() => { if (!seen) { setRevealStage('SHOWN'); persist({ revealStage: 'SHOWN' }); } }}
+                >
+                    <CardFace imposter={round.imposterKeys.includes(current.key)} mode={settings.imposterHint} round={round} />
+                </HoldCard>
+            </Screen>
         );
     }
 
     // ---------------------------------------------------------
     // RENDERING: REIHENFOLGE & STARTSPIELER
     // ---------------------------------------------------------
-    if (step === 'ORDER') {
+    if (step === 'ORDER' || step === 'REVEAL') {
         const starter = roster[round.startIndex] || roster[0];
         return (
-            <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8">
-                <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} />
-
-                <div className="max-w-md mx-auto mt-8 bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-700 shadow-2xl">
-                    <div className="text-center mb-8">
-                        <Crown size={48} className="mx-auto text-yellow-400 mb-3" />
-                        <p className="text-slate-400 text-sm">Es beginnt</p>
-                        <h2 className="text-3xl font-black text-white [overflow-wrap:anywhere]">{starter.name}</h2>
-                        <p className="text-slate-400 text-sm mt-3">
-                            Nennt reihum passende Begriffe und redet so lange, wie ihr möchtet. Öffnet danach die Abstimmung.
-                        </p>
-                    </div>
-
-                    <div className="space-y-2">
-                        {roster.map((r, i) => {
-                            const isStarter = i === round.startIndex;
-                            return (
-                                <div
-                                    key={r.key}
-                                    className={`flex items-center gap-3 p-3 rounded-xl border ${
-                                        isStarter ? 'border-yellow-500 bg-yellow-500/10' : 'border-slate-700 bg-slate-900/60'
-                                    }`}
-                                >
-                                    <span className="w-6 text-center text-xs font-bold text-slate-500">{i + 1}</span>
-                                    <span className="flex-1 font-bold text-sm text-slate-200 [overflow-wrap:anywhere]">{r.name}</span>
-                                    {isStarter && (
-                                        <span className="flex items-center gap-1 text-[10px] uppercase font-bold tracking-wider text-yellow-400 whitespace-nowrap">
-                                            <Crown size={12} /> beginnt
-                                        </span>
-                                    )}
-                                </div>
-                            );
-                        })}
-                    </div>
-
-                    <button
-                        onClick={() => { setStep('VOTE'); persist({ step: 'VOTE' }); }}
-                        className="w-full mt-8 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-4 rounded-2xl shadow-lg transition-all active:scale-95"
-                    >
-                        Abstimmung öffnen
-                    </button>
+            <Screen actions={(
+                <>
+                    <button type="button" onClick={() => { setStep('VOTE'); persist({ step: 'VOTE' }); }} className={GO}>Abstimmung öffnen</button>
+                    {redeal}
+                </>
+            )}
+            >
+                <div>
+                    <Crown size={40} className="mx-auto mb-1 text-yellow-400" />
+                    <p className="text-slate-300">Es beginnt</p>
+                    <h2 className="font-display text-4xl font-extrabold [overflow-wrap:anywhere]">{starter.name}</h2>
+                    <p className="mt-2 text-slate-300">Sagt reihum ein passendes Wort.</p>
                 </div>
-            </div>
+                <ol className="space-y-2 text-left">
+                    {roster.map((r, i) => (
+                        <li key={r.key} className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3 ${r === starter ? 'border-yellow-400' : 'border-slate-700'}`}>
+                            <span className="w-5 text-center text-slate-400">{i + 1}</span>
+                            <span className="min-w-0 flex-1 font-bold [overflow-wrap:anywhere]">{r.name}</span>
+                            {r === starter && <Crown size={18} className="shrink-0 text-yellow-400" aria-label="beginnt" />}
+                        </li>
+                    ))}
+                </ol>
+            </Screen>
         );
     }
 
@@ -469,181 +373,60 @@ export default function ImposterSingleDevice({ lobby, user, isHost, db, updateLo
     // ---------------------------------------------------------
     if (step === 'VOTE') {
         return (
-            <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8">
-                <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} />
-
-                <div className="max-w-md mx-auto mt-8 bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-700 shadow-2xl">
-                    <h2 className="text-2xl font-bold text-center mb-1">Wer wurde rausgewählt?</h2>
-                    <p className="text-slate-400 text-sm text-center mb-6">
-                        Zählt gemeinsam bis drei und wählt eine Person aus. Die Auswahl kann bis zur Auflösung geändert werden.
-                    </p>
-
-                    <p className="text-xs uppercase font-bold tracking-widest text-slate-500 text-center mb-4">
-                        Eine Abstimmung
-                    </p>
-
-                    <div className="space-y-2">
-                        {roster.map(r => {
-                            const selected = votedOutKey === r.key;
-                            return (
-                                <button
-                                    key={r.key}
-                                    onClick={() => { setVotedOutKey(r.key); persist({ votedOutKey: r.key }); }}
-                                    className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 transition-all text-left ${
-                                        selected
-                                            ? 'border-emerald-500 bg-emerald-500/10'
-                                            : 'border-slate-700 bg-slate-900/60 hover:border-slate-500'
-                                    }`}
-                                >
-                                    <div className="w-9 h-9 shrink-0 rounded-full bg-slate-700 flex items-center justify-center font-bold text-sm">
-                                        {(r.name || '?').charAt(0).toUpperCase()}
-                                    </div>
-                                    <span className="flex-1 font-bold text-slate-200 [overflow-wrap:anywhere]">{r.name}</span>
-                                    {selected && <Check size={20} className="text-emerald-500 shrink-0" />}
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    <button
-                        onClick={resolveSelection}
-                        disabled={!votedOutKey}
-                        className="w-full mt-8 bg-red-600 hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed py-4 rounded-2xl text-white font-bold shadow-lg transition-all active:scale-95"
-                    >
-                        Auflösen
-                    </button>
+            <Screen actions={<button type="button" onClick={resolveSelection} disabled={!votedOutKey} className={GO}>Auflösen</button>}>
+                <div>
+                    <h2 className="font-display text-4xl font-extrabold">Wen habt ihr gewählt?</h2>
+                    <p className="mt-2 text-slate-300">Zählt bis drei und zeigt alle gleichzeitig auf eine Person.</p>
                 </div>
-            </div>
+                <div className="space-y-2.5">
+                    {roster.map((r) => (
+                        <button
+                            key={r.key}
+                            type="button"
+                            aria-pressed={votedOutKey === r.key}
+                            onClick={() => { setVotedOutKey(r.key); persist({ votedOutKey: r.key }); }}
+                            className={`min-h-14 w-full rounded-2xl border-2 px-3 text-lg font-bold [overflow-wrap:anywhere] ${votedOutKey === r.key ? 'border-emerald-300 bg-emerald-700' : 'border-slate-600 bg-slate-800'}`}
+                        >
+                            {r.name}
+                        </button>
+                    ))}
+                </div>
+            </Screen>
         );
     }
 
-    // ---------------------------------------------------------
-    // RENDERING: HAT DER IMPOSTER DAS WORT ERRATEN?
-    // ---------------------------------------------------------
     if (step === 'GUESS') {
         return (
-            <div className="min-h-screen bg-slate-900 text-white p-6 flex items-center justify-center">
-                <div className="max-w-md w-full bg-slate-800 rounded-3xl p-8 border border-slate-700 shadow-2xl text-center">
-                    <VenetianMask size={64} className="mx-auto text-red-500 mb-5" />
-                    <h2 className="text-3xl font-black [overflow-wrap:anywhere]">{nameOf(votedOutKey)}</h2>
-                    <p className="text-red-400 font-bold mt-2">wurde als Imposter enttarnt</p>
-                    <p className="text-slate-400 text-sm mt-6">Die Person darf das Geheimwort jetzt einmal laut erraten.</p>
-                    <div className="grid grid-cols-2 gap-3 mt-8">
-                        <button
-                            onClick={() => finishRound(true)}
-                            className="bg-emerald-600 hover:bg-emerald-500 rounded-xl py-4 font-bold"
-                        >
-                            Richtig geraten
-                        </button>
-                        <button
-                            onClick={() => finishRound(false)}
-                            className="bg-slate-700 hover:bg-slate-600 rounded-xl py-4 font-bold"
-                        >
-                            Falsch geraten
-                        </button>
-                    </div>
-                </div>
-            </div>
+            <GuessScreen
+                name={nameOf(votedOutKey)}
+                word={round.word}
+                shown={wordShown}
+                isHost
+                onShow={() => setWordShown(true)}
+                onResult={finishRound}
+            />
         );
     }
 
-    // ---------------------------------------------------------
-    // RENDERING: ERGEBNIS
-    // ---------------------------------------------------------
     if (step === 'RESULT') {
-        const heading = summary?.allImposters
-            ? 'Jeder war Imposter'
-            : (summary?.caught ? 'IMPOSTER GEFUNDEN' : 'IMPOSTER ENTKOMMEN');
         return (
-            <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8">
-                <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} />
-
-                <div className="max-w-md mx-auto mt-4 bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-700 shadow-2xl">
-                    <h2 className={`text-4xl font-black text-center mb-3 ${summary?.caught ? 'text-emerald-400' : 'text-red-500'}`}>
-                        {heading}
-                    </h2>
-                    <p className="text-slate-400 text-center mb-6">
-                        Rausgewählt: <span className="font-bold text-white">{nameOf(summary?.votedOutKey)}</span>
-                    </p>
-
-                    {round.word ? (
-                        <div className="bg-slate-900 rounded-2xl p-5 border border-slate-700 text-center">
-                            <p className="text-xs text-slate-500 uppercase font-bold tracking-widest mb-1">Das geheime Wort war</p>
-                            <p className="text-3xl font-black text-emerald-400 tracking-tight [overflow-wrap:anywhere]">{round.word}</p>
-                            <p className="text-xs text-slate-500 mt-2">{round.categoryName}</p>
-                        </div>
-                    ) : (
-                        <div className="bg-slate-900 rounded-2xl p-5 border border-slate-700 text-center">
-                            <p className="text-xl font-bold">Es gab kein Geheimwort.</p>
-                        </div>
-                    )}
-
-                    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-700 mt-4">
-                        <p className="text-xs text-slate-500 uppercase font-bold tracking-widest mb-2">
-                            {round.imposterKeys.length > 1 ? 'Die Imposter' : 'Der Imposter'}
-                        </p>
-                        {round.imposterKeys.map(key => (
-                            <div key={key} className="flex items-center justify-between gap-2 py-1">
-                                <span className="font-bold text-red-400 [overflow-wrap:anywhere]">{nameOf(key)}</span>
-                                {key === summary?.votedOutKey && (
-                                    <span className="text-xs text-slate-500">
-                                        rausgewählt{summary?.guessedCorrect ? ' · Wort erraten' : ''}
-                                    </span>
-                                )}
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-700 mt-4">
-                        <p className="text-xs text-slate-500 uppercase font-bold tracking-widest mb-2">Abstimmung</p>
-                        <div className="flex items-center justify-between gap-2 text-sm">
-                            <span className="text-slate-300">{nameOf(summary?.votedOutKey)}</span>
-                            <span className={summary?.caught ? 'text-red-400 font-bold' : 'text-emerald-400 font-bold'}>
-                                {summary?.caught ? 'Imposter' : 'unschuldig'}
-                            </span>
-                        </div>
-                    </div>
-
-                    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-700 mt-4">
-                        <p className="text-xs text-slate-500 uppercase font-bold tracking-widest mb-2 flex items-center gap-1.5">
-                            <Trophy size={12} className="text-yellow-500" /> Globale Punkte
-                        </p>
-                        {!scoringOn ? (
-                            <p className="text-sm text-slate-500 italic">Globales Scoring ist aus.</p>
-                        ) : summary && summary.entries.length > 0 ? (
-                            <div className="space-y-1">
-                                {summary.entries.map(entry => (
-                                    <div key={entry.key} className="flex items-center justify-between gap-2 text-sm">
-                                        <span className="text-slate-300 [overflow-wrap:anywhere]">{entry.name}</span>
-                                        <span className="font-bold text-yellow-400 whitespace-nowrap">+{entry.points}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="text-sm text-slate-500 italic">Diese Runde gab es keine Punkte.</p>
-                        )}
-                    </div>
-
-                    <button
-                        onClick={startRound}
-                        className="w-full mt-6 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-4 rounded-2xl shadow-lg transition-all active:scale-95"
-                    >
-                        Nächste Runde
-                    </button>
-                    <button
-                        onClick={backToSetup}
-                        className="w-full mt-3 bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 rounded-2xl transition-all active:scale-95"
-                    >
-                        Einstellungen ändern
-                    </button>
-                    <button
-                        onClick={() => updateLobbyStatus('LOBBY_WAITING', null, { gameState: {} })}
-                        className="w-full mt-3 text-slate-400 hover:text-white text-sm py-2 transition-colors"
-                    >
-                        Zurück zur Lobby
-                    </button>
-                </div>
-            </div>
+            <ResultScreen
+                round={round}
+                mode={settings.imposterHint}
+                people={roster}
+                imposters={round.imposterKeys}
+                votedOut={summary?.votedOutKey}
+                caught={summary?.caught}
+                guessedCorrect={summary?.guessedCorrect}
+                points={summary?.entries ?? []}
+                actions={(
+                    <NextRound
+                        onNext={startRound}
+                        onSettings={backToSetup}
+                        onFinish={() => updateLobbyStatus('LOBBY_WAITING', null, { gameState: {} })}
+                    />
+                )}
+            />
         );
     }
 

@@ -1,3 +1,5 @@
+import { IMPOSTER_CATEGORIES } from './imposterCategories';
+
 /**
  * Eine einzige Quelle fuer den Einstieg in die Einstellungen jedes Spiels.
  * Wird sowohl vom Spielekatalog als auch vom globalen "Spiel neu starten"
@@ -18,9 +20,9 @@ export function createInitialGameState(gameKey) {
                 phase: 'SETUP',
                 settings: {
                     imposterCount: 1,
-                    selectedCategories: ['orte'],
+                    selectedCategories: Object.keys(IMPOSTER_CATEGORIES),
                     mode: 'MULTI',
-                    imposterHint: 'none',
+                    imposterHint: 'word',
                 },
             };
         case 'FINTO':

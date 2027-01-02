@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { createRestartGameState } from './gameSetup';
+import { createInitialGameState, createRestartGameState } from './gameSetup';
+import { IMPOSTER_CATEGORIES } from './imposterCategories';
 
 test('Stadt Land Fluss: Neustart behält Modus und Teams, verwirft Spielstand', () => {
     const previous = {
@@ -28,6 +29,10 @@ test('Jeopardy: Neustart behält Einstellungen und Teams, verwirft Brett und Pun
     expect(next.setup).toEqual(previous.setup);
     expect(next.scores).toBeUndefined();
     expect(next.board).toBeUndefined();
+});
+
+test('Imposter: startet mit allen Kategorien und Hilfswort', () => {
+    expect(createInitialGameState('IMPOSTER').settings).toMatchObject({ selectedCategories: Object.keys(IMPOSTER_CATEGORIES), imposterHint: 'word' });
 });
 
 test('Imposter: Neustart behält Einstellungen und bei „Ein Handy“ die Mitspielerliste, verwirft die Runde', () => {

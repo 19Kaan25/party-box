@@ -21,7 +21,7 @@ Stand: 19.12.2026. Regeln je Spiel stehen in `.claude/rules/` und laden beim Arb
 | `CODENAMES` | `CodenamesEngine.tsx` (schreibt), `CodenamesSetup.tsx`, `CodenamesPlay.tsx` (Spielbildschirm), `CodenamesBoard.tsx` (Karten), `CodenamesResult.tsx`, `codenamesLogic.ts` (Einteilung, Spielfeld, `replay`), Wortpakete in `constants/codenamesWords.ts` | 4 | Teams + Chef, Wortpakete, Vormerken, Zeit auf Wunsch | – |
 | `WERWOLF` | `WerwolfEngine.jsx` (Weiche), `WerwolfSingleDevice.jsx`, `WerwolfSetup.tsx` (Einstellungen, beide Modi), `WerwolfNarrator.tsx` (Erzähler, beide Modi), `WerwolfTimer.tsx`, `WerwolfPlayer.tsx` (Handy der Mitspieler), `WerwolfRoleCard.tsx` (Karte zum Gedrückthalten), `WerwolfBallot.tsx` (Ergebnis der Abstimmung am Handy) | `werwolfLogic.ts`, `werwolfRoles.ts` (Rollentexte passend zu den Sonderregeln) | Mehrgeräte oder ein Handy | [single-device](../../.claude/rules/single-device.md) |
 | `WER_BIN_ICH` | `WerBinIchEngine.jsx`, `WerBinIchSetup.tsx`, `werBinIchLogic.ts` (Ziel tauschen, Pool verteilen) | 2 | Wörter schreiben, Rangfolge beim Erraten | – |
-| `IMPOSTER` | `ImposterEngine.jsx` (Weiche), `ImposterSingleDevice.jsx`, `ImposterSetup.tsx` (Einstellungen, beide Modi), `imposterWords.js` | 3 / 2 mit einem Handy | Wortkategorien in `constants/gameData.js` | [single-device](../../.claude/rules/single-device.md) |
+| `IMPOSTER` | `ImposterEngine.jsx` (Weiche), `ImposterSingleDevice.jsx`, `ImposterSetup.tsx` (Einstellungen) und `ImposterScreens.tsx` (Karte, Raten, Ergebnis) für beide Modi, `imposterWords.ts` | 3 / 2 mit einem Handy | 6 Kategorien mit Hilfswörtern in `constants/imposterCategories.ts` | [single-device](../../.claude/rules/single-device.md) |
 | `FINTO` | `FintoEngine.tsx`, `fintoLogic.ts`, `constants/fintoQuestions.json` | 3 | Bluff-Quiz: Lügen erfinden, Wahrheit finden, Timer | [finto](../../.claude/rules/finto.md) |
 | `ACTIVITY` | `ActivityEngine.jsx`, `ActivityBoard/Canvas/Panels/Setup.jsx`, `ActivityStatus.tsx` (Kopfband, Teamstand, Zeitbalken), `activityGuide.ts` (Texte je Rolle und Schritt), `activityLogic.js`, `activityUi.js`, `constants/activity*.json` | 3 | Zeichnung über Broadcast-Kanal, nicht im gameState | [activity](../../.claude/rules/activity.md) |
 | `TABU` | `TabuEngine.jsx`, `TabuSetup.jsx`, `tabuLogic.js`, `tabuUi.js`, `constants/tabuCards.json` + Activity-Tabu-Karten | 3 | Buzzern der Aufpasser | [tabu](../../.claude/rules/tabu.md) |
@@ -133,8 +133,10 @@ Weiche; `'SINGLE'` rendert `ImposterSingleDevice.jsx`.
 `SETUP → ROLE_REVEAL → DISCUSSION → VOTING → GUESS? → RESULT`
 ```
 settings: { imposterCount: 1–Spielerzahl minus 1, allImposterChance?: 0–95 (Prozent), selectedCategories: string[],
-            mode: 'MULTI' | 'SINGLE', imposterHint: 'none' | 'category' }
+            mode: 'MULTI' | 'SINGLE', imposterHint: 'word' | 'category' | 'none' }
 word: string | null          imposters: uid[]        votes: { [uid]: uid }
+hint, categoryName: string   seen: { [uid]: true }   wordShown: bool (beim Raten aufgedeckt)
+participants: [{ id, name, globalScore }]   (wer eine Rolle hat; nur sie stimmen ab)
 starterId: uid               votedOutId: uid         summary: object
 ```
 
@@ -142,7 +144,7 @@ starterId: uid               votedOutId: uid         summary: object
 liegt daneben in `sd`:
 ```
 sd: { step: 'SETUP' | 'REVEAL' | 'ORDER' | 'VOTE' | 'GUESS' | 'RESULT',
-      roster: [{ key, name, userId }],   round: { word, categoryName, imposterKeys, startIndex },
+      roster: [{ key, name, userId }],   round: { word, hint, categoryName, imposterKeys, startIndex },
       revealIndex, revealStage, votedOutKey,
       sessionUsed: string[], summary }
 ```
@@ -151,8 +153,8 @@ Der Host führt lokal (kein Roundtrip pro Kartendreher) und spiegelt jeden Schri
 fort. Nicht-Hosts rendern anhand von `phase === 'SINGLE_RUNNING'` einen "Spiel läuft…"-Schirm
 mit Statuszeile aus `sd.step`. Details im Kopfkommentar von `ImposterSingleDevice.jsx`.
 
-`drawRound` (`imposterWords.js`) lost Wort und Imposter beider Modi aus. Mit `allImposterChance` Prozent sind alle Imposter:
-`word` ist `null`, `categoryName` trotzdem gesetzt, damit die Karte nichts verrät. Aufgelöst wird das erst im Ergebnis.
+`drawRound` (`imposterWords.ts`) lost Wort und Imposter beider Modi aus. Mit `allImposterChance` Prozent sind alle Imposter:
+`word` ist `null`, `hint` und `categoryName` trotzdem gesetzt, damit die Karte nichts verrät. Aufgelöst wird das erst im Ergebnis.
 
 **Activity** (`ActivityEngine.jsx`, nachgetragen 17.11.2026)
 Phasen: `SETUP → PLAYING → RESULTS`; ein Versuch liegt in `turn` mit eigenen Stufen

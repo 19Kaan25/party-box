@@ -21,7 +21,7 @@ Fluss hätte den spürbareren Nutzen: Rundenende zur selben Serverzeit).
 
 Bugs, Ideen und neue Spiele stehen als **GitHub Issues** (Templates in `.github/ISSUE_TEMPLATE/`,
 Labels pro Spiel): `gh issue list`. Neue Punkte dort anlegen, nicht hier.
-Aktuell: #11 Tabu/Activity Mehrfach-Meldung, #13 Pantomime, #14 Jeopardy/Quizduell, #15 Imposter, #16 Codenames.
+Aktuell: #11 Tabu/Activity Mehrfach-Meldung, #13 Pantomime, #14 Jeopardy/Quizduell, #16 Codenames.
 
 ### Infrastruktur (Stand 11.12.2026, nach dem Umbau PR #2–#9)
 

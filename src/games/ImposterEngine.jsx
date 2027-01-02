@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { doc, updateDoc, arrayUnion } from '../lib/firestoreBridge';
-import { Shield, Ghost, CheckCircle, VenetianMask, Crown, Trophy } from 'lucide-react';
+import { Crown } from 'lucide-react';
 
-import GameHeader from '../components/GameHeader';
+import HoldCard from '../components/HoldCard';
 import ImposterSingleDevice from './ImposterSingleDevice';
 import ImposterSetup from './ImposterSetup';
+import { CardFace, GO, GuessScreen, NextRound, RedealButton, ResultScreen, Screen } from './ImposterScreens';
 import {
     buildWordPool,
     calculateImposterPoints,
@@ -15,10 +16,8 @@ import {
 
 export default function ImposterEngine({ lobby, user, isHost, db, updateLobbyStatus, leaveLobby }) {
     const { gameState, players, id: lobbyCode, customImposterWords = [], usedImposterWords = [] } = lobby;
-    // An die Runde gebunden: bei „Neue Runde“ direkt aus dem Ergebnis wäre die Rolle sonst schon aufgedeckt.
-    const [shownFor, setShownFor] = useState(null);
-    const showRole = shownFor === lobby.gameState.startTime;
-    const setShowRole = (show) => setShownFor(show ? lobby.gameState.startTime : null);
+    // Gegen doppeltes Austeilen: Bis der Server antwortet, steht der alte Bildschirm samt Knopf noch da.
+    const [dealing, setDealing] = useState(false);
 
     if (gameState.settings?.mode === 'SINGLE' || gameState.phase === 'SINGLE_RUNNING') {
         return (
@@ -38,7 +37,11 @@ export default function ImposterEngine({ lobby, user, isHost, db, updateLobbySta
     const imposters = gameState.imposters || [];
     const votes = gameState.votes || {};
     const participants = gameState.participants || players;
-    const playerIds = players.map((player) => player.id);
+    // Wer erst während der Runde zurückkommt, hat keine Rolle und stimmt nicht mit ab.
+    const active = players.filter((player) => participants.some((p) => p.id === player.id));
+    const playing = active.some((player) => player.id === user.uid);
+    const gone = participants.filter((p) => !players.some((player) => player.id === p.id));
+    const playerIds = active.map((player) => player.id);
     const allImposters = participants.length > 0 && imposters.length === participants.length;
     const scoringOn = !!lobby.settings?.globalLeaderboard;
 
@@ -55,8 +58,9 @@ export default function ImposterEngine({ lobby, user, isHost, db, updateLobbySta
     };
 
     const startGame = async () => {
-        if (!isHost) return;
-        const { word, categoryName, imposterKeys } = drawRound({
+        if (!isHost || dealing) return;
+        setDealing(true);
+        const { word, hint, categoryName, imposterKeys } = drawRound({
             playerKeys: players.map((player) => player.id),
             settings,
             pool: buildWordPool(settings.selectedCategories, customImposterWords),
@@ -70,16 +74,21 @@ export default function ImposterEngine({ lobby, user, isHost, db, updateLobbySta
                 ...gameState,
                 phase: 'ROLE_REVEAL',
                 word,
+                hint,
                 categoryName,
                 imposters: imposterKeys,
                 participants: players.map(({ id, name, globalScore }) => ({ id, name, globalScore })),
                 starterId,
                 votes: {},
+                seen: {},
+                wordShown: false,
                 votedOutId: null,
                 summary: null,
                 startTime: Date.now()
             }
         });
+        // Auch nach einem Fehler wieder frei; kurz warten, weil der neue Stand erst nach der Antwort ankommt.
+        setTimeout(() => setDealing(false), 1500);
     };
 
     const finishRound = async (votedOutId, guessedCorrect = false, tieBreak = false) => {
@@ -116,19 +125,19 @@ export default function ImposterEngine({ lobby, user, isHost, db, updateLobbySta
     };
 
     const submitVote = async (targetId) => {
-        if (!playerIds.includes(targetId) || targetId === user.uid) return;
+        if (!playing || !playerIds.includes(targetId) || targetId === user.uid) return;
         await updateDoc(doc(db, 'lobbies', lobbyCode), {
             [`gameState.votes.${user.uid}`]: targetId
         });
     };
 
     const resolveVote = async () => {
-        if (!isHost || players.length === 0) return;
+        if (!isHost) return;
         const result = resolveImposterVote(votes, playerIds, playerIds);
-        if (result.voteCount === 0 && players.length > 1) return;
+        if (result.voteCount === 0) return;
 
         const tied = result.tiedKeys.length > 1;
-        const votedOutId = chooseImposterVoteTarget(result, players[0].id);
+        const votedOutId = chooseImposterVoteTarget(result);
         const caught = imposters.includes(votedOutId);
 
         if (caught && !allImposters) {
@@ -155,269 +164,140 @@ export default function ImposterEngine({ lobby, user, isHost, db, updateLobbySta
         );
     }
 
+    const goTo = (phase, extra) => updateLobbyStatus('GAME_IN_PROGRESS', 'IMPOSTER', { 'gameState.phase': phase, ...extra });
+    const names = (list) => list.map((p) => p.name).join(', ');
+    const redeal = <RedealButton onRedeal={startGame} disabled={dealing || players.length < 3} />;
+    const notice = gone.length > 0 && (
+        <p className="text-amber-300 [overflow-wrap:anywhere]">
+            {names(gone)} {gone.length > 1 ? 'sind' : 'ist'} nicht mehr dabei. Am besten neu austeilen.
+        </p>
+    );
+    const waiting = <p className="my-auto text-lg text-slate-300">Du bist ab der nächsten Runde dabei.</p>;
+    const markSeen = () => {
+        if (gameState.seen?.[user.uid]) return;
+        updateDoc(doc(db, 'lobbies', lobbyCode), { [`gameState.seen.${user.uid}`]: true });
+    };
+    const card = playing ? (
+        <HoldCard label="Deine Karte" height="min-h-56" onSeen={markSeen}>
+            <CardFace imposter={imposters.includes(user.uid)} mode={settings.imposterHint} round={gameState} />
+        </HoldCard>
+    ) : waiting;
+
     if (gameState.phase === 'ROLE_REVEAL') {
-        const isImposter = imposters.includes(user.uid);
+        const seenCount = playerIds.filter((id) => gameState.seen?.[id]).length;
         return (
-            <div className="min-h-screen bg-slate-900 flex items-center justify-center p-6">
-                <div className="max-w-md w-full bg-slate-800 rounded-3xl p-8 border border-slate-700 shadow-2xl text-center">
-                    <h2 className="text-2xl font-bold mb-6 text-white">Deine Rolle</h2>
-                    <div
-                        onClick={() => setShowRole(!showRole)}
-                        className={`aspect-square rounded-2xl flex flex-col items-center justify-center cursor-pointer transition-all duration-500 transform ${showRole
-                            ? (isImposter ? 'bg-red-500/20 border-red-500' : 'bg-emerald-500/20 border-emerald-500')
-                            : 'bg-slate-700 border-slate-600'} border-4 border-dashed`}
-                    >
-                        {!showRole ? (
-                            <>
-                                <Ghost size={64} className="text-slate-500 mb-4 animate-bounce" />
-                                <p className="font-bold text-slate-400">Klicken zum Aufdecken</p>
-                            </>
-                        ) : isImposter ? (
-                            <div className="animate-in zoom-in-50">
-                                <VenetianMask size={80} className="text-red-500 mb-4 mx-auto" />
-                                <h3 className="text-4xl font-black text-red-500 uppercase tracking-tighter">IMPOSTER</h3>
-                                {(settings.imposterHint || 'none') === 'category' ? (
-                                    <>
-                                        <p className="text-slate-400 text-sm mt-4">Kategorie:</p>
-                                        <div className="text-xl font-black text-white mt-1 bg-slate-900 px-4 py-2 rounded-xl border border-red-500/30">
-                                            {gameState.categoryName}
-                                        </div>
-                                    </>
-                                ) : (
-                                    <p className="text-slate-300 mt-4 px-4 text-sm font-medium">Täusche die anderen und finde das Geheimwort heraus!</p>
-                                )}
-                            </div>
-                        ) : (
-                            <div className="animate-in zoom-in-50">
-                                <Shield size={80} className="text-emerald-500 mb-4 mx-auto" />
-                                <h3 className="text-2xl font-bold text-emerald-400 mb-2">UNSCHULDIG</h3>
-                                <p className="text-slate-400 text-sm">Das Geheimwort lautet:</p>
-                                <div className="text-3xl font-black text-white mt-2 bg-slate-900 px-4 py-2 rounded-xl border border-emerald-500/30">
-                                    {gameState.word}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                    <p className="text-xs text-slate-500 mt-6 italic">Achte darauf, dass niemand dein Display sieht!</p>
-                    {isHost && (
-                        <button
-                            onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'IMPOSTER', { 'gameState.phase': 'DISCUSSION' })}
-                            className="w-full mt-8 bg-slate-700 hover:bg-slate-600 text-white py-3 rounded-xl font-bold transition-all"
-                        >
-                            Startspieler anzeigen
-                        </button>
-                    )}
-                </div>
-            </div>
+            <Screen actions={isHost && (
+                <>
+                    <button type="button" onClick={() => goTo('DISCUSSION')} className={GO}>Startspieler anzeigen</button>
+                    {redeal}
+                </>
+            )}
+            >
+                <h2 className="font-display text-4xl font-extrabold">Karte ansehen</h2>
+                {card}
+                <p role="status" className="text-slate-300">{seenCount} von {active.length} haben geschaut</p>
+                {notice}
+            </Screen>
         );
     }
 
     if (gameState.phase === 'DISCUSSION') {
         return (
-            <div className="min-h-screen bg-slate-900 text-white p-6 flex items-center justify-center">
-                <div className="max-w-lg w-full bg-slate-800 rounded-3xl p-8 border border-slate-700 shadow-2xl text-center">
-                    <Crown size={64} className="mx-auto text-yellow-400 mb-4" />
-                    <p className="text-slate-400 text-sm">Es beginnt</p>
-                    <h2 className="text-4xl font-black mt-2 [overflow-wrap:anywhere]">{nameOf(gameState.starterId)}</h2>
-                    <p className="text-slate-400 mt-6">
-                        Nennt reihum passende Begriffe und redet so lange, wie ihr möchtet. Öffnet danach gemeinsam die Abstimmung.
-                    </p>
-                    {!imposters.includes(user.uid) && gameState.word && (
-                        <div className="bg-emerald-500/10 rounded-2xl p-4 border border-emerald-500/20 mt-6">
-                            <p className="text-xs uppercase font-bold text-emerald-500">Dein Wort</p>
-                            <p className="text-2xl font-black mt-1">{gameState.word}</p>
-                        </div>
-                    )}
-                    {isHost && (
-                        <button
-                            onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'IMPOSTER', {
-                                'gameState.phase': 'VOTING',
-                                'gameState.votes': {},
-                            })}
-                            className="w-full mt-8 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold py-4 rounded-2xl"
-                        >
-                            Abstimmung öffnen
-                        </button>
-                    )}
+            <Screen actions={isHost && (
+                <>
+                    <button type="button" onClick={() => goTo('VOTING', { 'gameState.votes': {} })} className={GO}>Abstimmung öffnen</button>
+                    {redeal}
+                </>
+            )}
+            >
+                <div>
+                    <Crown size={40} className="mx-auto mb-1 text-yellow-400" />
+                    <p className="text-slate-300">Es beginnt</p>
+                    <h2 className="font-display text-4xl font-extrabold [overflow-wrap:anywhere]">{nameOf(gameState.starterId)}</h2>
+                    <p className="mt-2 text-slate-300">Sagt reihum ein passendes Wort.</p>
                 </div>
-            </div>
+                {notice}
+                {card}
+            </Screen>
         );
     }
 
     if (gameState.phase === 'VOTING') {
-        const validVoteCount = Object.entries(votes).filter(
-            ([voter, target]) => playerIds.includes(voter) && playerIds.includes(target)
-        ).length;
-        const canResolve = validVoteCount > 0 || players.length === 1;
-
+        const missing = active.filter((player) => !playerIds.includes(votes[player.id]));
+        const voteCount = active.length - missing.length;
         return (
-            <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8">
-                <GameHeader isHost={isHost} leaveLobby={leaveLobby} updateLobbyStatus={updateLobbyStatus} />
-                <div className="max-w-3xl mx-auto mt-12">
-                    <div className="bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl">
-                        <h2 className="text-2xl font-bold mb-2 flex items-center gap-2">
-                            <CheckCircle className="text-blue-400" /> Wen verdächtigst du?
-                        </h2>
-                        <p className="text-sm text-slate-400 mb-2">Du kannst deine Auswahl bis zur Auswertung jederzeit ändern.</p>
-                        <p className="text-xs text-slate-500 mb-6">Stimmen bleiben bis zur Auswertung verborgen.</p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            {players.map((player) => {
-                                const isMe = player.id === user.uid;
-                                const selected = votes[user.uid] === player.id;
-                                return (
-                                    <button
-                                        key={player.id}
-                                        disabled={isMe}
-                                        onClick={() => submitVote(player.id)}
-                                        className={`p-4 rounded-2xl border-2 transition-all flex items-center gap-4 ${selected
-                                            ? 'border-emerald-500 bg-emerald-500/10'
-                                            : (isMe
-                                                ? 'border-slate-700 bg-slate-900/30 opacity-60'
-                                                : 'border-slate-700 bg-slate-900 hover:border-slate-500')}`}
-                                    >
-                                        <div className="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center font-bold">
-                                            {player.name.charAt(0).toUpperCase()}
-                                        </div>
-                                        <p className="font-bold text-left flex-1">{player.name} {isMe && '(Du)'}</p>
-                                        {selected && <CheckCircle size={20} className="text-emerald-500" />}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                        {isHost && (
-                            <button
-                                onClick={resolveVote}
-                                disabled={!canResolve}
-                                className="w-full mt-8 bg-red-600 hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed py-4 rounded-2xl text-white font-bold shadow-lg transition-all"
-                            >
-                                Abstimmung auswerten ({validVoteCount}/{players.length})
-                            </button>
-                        )}
+            <Screen actions={isHost && (
+                <button type="button" onClick={resolveVote} disabled={voteCount === 0} className={GO}>
+                    Auswerten ({voteCount}/{active.length})
+                </button>
+            )}
+            >
+                <h2 className="font-display text-4xl font-extrabold">Wer ist Imposter?</h2>
+                {notice}
+                {playing ? (
+                    <div className="space-y-2.5">
+                        {active.filter((player) => player.id !== user.uid).map((player) => {
+                            const selected = votes[user.uid] === player.id;
+                            return (
+                                <button
+                                    key={player.id}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    onClick={() => submitVote(player.id)}
+                                    className={`min-h-14 w-full rounded-2xl border-2 px-3 text-lg font-bold [overflow-wrap:anywhere] ${selected ? 'border-emerald-300 bg-emerald-700' : 'border-slate-600 bg-slate-800'}`}
+                                >
+                                    {player.name}
+                                </button>
+                            );
+                        })}
                     </div>
-                </div>
-            </div>
+                ) : waiting}
+                <p role="status" className="text-slate-300 [overflow-wrap:anywhere]">
+                    {missing.length > 0 ? `Es fehlen noch: ${names(missing)}` : 'Alle haben abgestimmt'}
+                </p>
+            </Screen>
         );
     }
 
     if (gameState.phase === 'GUESS') {
         return (
-            <div className="min-h-screen bg-slate-900 text-white p-6 flex items-center justify-center">
-                <div className="max-w-md w-full bg-slate-800 rounded-3xl p-8 border border-slate-700 shadow-2xl text-center">
-                    <VenetianMask size={64} className="mx-auto text-red-500 mb-5" />
-                    <h2 className="text-3xl font-black [overflow-wrap:anywhere]">{nameOf(gameState.votedOutId)}</h2>
-                    <p className="text-red-400 font-bold mt-2">wurde als Imposter enttarnt</p>
-                    <p className="text-slate-400 mt-6">Die Person darf das Geheimwort jetzt einmal laut erraten.</p>
-                    {isHost ? (
-                        <div className="grid grid-cols-2 gap-3 mt-8">
-                            <button
-                                onClick={() => finishRound(gameState.votedOutId, true, !!gameState.tieBreak)}
-                                className="bg-emerald-600 hover:bg-emerald-500 rounded-xl py-4 font-bold"
-                            >
-                                Richtig geraten
-                            </button>
-                            <button
-                                onClick={() => finishRound(gameState.votedOutId, false, !!gameState.tieBreak)}
-                                className="bg-slate-700 hover:bg-slate-600 rounded-xl py-4 font-bold"
-                            >
-                                Falsch geraten
-                            </button>
-                        </div>
-                    ) : (
-                        <p className="text-sm text-slate-500 mt-8">Der Host trägt das Ergebnis ein.</p>
-                    )}
-                </div>
-            </div>
+            <GuessScreen
+                name={nameOf(gameState.votedOutId)}
+                word={gameState.word}
+                shown={!!gameState.wordShown}
+                isHost={isHost}
+                onShow={() => updateDoc(doc(db, 'lobbies', lobbyCode), { 'gameState.wordShown': true })}
+                onResult={(correct) => finishRound(gameState.votedOutId, correct, !!gameState.tieBreak)}
+            />
         );
     }
 
     if (gameState.phase === 'RESULT') {
         const summary = gameState.summary || {};
-        const heading = summary.allImposters
-            ? 'Jeder war Imposter'
-            : (summary.caught ? 'IMPOSTER GEFUNDEN' : 'IMPOSTER ENTKOMMEN');
         return (
-            <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8 flex items-center justify-center">
-                <div className="max-w-2xl w-full bg-slate-800 rounded-3xl p-8 sm:p-10 border border-slate-700 shadow-2xl text-center">
-                    <h2 className={`text-4xl sm:text-5xl font-black mb-3 ${summary.caught ? 'text-emerald-400' : 'text-red-500'}`}>{heading}</h2>
-                    <p className="text-slate-400 mb-8">
-                        Rausgewählt: <span className="font-bold text-white">{nameOf(summary.votedOutId)}</span>
-                        {summary.tieBreak && ' · zufällig nach Gleichstand'}
-                    </p>
-
-                    {gameState.word ? (
-                        <div className="bg-slate-900 rounded-2xl p-6 border border-slate-700 mb-6">
-                            <p className="text-sm text-slate-500 uppercase font-bold mb-1">Das geheime Wort war</p>
-                            <p className="text-4xl font-black text-emerald-400 tracking-tight">{gameState.word}</p>
-                            <p className="text-sm text-slate-500 mt-2">{gameState.categoryName}</p>
-                        </div>
-                    ) : (
-                        <div className="bg-slate-900 rounded-2xl p-6 border border-slate-700 mb-6">
-                            <p className="text-xl font-bold">Es gab kein Geheimwort.</p>
-                        </div>
-                    )}
-
-                    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-700 text-left mb-6">
-                        <p className="text-xs text-slate-500 uppercase font-bold tracking-widest mb-3">Imposter</p>
-                        {participants.filter((player) => imposters.includes(player.id)).map((player) => (
-                            <div key={player.id} className="flex items-center justify-between gap-3 py-1">
-                                <span className="font-bold text-red-400">{player.name}</span>
-                                {player.id === summary.votedOutId && (
-                                    <span className="text-xs text-slate-400">
-                                        rausgewählt{summary.guessedCorrect === true ? ' · Wort erraten' : ''}
-                                    </span>
-                                )}
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className="bg-slate-900 rounded-2xl p-5 border border-slate-700 text-left mb-8">
-                        <p className="text-xs text-slate-500 uppercase font-bold tracking-widest mb-2 flex items-center gap-1.5">
-                            <Trophy size={12} className="text-yellow-500" /> Globale Punkte
-                        </p>
-                        {!scoringOn ? (
-                            <p className="text-sm text-slate-500 italic">Globales Scoring ist aus.</p>
-                        ) : summary.entries?.length > 0 ? (
-                            summary.entries.map((entry) => (
-                                <div key={entry.id} className="flex items-center justify-between gap-2 py-1 text-sm">
-                                    <span className="text-slate-300">{entry.name}</span>
-                                    <span className="font-bold text-yellow-400">+{entry.points}</span>
-                                </div>
-                            ))
-                        ) : (
-                            <p className="text-sm text-slate-500 italic">Diese Runde gab es keine Punkte.</p>
-                        )}
-                    </div>
-
-                    {isHost ? (
-                        <div className="max-w-md mx-auto">
-                            <button
-                                onClick={startGame}
-                                disabled={players.length < 3}
-                                className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-40 disabled:pointer-events-none text-white font-bold py-4 rounded-2xl shadow-lg transition-all active:scale-95"
-                            >
-                                Nächste Runde
-                            </button>
-                            {players.length < 3 && (
-                                <p className="text-xs text-slate-500 mt-2">Für eine neue Runde braucht ihr mindestens 3 Spieler.</p>
-                            )}
-                            <button
-                                onClick={() => updateLobbyStatus('GAME_IN_PROGRESS', 'IMPOSTER', { 'gameState.phase': 'SETUP' })}
-                                className="w-full mt-3 bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 rounded-2xl transition-all active:scale-95"
-                            >
-                                Einstellungen ändern
-                            </button>
-                            <button
-                                onClick={() => updateLobbyStatus('LOBBY_WAITING', null, { gameState: {} })}
-                                className="w-full mt-3 text-slate-400 hover:text-white text-sm py-2 transition-colors"
-                            >
-                                Spiel beenden
-                            </button>
-                        </div>
-                    ) : (
-                        <p className="text-sm text-slate-500">Der Host startet die nächste Runde.</p>
-                    )}
-                </div>
-            </div>
+            <ResultScreen
+                round={gameState}
+                mode={settings.imposterHint}
+                people={participants.map(({ id, name }) => ({ key: id, name }))}
+                imposters={imposters}
+                votedOut={summary.votedOutId}
+                caught={summary.caught}
+                guessedCorrect={summary.guessedCorrect}
+                tieBreak={summary.tieBreak}
+                votes={votes}
+                points={scoringOn ? (summary.entries || []).map(({ id, ...entry }) => ({ key: id, ...entry })) : []}
+                actions={isHost ? (
+                    <>
+                        {players.length < 3 && <p className="text-amber-300">Ihr braucht mindestens 3 Mitspieler.</p>}
+                        <NextRound
+                            onNext={startGame}
+                            disabled={dealing || players.length < 3}
+                            onSettings={() => goTo('SETUP')}
+                            onFinish={() => updateLobbyStatus('LOBBY_WAITING', null, { gameState: {} })}
+                        />
+                    </>
+                ) : <p className="py-2 text-slate-300">Der Host startet die nächste Runde.</p>}
+            />
         );
     }
 
