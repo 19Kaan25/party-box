@@ -22,18 +22,19 @@ export function Screen({ actions, children }: { actions?: ReactNode; children: R
     );
 }
 
-/** Bei jeder Rolle gleich aufgebaut und gefärbt: Eine rote Karte sähe man vom Nachbarplatz aus. */
+/**
+ * Groß steht, wer man ist: das Geheimwort oder „Imposter“. Das Hilfswort bleibt klein, sonst hält man es für das Geheimwort.
+ * Aufbau und Farben sind bei jeder Rolle gleich, denn eine andere Karte sähe man vom Nachbarplatz aus.
+ */
 export function CardFace({ imposter, mode, round }: {
     imposter: boolean;
     mode?: HintMode;
     round: { word?: string | null; hint?: string; categoryName?: string };
 }) {
-    const { label, text } = imposter ? imposterHint(mode, round) : { label: 'Geheimwort', text: round.word };
     return (
-        <span className="flex flex-col items-center">
-            <span className="mb-5 text-xl font-bold">{imposter ? 'Du bist Imposter' : 'Du kennst das Wort'}</span>
-            <span className="text-slate-300">{label}</span>
-            <span className="mt-1 font-display text-4xl font-extrabold [overflow-wrap:anywhere]">{text}</span>
+        <span className="flex flex-col items-center gap-3">
+            <span className="font-display text-4xl font-extrabold text-white [overflow-wrap:anywhere]">{imposter ? 'Imposter' : round.word}</span>
+            <span className="text-xl text-slate-200 [overflow-wrap:anywhere]">{imposter ? imposterHint(mode, round) : 'Das ist das Geheimwort'}</span>
         </span>
     );
 }

@@ -29,10 +29,10 @@ describe('Wortpool', () => {
 
 test('was der Imposter sieht, hängt an der Einstellung, ohne Einstellung das Hilfswort', () => {
     const round = { hint: 'Leine', categoryName: 'Tiere' };
-    expect(imposterHint(undefined, round)).toEqual({ label: 'Dein Hilfswort', text: 'Leine' });
-    expect(imposterHint('word', round)).toEqual({ label: 'Dein Hilfswort', text: 'Leine' });
-    expect(imposterHint('category', round)).toEqual({ label: 'Kategorie', text: 'Tiere' });
-    expect(imposterHint('none', round)).toEqual({ label: 'Hinweis', text: 'keiner' });
+    expect(imposterHint(undefined, round)).toBe('Hilfswort: Leine');
+    expect(imposterHint('word', round)).toBe('Hilfswort: Leine');
+    expect(imposterHint('category', round)).toBe('Kategorie: Tiere');
+    expect(imposterHint('none', round)).toBe('Ohne Hilfswort');
 });
 
 describe('Runden, in denen zufällig alle Imposter sind', () => {

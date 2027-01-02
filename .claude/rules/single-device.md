@@ -49,6 +49,7 @@ die Lobby deshalb nie anfassen, sonst ist die Mitspielerliste weg.
 
 - **Nichts verraten:** Jede Karte ist gleich aufgebaut und gefärbt (`CardFace` in [ImposterScreens.tsx](../../src/games/ImposterScreens.tsx)) und nur offen,
   solange der Finger draufliegt ([HoldCard](../../src/components/HoldCard.tsx), auch von Werwolf genutzt). Kein Text außerhalb der Karte hängt von der Rolle ab.
+  Groß steht das Geheimwort oder „Imposter“, das Hilfswort nur klein darunter, sonst hält man es für das Geheimwort.
 - **Jedes Wort hat ein Hilfswort** ([imposterCategories.ts](../../src/constants/imposterCategories.ts)): genau ein Wort, das auch zu anderen Begriffen passt
   und nicht im Geheimwort steckt. Eigene Wörter sind `{ word, hint }`, alte ohne Hilfswort nur ein Text (`ownWords`).
 - Beim Raten kommt das Wort erst auf Knopfdruck: Ist der Host selbst Imposter, kennt er es nicht.

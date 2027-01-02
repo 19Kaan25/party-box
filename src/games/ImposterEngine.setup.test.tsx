@@ -127,9 +127,9 @@ describe.each<Mode>(['MULTI', 'SINGLE'])('Beide Modi: %s', (mode) => {
         const usual = await card(0);
         expect(usual.round.imposters).toEqual(['a']);
         expect(usual.round.word).not.toBeNull();
-        expect(all.text).toContain('Du bist Imposter');
-        if (imposterHint === 'category') expect(all.text).toContain('KategorieTiere');
-        if (imposterHint === 'word') expect(all.text).toContain(`Dein Hilfswort${IMPOSTER_CATEGORIES.tiere.words.Hund}`);
+        expect(all.text).toContain(imposterHint === 'none' ? 'ImposterOhne Hilfswort' : 'Imposter');
+        if (imposterHint === 'category') expect(all.text).toContain('ImposterKategorie: Tiere');
+        if (imposterHint === 'word') expect(all.text).toContain(`ImposterHilfswort: ${IMPOSTER_CATEGORIES.tiere.words.Hund}`);
         expect(all.text).toBe(usual.text);
     });
 

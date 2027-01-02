@@ -6,6 +6,7 @@ Eigene Wörter brauchen auch eins. Zu Beginn sind alle Kategorien gewählt. Beid
 Behoben:
 - In der Diskussion stand das Wort offen da, nur beim Imposter fehlte es. Karten sind jetzt bei allen gleich und nur beim Gedrückthalten offen.
 - Rote und grüne Karten verrieten die Rolle vom Nachbarplatz aus.
+  Beim Imposter steht groß „Imposter“ und klein das Hilfswort, damit es niemand für das Geheimwort hält.
 - „Neu austeilen“, wenn jemand das Wort nicht kennt oder geht. Wer geht, wird angezeigt; wer mitten in der Runde zurückkommt, sieht das Wort nicht.
 - Alle sehen, wie viele geschaut haben und wessen Stimme fehlt. Das Ergebnis zeigt, wer wen gewählt hat.
 - Beim Raten deckt der Host das Wort erst nach dem Versuch auf, denn er kann selbst Imposter sein.

@@ -22,11 +22,10 @@ export const buildWordPool = (selected: string[] = [], own: unknown[] = []): Poo
     return category ? Object.entries(category.words).map(([word, hint]) => ({ word, hint, categoryName: category.name })) : [];
 });
 
-/** Was statt des Geheimworts auf der Karte des Imposters steht. */
+/** Die kleine Zeile unter „Imposter“ auf der Karte. */
 export function imposterHint(mode: HintMode = 'word', round: { hint?: string; categoryName?: string }) {
-    if (mode === 'category') return { label: 'Kategorie', text: round.categoryName };
-    if (mode === 'none') return { label: 'Hinweis', text: 'keiner' };
-    return { label: 'Dein Hilfswort', text: round.hint };
+    if (mode === 'category') return `Kategorie: ${round.categoryName}`;
+    return mode === 'none' || !round.hint ? 'Ohne Hilfswort' : `Hilfswort: ${round.hint}`;
 }
 
 /** Hoechstplatzierte Person(en) der einzigen Abstimmung ermitteln. */

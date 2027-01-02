@@ -45,10 +45,11 @@ test('Host und zwei Spieler: Lobby, Beitritt per Code, Imposter verteilt die Rol
         const card = page.getByRole('button', { name: /gedrückt halten/ });
         await card.hover();
         await page.mouse.down();
-        const label = page.getByText(/^(Geheimwort|Dein Hilfswort)$/);
-        const shown = (await label.locator('xpath=following-sibling::span').textContent())!.trim();
-        expect(shown).not.toBe('');
-        if (await label.textContent() === 'Geheimwort') words.push(shown); else imposters += 1;
+        const below = page.getByText(/^(Das ist das Geheimwort|Hilfswort: .+)$/);
+        const big = (await below.locator('xpath=preceding-sibling::span').textContent())!.trim();
+        expect(big).not.toBe('');
+        if (await below.textContent() === 'Das ist das Geheimwort') words.push(big);
+        else { expect(big).toBe('Imposter'); imposters += 1; }
         await page.mouse.up();
         await expect(card).toBeVisible();
     }

@@ -34,7 +34,7 @@ describe('Jeder sein Handy', () => {
         expect(text()).not.toContain('Hund');
         const closed = card();
         fireEvent.pointerDown(closed);
-        expect(text()).toContain('GeheimwortHund');
+        expect(text()).toContain('HundDas ist das Geheimwort');
         fireEvent.pointerUp(closed);
         expect(text()).not.toContain('Hund');
     });
@@ -46,7 +46,7 @@ describe('Jeder sein Handy', () => {
         multi(phase, 'b');
         expect(text()).toBe(innocent);
         fireEvent.pointerDown(card());
-        expect(text()).toContain('Dein HilfswortLeine');
+        expect(text()).toContain('ImposterHilfswort: Leine');
         expect(text()).not.toContain('Hund');
     });
 
